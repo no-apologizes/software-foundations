@@ -3,6 +3,7 @@ import {
   mergeBlocks, stripCoqdoc, buildSentences, codeParts, countToCursor, countToExerciseEnd,
 } from './chapter-doc.mjs';
 import { renderReadonlyCode, showProgress } from './progress.mjs';
+import { renderInline, renderProseText } from './prose.mjs';
 import { createProver, SentenceError } from './prover.mjs';
 import { connectRocq } from './rocq-client.mjs';
 import { escapeHtml, highlightRocq, registerRocqLanguage, registerTheme } from './rocq-language.mjs';
@@ -20,17 +21,6 @@ let openToken = 0; // identifies the latest openChapter call
 let failure = null; // { index, text } of the sentence Rocq last rejected
 let busy = false;
 let progressQueued = false;
-
-// --- Coqdoc rendering ---
-
-function renderCoqdocText(text) {
-  let html = escapeHtml(text);
-  html = html.replace(/_([^_]+)_/g, '<em>$1</em>');
-  html = html.replace(/\[([^\]]+)\]/g, '<code class="coq-inline">$1</code>');
-  html = html.replace(/\n\n/g, '</p><p>');
-  html = html.replace(/^ {4}/gm, '');
-  return '<p>' + html + '</p>';
-}
 
 // --- Chapter loading ---
 
@@ -116,19 +106,24 @@ async function openChapter(name) {
 }
 
 function renderHeading(block) {
-  const tag = `h${Math.min(block.level, 4)}`;
-  const el = document.createElement(tag);
-  el.className = 'ch-heading';
-  const text = stripCoqdoc(block.content).replace(/^\*+\s*/, '');
-  el.textContent = text;
-  return el;
+  const fragment = document.createDocumentFragment();
+  const [title, ...body] = stripCoqdoc(block.content).replace(/^\*+\s*/, '').split('\n');
+
+  const heading = document.createElement(`h${Math.min(block.level, 4)}`);
+  heading.className = 'ch-heading';
+  heading.innerHTML = renderInline(title);
+  fragment.appendChild(heading);
+
+  // A few headings have text in the same comment.
+  if (body.length > 0) fragment.appendChild(renderProse({ content: body.join('\n') }));
+  return fragment;
 }
 
 function renderProse(block) {
   const div = document.createElement('div');
   div.className = 'prose';
   const text = stripCoqdoc(block.content);
-  div.innerHTML = renderCoqdocText(text);
+  div.innerHTML = renderProseText(text);
   return div;
 }
 
@@ -150,13 +145,10 @@ function renderExercise(exercise) {
   `;
   region.appendChild(marker);
 
-  // Exercise prose description (from the heading comment)
-  const headingInner = stripCoqdoc(exercise.proseRaw);
-  const proseText = headingInner.replace(/^\*+\s*Exercise:\s*\d+\s+stars?,\s*\w+(?:,\s*\w+)?\s*\(\w+\)\s*/i, '').trim();
-  if (proseText) {
+  if (exercise.prose) {
     const proseDiv = document.createElement('div');
     proseDiv.className = 'prose exercise-prose';
-    proseDiv.innerHTML = renderCoqdocText(proseText);
+    proseDiv.innerHTML = renderProseText(exercise.prose);
     region.appendChild(proseDiv);
   }
 
@@ -172,7 +164,7 @@ function renderExercise(exercise) {
     } else if (part.type === 'prose') {
       const div = document.createElement('div');
       div.className = 'prose exercise-prose';
-      div.innerHTML = renderCoqdocText(stripCoqdoc(part.content));
+      div.innerHTML = renderProseText(stripCoqdoc(part.content));
       region.appendChild(div);
     } else if (part.type === 'heading') {
       region.appendChild(renderHeading(part));
@@ -526,10 +518,10 @@ async function judge(name) {
 
   const inspection = inspectAnswer(originals, current);
   if (inspection.status === 'manual') {
-    return { manual: true, summary: 'runs, but Rocq cannot grade a written answer' };
+    return { solved: false, manual: true, summary: 'runs, but Rocq cannot grade a written answer' };
   }
   if (inspection.status === 'incomplete') {
-    return { summary: 'incomplete', detail: `${name} is incomplete: ${inspection.reason}` };
+    return { solved: false, summary: 'incomplete', detail: `${name} is incomplete: ${inspection.reason}` };
   }
 
   const dependsOn = new Set();
@@ -537,7 +529,7 @@ async function judge(name) {
     const { output } = await client.request('query', { query: `Print Assumptions ${declared}.` });
     const assumptions = readAssumptions(output, inspection.own);
     if (!assumptions.proved) {
-      return { summary: 'incomplete', detail: `${declared} is not fully proved:\n${output}` };
+      return { solved: false, summary: 'incomplete', detail: `${declared} is not fully proved:\n${output}` };
     }
     for (const fact of assumptions.dependsOn) dependsOn.add(fact);
   }

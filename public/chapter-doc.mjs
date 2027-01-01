@@ -28,15 +28,10 @@ export function mergeBlocks(blocks) {
         name: block.name,
         stars: block.stars,
         category: block.category,
-        prose: stripCoqdoc(block.content).replace(/^\*+\s*Exercise:\s*/i, '').replace(/^\d+\s+stars?,\s*\w+\s*\([^)]+\)\s*/i, ''),
-        proseRaw: block.content,
+        // The description below the heading, without `**** Exercise: 2 stars, ... (name)`
+        prose: stripCoqdoc(block.content).replace(/^\*+\s*Exercise\s*:[^(]*\([^)]*\)\s*/, ''),
         codeBlocks: [],
       };
-
-      // Extract the prose description from the exercise heading
-      const headingInner = stripCoqdoc(block.content);
-      const afterStars = headingInner.replace(/^\*+\s*/, '');
-      exercise.heading = afterStars;
 
       i++;
       let codeAccum = '';

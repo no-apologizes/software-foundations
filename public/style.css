@@ -548,6 +548,15 @@ h4.ch-heading { font-size: 1rem; }
   border: 1px solid rgba(158, 206, 106, 0.2);
 }
 
+button.ex-status {
+  font-family: inherit;
+  cursor: pointer;
+}
+
+button.ex-status:hover {
+  filter: brightness(1.25);
+}
+
 .exercise-prose {
   font-size: 0.95rem;
   margin: 0.4rem 0;

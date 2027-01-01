@@ -148,7 +148,7 @@ function renderExercise(exercise) {
   region.className = 'exercise-region';
   region.dataset.exercise = exercise.name;
 
-  const status = answers.isCompleted(exercise.name) ? 'completed' : 'admitted';
+  const isWritten = isManual(exercise);
 
   // Exercise header
   const marker = document.createElement('div');
@@ -157,9 +157,16 @@ function renderExercise(exercise) {
   marker.innerHTML = `
     <span class="ex-name">${escapeHtml(exercise.name)}</span>
     <span class="ex-meta">${stars} ${escapeHtml(exercise.category)}</span>
-    <span class="ex-status ${status}">${status === 'completed' ? 'Completed' : 'Admitted'}</span>
   `;
+  const status = document.createElement(isWritten ? 'button' : 'span');
+  if (isWritten) {
+    region.dataset.manual = '';
+    status.title = 'Rocq cannot grade this one, so mark it yourself';
+    status.addEventListener('click', () => setCompleted(exercise.name, !answers.isCompleted(exercise.name)));
+  }
+  marker.appendChild(status);
   region.appendChild(marker);
+  showStatus(region, answers.isCompleted(exercise.name));
 
   if (exercise.prose) {
     const proseDiv = document.createElement('div');
@@ -236,7 +243,7 @@ function renderCodeBlock(content, exerciseName, partIndex) {
     editor.onDidChangeModelContent(() => {
       if (!applyingRemote) {
         answers.save({ exercise: exerciseName, part: partIndex, text: editor.getValue() });
-        if (answers.isCompleted(exerciseName)) setCompleted(exerciseName, false);
+        unmark(exerciseName);
       }
       queueProgress();
     });
@@ -521,7 +528,7 @@ async function check(isCancelled) {
   try {
     result = await moveTo(doc, countToExerciseEnd(doc, name), isCancelled);
   } catch (err) {
-    setCompleted(name, false);
+    if (err instanceof SentenceError) unmark(name);
     if (err.exercise !== name && err.where) err.where = `${err.where}, which ${name} comes after`;
     throw err;
   }
@@ -529,7 +536,7 @@ async function check(isCancelled) {
 
   const verdict = await judge(name);
   if (isCancelled()) return;
-  setCompleted(name, verdict.solved);
+  if (!verdict.manual) setCompleted(name, verdict.solved);
   showResult({ ...result, messages: [verdict.detail ?? verdict.summary] });
   updateStatus(`${name}: ${verdict.summary}`, verdict.solved ? 'connected' : verdict.manual ? '' : 'error');
 }
@@ -542,7 +549,7 @@ async function judge(name) {
 
   const inspection = inspectAnswer(originals, current);
   if (inspection.status === 'manual') {
-    return { solved: false, manual: true, summary: 'runs, but Rocq cannot grade a written answer' };
+    return { solved: false, manual: true, summary: 'runs without errors. Mark it done yourself when you are happy with it' };
   }
   if (inspection.status === 'incomplete') {
     return { solved: false, summary: 'incomplete', detail: `${name} is incomplete: ${inspection.reason}` };
@@ -572,13 +579,27 @@ function setCompleted(name, completed) {
 }
 
 function showCompleted(name, completed) {
-  const badge = document.querySelector(`[data-exercise="${CSS.escape(name)}"] .ex-status`);
-  if (badge) {
-    badge.className = `ex-status ${completed ? 'completed' : 'admitted'}`;
-    badge.textContent = completed ? 'Completed' : 'Admitted';
-  }
+  const region = findRegion(name);
+  if (region) showStatus(region, completed);
   document.querySelector(`.exercise-item[data-name="${CSS.escape(name)}"]`)?.classList.toggle('completed', completed);
 }
+
+function showStatus(region, completed) {
+  const badge = region.querySelector('.exercise-marker').lastElementChild;
+  badge.className = `ex-status ${completed ? 'completed' : 'admitted'}`;
+  const unfinished = 'manual' in region.dataset ? 'Mark done' : 'Admitted';
+  badge.textContent = completed ? 'Completed' : unfinished;
+}
+
+// After an edit or an error Rocq has to check the exercise again. Written
+// answers keep the mark, since only the reader can judge them.
+function unmark(name) {
+  if (answers.isCompleted(name) && !('manual' in findRegion(name).dataset)) setCompleted(name, false);
+}
+
+const findRegion = name => document.querySelector(`[data-exercise="${CSS.escape(name)}"]`);
+
+const isManual = exercise => inspectAnswer(codeParts(exercise), codeParts(exercise)).status === 'manual';
 
 // --- Saving ---
 

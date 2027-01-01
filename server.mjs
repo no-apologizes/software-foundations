@@ -14,7 +14,6 @@ if (!PASSWORD) {
 }
 const PASSWORD_BUF = Buffer.from(PASSWORD, 'utf8');
 
-const MAX_SESSIONS = 4;
 const SESSION_TTL = 15 * 60 * 1000;
 const RATE_WINDOW = 15 * 60 * 1000;
 const RATE_MAX = 5;
@@ -44,6 +43,11 @@ function getSessionToken(req) {
   const cookie = req.headers.cookie || '';
   const match = cookie.match(/(?:^|;\s*)sf_session=([a-f0-9]{64})/);
   return match ? match[1] : null;
+}
+
+function isLoggedIn(req) {
+  const token = getSessionToken(req);
+  return token !== null && validateSession(token);
 }
 
 // --- Rate limiting ---
@@ -230,8 +234,8 @@ async function handleRequest(req, res) {
   }
 
   // Everything else requires auth
-  const token = getSessionToken(req);
-  if (!token || !validateSession(token)) {
+  if (!isLoggedIn(req)) {
+    if (path.startsWith('/api/')) throw new HttpError(401, 'Not logged in');
     res.writeHead(302, { Location: '/login' });
     res.end();
     return;
@@ -239,7 +243,13 @@ async function handleRequest(req, res) {
 
   // API routes
   if (path.startsWith('/api/')) {
-    // Placeholder — bridge endpoints go here
+    // An open page calls this regularly so the login lasts while it is in use.
+    if (path === '/api/session') {
+      setSessionCookie(res, getSessionToken(req));
+      res.writeHead(204);
+      res.end();
+      return;
+    }
     res.writeHead(404, { 'Content-Type': 'application/json' });
     res.end(JSON.stringify({ error: 'Not found' }));
     return;
@@ -271,7 +281,7 @@ setInterval(() => {
 }, 60_000);
 
 // WebSocket upgrade — reuses HTTP auth via cookies
-attach(server, validateSession);
+attach(server, isLoggedIn);
 
 // Load bridge if available
 try {

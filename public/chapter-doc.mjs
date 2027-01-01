@@ -1,5 +1,7 @@
 // Turns parsed chapter blocks into the units the page renders and runs.
 
+import { splitSentences } from './sentences.mjs';
+
 export function stripCoqdoc(content) {
   let inner = content;
   if (inner.startsWith('(**')) inner = inner.slice(3);
@@ -103,4 +105,50 @@ export function mergeBlocks(blocks) {
   }
 
   return merged;
+}
+
+// Flattens merged blocks into the chapter's sentences, in the order Rocq sees them.
+// `getText(exercise, part, original)` supplies the current text of a code box.
+//
+// Returns:
+//   sentences: [{ text, start, end, exercise, part }] (exercise is null outside exercises)
+//   boxes:     [{ exercise, part, first, count }], where `first` indexes `sentences`
+export function buildSentences(merged, getText) {
+  const sentences = [];
+  const boxes = [];
+
+  const append = (code, exercise, part) => {
+    for (const s of splitSentences(code)) sentences.push({ ...s, exercise, part });
+  };
+
+  for (const block of merged) {
+    if (block.type === 'readonly_code') {
+      append(block.content, null, null);
+    } else if (block.type === 'exercise') {
+      codeParts(block).forEach((original, part) => {
+        const first = sentences.length;
+        append(getText(block.name, part, original), block.name, part);
+        boxes.push({ exercise: block.name, part, first, count: sentences.length - first });
+      });
+    }
+  }
+  return { sentences, boxes };
+}
+
+// Starting text of each code box in an exercise.
+export function codeParts(exercise) {
+  return exercise.codeBlocks.filter(p => p.type === 'code').map(p => p.content);
+}
+
+// How many sentences to run to reach the cursor, including the one it is in.
+export function countToCursor(doc, exercise, part, offset) {
+  const box = doc.boxes.find(b => b.exercise === exercise && b.part === part);
+  const inBox = doc.sentences.slice(box.first, box.first + box.count);
+  return box.first + inBox.filter(s => s.start < offset).length;
+}
+
+// How many sentences to run to finish the exercise.
+export function countToExerciseEnd(doc, exercise) {
+  const last = doc.boxes.findLast(b => b.exercise === exercise);
+  return last.first + last.count;
 }

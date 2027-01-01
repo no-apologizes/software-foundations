@@ -1,97 +1,105 @@
-// Splits Rocq source into sentences (commands ending with '.')
-// Handles strings, comments, qualified names (e.g., Nat.add)
+// Splits Rocq source into the sentences that are sent to Rocq one at a time.
+
+const BULLET = /^(?:-+|\++|\*+)/;
+const OPEN_BRACE = /^(?:(?:\d+|\[\s*[\w']+\s*\])\s*:\s*)?\{/; // `{`, `2: {`, `[name]: {`
+
+// Returns [{ text, start, end }], where start and end are offsets into `code`.
+// Bullets and braces are commands of their own, so `- simpl.` is two sentences.
+// Sending them together would make Rocq run the bullet and drop the tactic.
 export function splitSentences(code) {
   const sentences = [];
-  let i = 0;
-  let start = 0;
+  let i = skipBlank(code, 0);
 
   while (i < code.length) {
-    const ch = code[i];
+    const end = structuralEnd(code, i) ?? sentenceEnd(code, i);
+    sentences.push({ text: code.slice(i, end).trim(), start: i, end });
+    i = skipBlank(code, end);
+  }
+  return sentences;
+}
 
-    if (ch === '(' && code[i + 1] === '*') {
-      const commentStart = i;
-      i += 2;
-      let depth = 1;
-      while (i < code.length && depth > 0) {
-        if (code[i] === '(' && code[i + 1] === '*') { depth++; i += 2; }
-        else if (code[i] === '*' && code[i + 1] === ')') { depth--; i += 2; }
-        else i++;
-      }
-      // If no sentence text has accumulated before this comment,
-      // skip it entirely. Otherwise keep start so the sentence
-      // spanning the comment is collected when we hit the next dot.
-      if (!code.slice(start, commentStart).trim()) start = i;
-      continue;
-    }
+// End of the bullet or brace starting at `i`, or null if there isn't one.
+function structuralEnd(code, i) {
+  if (code[i] === '}') return i + 1;
+  const rest = code.slice(i, i + 80);
+  const match = rest.match(BULLET) ?? rest.match(OPEN_BRACE);
+  return match && i + match[0].length;
+}
 
-    if (ch === '"') {
+// Just past the closing period, or the end of the code if it is missing.
+function sentenceEnd(code, i) {
+  while (i < code.length) {
+    if (code.startsWith('(*', i)) {
+      i = commentEnd(code, i);
+    } else if (code[i] === '"') {
+      i = stringEnd(code, i);
+    } else if (code[i] === '.') {
+      const dots = code.slice(i).match(/^\.+/)[0].length;
+      i += dots;
+      // `..` belongs to recursive notations; `.` and `...` end a sentence.
+      if (dots !== 2 && (i === code.length || /\s/.test(code[i]))) return i;
+    } else {
       i++;
-      while (i < code.length) {
-        if (code[i] === '"' && code[i + 1] === '"') i += 2;
-        else if (code[i] === '"') { i++; break; }
-        else i++;
-      }
-      continue;
-    }
-
-    if (ch === '.') {
-      // A sentence-ending dot is followed by whitespace or EOF
-      const next = code[i + 1];
-      if (next === undefined || /\s/.test(next)) {
-        const sentence = code.slice(start, i + 1).trim();
-        if (sentence) sentences.push(sentence);
-        start = i + 1;
-      }
-    }
-
-    i++;
-  }
-
-  // Trailing content without a dot (shouldn't happen in valid Rocq, but don't lose it)
-  const tail = code.slice(start).trim();
-  if (tail) sentences.push(tail);
-
-  // Split Rocq proof-structuring commands (bullets and braces) from
-  // the tactics that follow.  The XML protocol's Add processes one
-  // vernac at a time, so "- reflexivity." must be two calls: "-" then
-  // "reflexivity."; likewise "} { reflexivity." becomes "}", "{",
-  // "reflexivity."
-  const result = [];
-  for (const s of sentences) {
-    let cur = s;
-    while (cur) {
-      const bm = cur.match(/^([-]+|[+]+|[*]+)\s+/);
-      if (bm) {
-        result.push(bm[1]);
-        cur = cur.slice(bm[0].length).trim();
-        continue;
-      }
-      if (cur === '{' || cur === '}') { result.push(cur); break; }
-      if (cur.startsWith('{') && /^\{\s/.test(cur)) {
-        result.push('{');
-        cur = cur.slice(1).trim();
-        continue;
-      }
-      if (cur.startsWith('}')) {
-        result.push('}');
-        cur = cur.slice(1).trim();
-        continue;
-      }
-      result.push(cur);
-      break;
     }
   }
-  return result;
+  return i;
+}
+
+function skipBlank(code, i) {
+  while (i < code.length) {
+    if (/\s/.test(code[i])) i++;
+    else if (code.startsWith('(*', i)) i = commentEnd(code, i);
+    else break;
+  }
+  return i;
+}
+
+function commentEnd(code, i) {
+  let depth = 0;
+  while (i < code.length) {
+    if (code.startsWith('(*', i)) { depth++; i += 2; }
+    else if (code.startsWith('*)', i)) { depth--; i += 2; if (depth === 0) return i; }
+    else if (code[i] === '"') i = stringEnd(code, i); // Rocq reads strings inside comments too
+    else i++;
+  }
+  return i;
+}
+
+// A doubled quote inside a string is an escaped quote.
+function stringEnd(code, i) {
+  i++;
+  while (i < code.length) {
+    if (code[i] !== '"') i++;
+    else if (code[i + 1] === '"') i += 2;
+    else return i + 1;
+  }
+  return i;
+}
+
+function stripComments(code) {
+  let out = '';
+  let i = 0;
+  while (i < code.length) {
+    const end = code.startsWith('(*', i) ? commentEnd(code, i) : code[i] === '"' ? stringEnd(code, i) : i + 1;
+    out += code.startsWith('(*', i) ? ' ' : code.slice(i, end);
+    i = end;
+  }
+  return out;
+}
+
+// The sentence without comments or insignificant spacing, for comparing statements.
+export function normalize(sentence) {
+  return stripComments(sentence).trim().replace(/\s+/g, ' ').replace(/ ?([^\w' ]) ?/g, '$1');
 }
 
 const DECLARATION = /^(?:#\[[^\]]*\]\s*)*(?:(?:Local|Global|Polymorphic|Program)\s+)*(Theorem|Lemma|Example|Fact|Corollary|Proposition|Remark|Property|Definition|Fixpoint|CoFixpoint|Inductive|CoInductive|Variant|Record|Structure|Class|Instance|Axiom|Axioms|Parameter|Parameters|Conjecture)\s+([\w']+)/;
 
 // { kind, name } when the sentence declares something, otherwise null.
 export function parseDeclaration(sentence) {
-  const match = sentence.match(DECLARATION);
+  const match = stripComments(sentence).trim().match(DECLARATION);
   return match && { kind: match[1], name: match[2] };
 }
 
 export function declaredNames(code) {
-  return splitSentences(code).map(s => parseDeclaration(s)?.name).filter(Boolean);
+  return splitSentences(code).map(s => parseDeclaration(s.text)?.name).filter(Boolean);
 }

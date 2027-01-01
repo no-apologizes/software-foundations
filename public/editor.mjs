@@ -1,22 +1,19 @@
 import { createAnswerStore } from './answers.mjs';
-import { splitSentences } from './sentences.mjs';
-import { mergeBlocks, stripCoqdoc } from './chapter-doc.mjs';
+import {
+  mergeBlocks, stripCoqdoc, buildSentences, codeParts, countToCursor, countToExerciseEnd,
+} from './chapter-doc.mjs';
+import { createProver, SentenceError } from './prover.mjs';
+import { connectRocq } from './rocq-client.mjs';
 import { escapeHtml, highlightRocq, registerRocqLanguage, registerTheme } from './rocq-language.mjs';
+import { inspectAnswer, readAssumptions } from './verdict.mjs';
 
 let monacoRef;
+let client = null; // connection to the server's Rocq session
+let prover = null; // tracks which sentences Rocq has run
 let currentChapter = null;
-let editors = [];
-let lastFocusedExercise = null;
-let chapterIndex = null;
-let ws = null;
-let wsReady = false;
-let msgId = 0;
-let pendingReplies = new Map();
-let sessionInitialized = false;
-let executedUpTo = -1; // index into flat sentence list
-let sentenceStates = []; // { sentence, stateId, status }
-let coqProjectFlags = [];
 let answers = null; // saved answers for the current chapter
+let editors = [];
+let activeEditor = null; // the code box last typed in
 let openToken = 0; // identifies the latest openChapter call
 let busy = false;
 
@@ -35,8 +32,7 @@ function renderCoqdocText(text) {
 
 async function loadIndex() {
   const res = await fetch('/chapters/lf/_index.json');
-  chapterIndex = await res.json();
-  return chapterIndex;
+  return res.json();
 }
 
 async function loadChapter(name) {
@@ -76,10 +72,7 @@ async function openChapter(name) {
   contentEl.innerHTML = '';
   contentEl.scrollTop = 0;
   disposeEditors();
-  lastFocusedExercise = null;
-  sessionInitialized = false;
-  executedUpTo = -1;
-  sentenceStates = [];
+  activeEditor = null;
 
   currentChapter = chapter;
   answers = createAnswerStore(localStorage, name);
@@ -169,15 +162,14 @@ function renderExercise(exercise) {
   }
 
   // Exercise code — one Monaco editor per code chunk
-  const codeParts = exercise.codeBlocks.filter(part => part.type === 'code');
-  answers.adoptLegacy(exercise.name, codeParts.map(part => part.content));
+  answers.adoptLegacy(exercise.name, codeParts(exercise));
+  let index = 0;
 
   for (const part of exercise.codeBlocks) {
     if (part.type === 'code') {
-      const index = codeParts.indexOf(part);
       const saved = answers.load(exercise.name, index);
       const content = saved ?? part.content.trim();
-      region.appendChild(renderCodeBlock(content, exercise.name, index));
+      region.appendChild(renderCodeBlock(content, exercise.name, index++));
     } else if (part.type === 'prose') {
       const div = document.createElement('div');
       div.className = 'prose exercise-prose';
@@ -234,13 +226,14 @@ function renderCodeBlock(content, exerciseName, partIndex) {
 
     editor._exerciseName = exerciseName;
     editor._partIndex = partIndex;
-    editor.onDidFocusEditorText(() => { lastFocusedExercise = exerciseName; });
+    editor.onDidFocusEditorText(() => { activeEditor = editor; });
     // Saved on every change: a delayed save could fire after the chapter closed
     // and store an empty answer.
     editor.onDidChangeModelContent(() => {
       if (!answers.save(exerciseName, partIndex, editor.getValue())) {
         updateStatus('Could not save: browser storage is full or disabled', 'error');
       }
+      if (answers.isCompleted(exerciseName)) setCompleted(exerciseName, false);
     });
 
     editors.push(editor);
@@ -286,14 +279,8 @@ function buildExerciseList(chapter) {
 
 // --- Proof state display ---
 
-function showGoals(goals) {
-  const el = document.getElementById('proof-state');
-  if (!goals || goals.length === 0) {
-    el.innerHTML = '<div class="no-goals">No goals.</div>';
-    return;
-  }
-
-  el.innerHTML = goals.map((g, i) => `
+function renderGoals(goals) {
+  return goals.map((g, i) => `
     <div class="goal-block">
       <div class="goal-label">Goal ${i + 1} of ${goals.length}</div>
       ${g.hypotheses.map(h =>
@@ -305,9 +292,16 @@ function showGoals(goals) {
   `).join('');
 }
 
-function showError(msg) {
-  const el = document.getElementById('proof-state');
-  el.innerHTML = `<div class="error-message">${escapeHtml(msg)}</div>`;
+// Shows an error, printed output and goals, whichever are present.
+function showResult({ error, messages = [], goals }) {
+  const parts = [];
+  if (error) parts.push(`<div class="error-message">${escapeHtml(error)}</div>`);
+  for (const message of messages) parts.push(`<div class="rocq-output">${escapeHtml(message)}</div>`);
+  if (goals?.length > 0) parts.push(renderGoals(goals));
+
+  document.getElementById('proof-state').innerHTML =
+    parts.join('') || '<div class="no-goals">No goals.</div>';
+  if (parts.length > 0) document.getElementById('app').classList.remove('panel-collapsed');
 }
 
 // --- Status ---
@@ -321,20 +315,20 @@ function updateStatus(text, type) {
 // --- Keyboard shortcuts ---
 
 function bindKeys() {
+  const shortcuts = {
+    'alt+ArrowDown': 'btn-step',
+    'alt+ArrowUp': 'btn-back',
+    'ctrl+Enter': 'btn-run',
+  };
+  // Capture phase, so the editor does not also move or insert lines.
   document.addEventListener('keydown', (e) => {
-    if (e.altKey && e.key === 'ArrowDown') {
-      e.preventDefault();
-      document.getElementById('btn-step').click();
-    }
-    if (e.altKey && e.key === 'ArrowUp') {
-      e.preventDefault();
-      document.getElementById('btn-back').click();
-    }
-    if (e.ctrlKey && e.key === 'Enter') {
-      e.preventDefault();
-      document.getElementById('btn-run').click();
-    }
-  });
+    if (e.shiftKey || e.metaKey || e.altKey === e.ctrlKey) return;
+    const button = shortcuts[`${e.altKey ? 'alt' : 'ctrl'}+${e.key}`];
+    if (!button) return;
+    e.preventDefault();
+    e.stopPropagation();
+    document.getElementById(button).click();
+  }, true);
 }
 
 // --- Panel & sidebar toggles ---
@@ -365,448 +359,211 @@ function setupToggles() {
   });
 }
 
-// Current text of one code box, falling back to the original before its editor exists
-function partText(exercise, partIndex, original) {
-  const editor = editors.find(e => e._exerciseName === exercise && e._partIndex === partIndex);
-  return editor ? editor.getValue() : original;
+// --- Running code ---
+
+function currentDoc() {
+  return buildSentences(mergeBlocks(currentChapter.blocks), boxText);
 }
 
-// Get current code from all editors (exercise blocks may have been edited)
-function getEditorContent() {
-  const sentences = [];
-  if (!currentChapter) return sentences;
-  for (const block of mergeBlocks(currentChapter.blocks)) {
-    if (block.type === 'readonly_code') {
-      sentences.push(...splitSentences(block.content));
-    } else if (block.type === 'exercise') {
-      block.codeBlocks.filter(part => part.type === 'code').forEach((part, i) => {
-        sentences.push(...splitSentences(partText(block.name, i, part.content)));
-      });
-    }
+// Current text of a code box. Edits are saved as they are made, so the saved
+// answer is always up to date.
+function boxText(exercise, part, original) {
+  const editor = editors.find(e => e._exerciseName === exercise && e._partIndex === part);
+  return editor?.getValue() ?? answers.load(exercise, part) ?? original;
+}
+
+// One toolbar action at a time; the buttons stay disabled while it runs.
+async function runAction(action) {
+  if (busy || !currentChapter) return;
+  setBusy(true);
+  const token = openToken;
+  try {
+    await action(() => token !== openToken);
+  } catch (err) {
+    if (token === openToken) showFailure(err);
+  } finally {
+    setBusy(false);
   }
-  return sentences;
 }
 
-// --- WebSocket bridge ---
+function setBusy(value) {
+  busy = value;
+  for (const button of document.querySelectorAll('.toolbar button')) button.disabled = value;
+}
 
-function connectWs() {
-  const protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
-  ws = new WebSocket(`${protocol}//${location.host}/`);
+function showFailure(err) {
+  showResult({ error: err.message, goals: err.goals });
+  updateStatus(err.where ? `Error in ${err.where}` : err.message, 'error');
+}
 
-  ws.addEventListener('open', () => {
-    wsReady = true;
-    updateStatus('Connected', 'connected');
-  });
-
-  ws.addEventListener('close', () => {
-    wsReady = false;
-    ws = null;
-    sessionInitialized = false;
-    executedUpTo = -1;
-    sentenceStates = [];
-    busy = false;
-    for (const { reject } of pendingReplies.values()) {
-      reject(new Error('Disconnected'));
+// Moves Rocq to `target` sentences. Resolves with null if the chapter was closed meanwhile.
+async function moveTo(doc, target, isCancelled) {
+  updateStatus('Running...');
+  try {
+    const result = await prover.moveTo(doc.sentences.map(s => s.text), target, {
+      isCancelled,
+      onProgress: (done, total) => { if (!isCancelled()) updateStatus(`Running ${done}/${total}`); },
+    });
+    return isCancelled() ? null : result;
+  } catch (err) {
+    if (err instanceof SentenceError) {
+      const failed = doc.sentences[err.index];
+      err.exercise = failed.exercise;
+      err.where = failed.exercise ?? 'the chapter code';
+      err.message = `${failed.text}\n\n${err.message}`;
     }
-    pendingReplies.clear();
-    updateStatus('Disconnected');
-    setTimeout(connectWs, 3000);
-  });
-
-  ws.addEventListener('error', () => {
-    updateStatus('Connection error', 'error');
-  });
-
-  ws.addEventListener('message', (event) => {
-    const msg = JSON.parse(event.data);
-    handleWsMessage(msg);
-  });
+    throw err;
+  }
 }
 
-function handleWsMessage(msg) {
-  // Resolve pending RPC replies
-  if (msg.id !== undefined && pendingReplies.has(msg.id)) {
-    const { resolve, reject } = pendingReplies.get(msg.id);
-    pendingReplies.delete(msg.id);
-    if (msg.type === 'error') reject(new Error(msg.error));
-    else resolve(msg);
+async function runTo(doc, target, isCancelled) {
+  const result = await moveTo(doc, target, isCancelled);
+  if (!result) return;
+  showResult(result);
+  updateStatus(target > 0 ? `Step ${target}/${doc.sentences.length}` : 'At the start', 'connected');
+}
+
+async function step(isCancelled) {
+  const doc = currentDoc();
+  const target = prover.position(doc.sentences.map(s => s.text)) + 1;
+  if (target > doc.sentences.length) {
+    updateStatus('End of chapter');
+    return;
+  }
+  await runTo(doc, target, isCancelled);
+}
+
+async function back(isCancelled) {
+  const doc = currentDoc();
+  const position = prover.position(doc.sentences.map(s => s.text));
+  if (position === 0) {
+    updateStatus('At the start');
+    return;
+  }
+  await runTo(doc, position - 1, isCancelled);
+}
+
+async function runToCursor(isCancelled) {
+  if (!activeEditor) {
+    updateStatus('Click in an exercise first');
+    return;
+  }
+  const doc = currentDoc();
+  const offset = activeEditor.getModel().getOffsetAt(activeEditor.getPosition());
+  await runTo(doc, countToCursor(doc, activeEditor._exerciseName, activeEditor._partIndex, offset), isCancelled);
+}
+
+// --- Checking exercises ---
+
+// The exercise last typed in, if it is still on screen; otherwise the one
+// nearest the middle of the screen.
+function exerciseToCheck() {
+  const regions = [...document.querySelectorAll('.exercise-region')];
+  const active = regions.find(r => r.dataset.exercise === activeEditor?._exerciseName);
+  const box = active?.getBoundingClientRect();
+  if (box && box.bottom > 0 && box.top < window.innerHeight) return active.dataset.exercise;
+
+  const distance = (region) => {
+    const { top, bottom } = region.getBoundingClientRect();
+    const middle = window.innerHeight / 2;
+    return Math.max(top - middle, middle - bottom, 0);
+  };
+  return regions.sort((a, b) => distance(a) - distance(b))[0]?.dataset.exercise;
+}
+
+async function check(isCancelled) {
+  const name = exerciseToCheck();
+  if (!name) {
+    updateStatus('No exercises in this chapter');
     return;
   }
 
-  // Async events from the bridge
-  switch (msg.type) {
-    case 'connected':
-      updateStatus('Connected', 'connected');
-      break;
-    case 'processed':
-      // Mark sentence as processed — could update gutter color
-      break;
-    case 'errored':
-      showError(msg.message || 'Error');
-      break;
-    case 'message':
-      updateStatus(msg.message);
-      break;
-    case 'status':
-      if (msg.status === 'disconnected') {
-        sessionInitialized = false;
-        executedUpTo = -1;
-        sentenceStates = [];
-        busy = false;
-      }
-      updateStatus(msg.status);
-      break;
-  }
-}
-
-function wsSend(type, payload = {}) {
-  const id = ++msgId;
-  return new Promise((resolve, reject) => {
-    if (!ws || !wsReady) {
-      reject(new Error('Not connected'));
-      return;
-    }
-    pendingReplies.set(id, { resolve, reject });
-    ws.send(JSON.stringify({ type, id, ...payload }));
-    // Timeout after 30s
-    setTimeout(() => {
-      if (pendingReplies.has(id)) {
-        pendingReplies.delete(id);
-        reject(new Error('Timeout'));
-      }
-    }, 30000);
-  });
-}
-
-async function ensureSession() {
-  if (sessionInitialized) return;
-  updateStatus('Starting Rocq...');
-  const flags = coqProjectFlags;
-  await wsSend('init', { flags });
-  sessionInitialized = true;
-  executedUpTo = -1;
-  sentenceStates = [];
-  updateStatus('Ready', 'connected');
-}
-
-// --- Exercise completion ---
-
-function findExerciseForSentence(sentence) {
-  if (!currentChapter) return null;
-  const merged = mergeBlocks(currentChapter.blocks);
-  for (const block of merged) {
-    if (block.type !== 'exercise') continue;
-    for (const part of block.codeBlocks) {
-      if (part.type === 'code' && part.content.includes(sentence.replace(/\.$/, ''))) {
-        return block.name;
-      }
-    }
-  }
-  return null;
-}
-
-async function checkCompletion(sentence) {
-  const trimmed = sentence.trim();
-  if (!/^Qed\b/.test(trimmed) && !/^Defined\b/.test(trimmed)) return;
-
-  // Find which exercise this Qed belongs to by looking at recent sentences
-  const exerciseNames = new Set();
-  for (const s of sentenceStates) {
-    const match = s.sentence.match(/^(?:Lemma|Theorem|Example|Fact|Corollary|Proposition)\s+(\w+)/);
-    if (match) exerciseNames.add(match[1]);
-  }
-
-  for (const name of exerciseNames) {
-    if (answers.isCompleted(name)) continue;
-    try {
-      const result = await wsSend('query', { query: `Print Assumptions ${name}.` });
-      if (result.result && result.result.includes('Closed under the global context')) {
-        markExercise(name, 'completed');
-      }
-    } catch {}
-  }
-}
-
-function markExercise(name, status) {
-  answers.setStatus(name, status);
-
-  // Update badge in the exercise region
-  const region = document.querySelector(`[data-exercise="${name}"]`);
-  if (region) {
-    const badge = region.querySelector('.ex-status');
-    if (badge) {
-      badge.className = `ex-status ${status}`;
-      badge.textContent = status === 'completed' ? 'Completed' : 'Admitted';
-    }
-  }
-
-  // Update sidebar star color
-  updateSidebarExercise(name, status);
-}
-
-function updateSidebarExercise(name, status) {
-  const items = document.querySelectorAll('.exercise-item');
-  for (const item of items) {
-    if (item.dataset.name === name) {
-      item.classList.toggle('completed', status === 'completed');
-    }
-  }
-}
-
-// --- Toolbar actions ---
-
-async function doStep() {
-  if (busy) return;
-  busy = true;
+  const doc = currentDoc();
+  let result;
   try {
-    await ensureSession();
-    const sentences = getEditorContent();
-    const nextIdx = executedUpTo + 1;
-    if (nextIdx >= sentences.length) {
-      updateStatus('End of chapter');
-      return;
-    }
-    updateStatus('Stepping...');
-    const sentence = sentences[nextIdx];
-    const result = await wsSend('step', { sentence });
-    executedUpTo = nextIdx;
-    sentenceStates.push({ stateId: result.stateId, sentence });
-    showGoals(result.goals);
-    updateStatus(`Step ${nextIdx + 1}/${sentences.length}`, 'connected');
-    if (result.goals && result.goals.length > 0) {
-      document.getElementById('app').classList.remove('panel-collapsed');
-      for (const e of editors) e.layout();
-    }
-    checkCompletion(sentence);
+    result = await moveTo(doc, countToExerciseEnd(doc, name), isCancelled);
   } catch (err) {
-    showError(err.message);
-    updateStatus('Error', 'error');
-  } finally {
-    busy = false;
+    setCompleted(name, false);
+    if (err.exercise !== name && err.where) err.where = `${err.where}, which ${name} comes after`;
+    throw err;
   }
+  if (!result) return;
+
+  const verdict = await judge(name);
+  if (isCancelled()) return;
+  setCompleted(name, verdict.solved);
+  showResult({ ...result, messages: [verdict.detail ?? verdict.summary] });
+  updateStatus(`${name}: ${verdict.summary}`, verdict.solved ? 'connected' : verdict.manual ? '' : 'error');
 }
 
-async function doBack() {
-  if (busy) return;
-  busy = true;
-  try {
-    await ensureSession();
-    if (executedUpTo < 0) {
-      updateStatus('At start');
-      return;
-    }
-    updateStatus('Retracting...');
-    const result = await wsSend('back');
-    executedUpTo--;
-    sentenceStates.pop();
-    showGoals(result.goals);
-    updateStatus(executedUpTo >= 0 ? `Step ${executedUpTo + 1}` : 'Ready', 'connected');
-  } catch (err) {
-    showError(err.message);
-    updateStatus('Error', 'error');
-  } finally {
-    busy = false;
+// Call once Rocq has run to the end of the exercise.
+async function judge(name) {
+  const exercise = mergeBlocks(currentChapter.blocks).find(b => b.type === 'exercise' && b.name === name);
+  const originals = codeParts(exercise);
+  const current = originals.map((original, part) => boxText(name, part, original));
+
+  const inspection = inspectAnswer(originals, current);
+  if (inspection.status === 'manual') {
+    return { manual: true, summary: 'runs, but Rocq cannot grade a written answer' };
   }
+  if (inspection.status === 'incomplete') {
+    return { summary: 'incomplete', detail: `${name} is incomplete: ${inspection.reason}` };
+  }
+
+  const dependsOn = new Set();
+  for (const declared of inspection.prove) {
+    const { output } = await client.request('query', { query: `Print Assumptions ${declared}.` });
+    const assumptions = readAssumptions(output, inspection.own);
+    if (!assumptions.proved) {
+      return { summary: 'incomplete', detail: `${declared} is not fully proved:\n${output}` };
+    }
+    for (const fact of assumptions.dependsOn) dependsOn.add(fact);
+  }
+  return {
+    solved: true,
+    summary: 'all proofs verified!',
+    detail: dependsOn.size > 0
+      ? `${name}: all proofs verified!\n\nThey use these facts, which are unproved elsewhere:\n${[...dependsOn].join('\n')}`
+      : undefined,
+  };
 }
 
-async function doRunToCursor() {
-  if (busy) return;
-  busy = true;
-  try {
-    await ensureSession();
-    const allSentences = getEditorContent();
+function setCompleted(name, completed) {
+  answers.setStatus(name, completed ? 'completed' : 'admitted');
 
-    const focused = editors.find(e => e.hasTextFocus());
-    if (!focused?._exerciseName) {
-      updateStatus('Click in an exercise first');
-      return;
-    }
-    const name = focused._exerciseName;
-
-    // Compute the exercise's position in the full sentence list
-    const merged = mergeBlocks(currentChapter.blocks);
-    let sentenceIdx = 0;
-    let exStartIdx = -1;
-    for (const block of merged) {
-      if (block.type === 'readonly_code') {
-        sentenceIdx += splitSentences(block.content).length;
-      } else if (block.type === 'exercise') {
-        for (const part of block.codeBlocks) {
-          if (part.type === 'code') {
-            let content = part.content;
-            if (block.name === name) {
-              const editor = editors.find(e => e._exerciseName === name);
-              if (editor) content = editor.getValue();
-              if (exStartIdx < 0) exStartIdx = sentenceIdx;
-            }
-            sentenceIdx += splitSentences(content).length;
-          }
-        }
-      }
-    }
-
-    // Count sentences before cursor within the exercise editor
-    const cursorOffset = focused.getModel().getOffsetAt(focused.getPosition());
-    const beforeCursor = focused.getValue().slice(0, cursorOffset);
-    const beforeCount = splitSentences(beforeCursor).length;
-    const targetIdx = exStartIdx + beforeCount - 1;
-
-    if (targetIdx <= executedUpTo) {
-      updateStatus('Already past cursor');
-      return;
-    }
-
-    const count = targetIdx - executedUpTo;
-    updateStatus(`Running ${count} sentences...`);
-    for (let i = executedUpTo + 1; i <= targetIdx; i++) {
-      const result = await wsSend('step', { sentence: allSentences[i] });
-      executedUpTo = i;
-      sentenceStates.push({ stateId: result.stateId, sentence: allSentences[i] });
-      showGoals(result.goals);
-      updateStatus(`Running... ${i + 1}/${targetIdx + 1}`);
-    }
-    updateStatus(`Step ${executedUpTo + 1}/${allSentences.length}`, 'connected');
-    if (sentenceStates.length > 0) {
-      const last = sentenceStates[sentenceStates.length - 1];
-      checkCompletion(last.sentence);
-    }
-  } catch (err) {
-    showError(err.message);
-    updateStatus(err.message || 'Error', 'error');
-  } finally {
-    busy = false;
+  const badge = document.querySelector(`[data-exercise="${CSS.escape(name)}"] .ex-status`);
+  if (badge) {
+    badge.className = `ex-status ${completed ? 'completed' : 'admitted'}`;
+    badge.textContent = completed ? 'Completed' : 'Admitted';
   }
+  document.querySelector(`.exercise-item[data-name="${CSS.escape(name)}"]`)?.classList.toggle('completed', completed);
 }
 
-async function doCheck() {
-  if (busy) return;
-  busy = true;
-  try {
-    // Reset session so Check always replays from scratch
-    sessionInitialized = false;
-    await ensureSession();
-    const focused = editors.find(e => e.hasTextFocus());
-    let name = focused?._exerciseName || lastFocusedExercise;
-    if (!name) {
-      // Fall back to the exercise nearest the viewport center
-      const vpCenter = window.innerHeight / 2;
-      let bestDist = Infinity;
-      for (const ed of editors) {
-        if (!ed._exerciseName) continue;
-        const rect = ed.getDomNode().getBoundingClientRect();
-        const center = rect.top + rect.height / 2;
-        const dist = Math.abs(center - vpCenter);
-        if (dist < bestDist) { bestDist = dist; name = ed._exerciseName; }
-      }
-    }
-    if (!name) {
-      updateStatus('No exercise found');
-      return;
-    }
-    updateStatus(`Checking ${name}...`);
+// --- Connection ---
 
-    const allSentences = getEditorContent();
-    if (allSentences.length === 0) {
-      updateStatus('No code to check');
-      return;
-    }
-
-    // Find the range of sentences that belong to this exercise
-    const merged = mergeBlocks(currentChapter.blocks);
-    const exerciseBlock = merged.find(b => b.type === 'exercise' && b.name === name);
-    if (!exerciseBlock) {
-      updateStatus('Exercise not found');
-      return;
-    }
-
-    // Walk merged blocks to compute the sentence index range for this exercise
-    let sentenceIdx = 0;
-    let exStartIdx = -1;
-    let exEndIdx = -1;
-    for (const block of merged) {
-      if (block.type === 'readonly_code') {
-        sentenceIdx += splitSentences(block.content).length;
-      } else if (block.type === 'exercise') {
-        const isTarget = block.name === name;
-        for (const part of block.codeBlocks) {
-          if (part.type === 'code') {
-            let content = part.content;
-            if (isTarget) {
-              const editor = editors.find(e => e._exerciseName === name);
-              if (editor) content = editor.getValue();
-              if (exStartIdx < 0) exStartIdx = sentenceIdx;
-            }
-            sentenceIdx += splitSentences(content).length;
-            if (isTarget) exEndIdx = sentenceIdx - 1;
-          }
-        }
-      }
-    }
-    if (exStartIdx < 0 || exEndIdx < 0) {
-      updateStatus('Exercise sentences not found');
-      return;
-    }
-
-    const exSentences = allSentences.slice(exStartIdx, exEndIdx + 1);
-    const targetIdx = exEndIdx;
-    if (executedUpTo < targetIdx) {
-      updateStatus(`Loading ${name}... (${targetIdx - executedUpTo} sentences)`);
-      for (let i = executedUpTo + 1; i <= targetIdx; i++) {
-        const result = await wsSend('step', { sentence: allSentences[i] });
-        executedUpTo = i;
-        sentenceStates.push({ stateId: result.stateId, sentence: allSentences[i] });
-        showGoals(result.goals);
-        updateStatus(`Loading ${name}... ${i + 1}/${targetIdx + 1}`);
-      }
-    }
-
-    // Find all theorem/lemma/example/definition names in the exercise
-    const defNames = [];
-    for (const s of exSentences) {
-      const m = s.match(/^(?:Lemma|Theorem|Example|Fact|Corollary|Proposition|Definition)\s+(\w+)/);
-      if (m) defNames.push(m[1]);
-    }
-
-    if (defNames.length === 0) {
-      updateStatus('No definitions found to check');
-      return;
-    }
-
-    // Check assumptions for each definition
-    let allClosed = true;
-    for (const defName of defNames) {
-      try {
-        const result = await wsSend('query', { query: `Print Assumptions ${defName}.` });
-        if (!result.result || !result.result.includes('Closed under the global context')) {
-          allClosed = false;
-          showError(`${defName}: ${result.result || 'Has unverified assumptions'}`);
-          break;
-        }
-      } catch {
-        allClosed = false;
-      }
-    }
-
-    if (allClosed) {
-      markExercise(name, 'completed');
-      updateStatus(`${name}: all proofs verified!`, 'connected');
-    } else {
-      updateStatus(`${name}: incomplete`, 'error');
-    }
-  } catch (err) {
-    showError(err.message);
-    updateStatus(err.message || 'Error', 'error');
-  } finally {
-    busy = false;
-  }
+function handleConnection(state) {
+  if (state === 'connected') updateStatus('Connected', 'connected');
+  else if (state === 'logged-out') updateStatus('Login expired. Reload the page to log in; your answers are saved.', 'error');
+  else updateStatus('Disconnected, retrying...', 'error');
 }
 
-document.getElementById('btn-step').addEventListener('click', doStep);
-document.getElementById('btn-back').addEventListener('click', doBack);
-document.getElementById('btn-run').addEventListener('click', doRunToCursor);
-document.getElementById('btn-check').addEventListener('click', doCheck);
+function handleRocqStopped(reason) {
+  prover.stopped();
+  if (reason === 'idle') updateStatus('Rocq paused after 10 idle minutes. It resumes when you continue.');
+  else if (reason === 'exited') updateStatus('Rocq stopped. It restarts when you continue.', 'error');
+}
 
 // --- Init ---
+
+function setupToolbar() {
+  // Keep the cursor in the editor when a button is clicked.
+  document.getElementById('toolbar').addEventListener('mousedown', e => e.preventDefault());
+
+  const actions = { 'btn-step': step, 'btn-back': back, 'btn-run': runToCursor, 'btn-check': check };
+  for (const [id, action] of Object.entries(actions)) {
+    document.getElementById(id).addEventListener('click', () => runAction(action));
+  }
+}
 
 export async function init(monaco) {
   monacoRef = monaco;
@@ -817,14 +574,10 @@ export async function init(monaco) {
   buildSidebar(index);
   bindKeys();
   setupToggles();
+  setupToolbar();
 
-  // Parse coqProject flags from the index
-  if (index.coqProject) {
-    const tokens = index.coqProject.split(/\s+/).filter(Boolean);
-    coqProjectFlags = tokens;
-  }
-
-  connectWs();
+  client = connectRocq({ onConnection: handleConnection, onRocqStopped: handleRocqStopped });
+  prover = createProver(client.request);
 
   document.getElementById('loading').classList.add('hidden');
 

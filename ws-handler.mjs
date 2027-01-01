@@ -1,8 +1,8 @@
 import { WebSocketServer } from 'ws';
 
-// Fixed here rather than sent by the client: these become process arguments.
-const ROCQ_FLAGS = ['-Q', '.', 'LF'];
 const MAX_MESSAGE_BYTES = 1024 * 1024;
+// Cloudflare drops connections that stay silent for 100 seconds.
+const PING_INTERVAL_MS = 30 * 1000;
 
 let bridgeModule = null;
 
@@ -10,167 +10,88 @@ export function setBridge(mod) {
   bridgeModule = mod;
 }
 
-const wsSessions = new Map();
-
-export function attach(httpServer, validateSession) {
+// `authenticate(req)` decides whether an upgrade request is logged in.
+export function attach(httpServer, authenticate) {
   const wss = new WebSocketServer({ noServer: true, maxPayload: MAX_MESSAGE_BYTES });
 
   httpServer.on('upgrade', (req, socket, head) => {
-    const cookie = req.headers.cookie || '';
-    const match = cookie.match(/(?:^|;\s*)sf_session=([a-f0-9]{64})/);
-    const token = match ? match[1] : null;
-
-    if (!token || !validateSession(token)) {
-      socket.write('HTTP/1.1 401 Unauthorized\r\n\r\n');
-      socket.destroy();
+    if (!authenticate(req)) {
+      socket.end('HTTP/1.1 401 Unauthorized\r\n\r\n');
       return;
     }
-
-    wss.handleUpgrade(req, socket, head, (ws) => {
-      wss.emit('connection', ws, req);
-    });
+    wss.handleUpgrade(req, socket, head, ws => wss.emit('connection', ws, req));
   });
 
-  wss.on('connection', (ws) => {
-    let session = null;
+  wss.on('connection', handleConnection);
 
-    ws.on('message', async (data) => {
-      let msg;
-      try {
-        msg = JSON.parse(data.toString('utf8'));
-      } catch {
-        safeSend(ws, { type: 'error', error: 'Invalid JSON' });
-        return;
+  setInterval(() => {
+    for (const ws of wss.clients) {
+      if (!ws.answeredPing) {
+        ws.terminate();
+        continue;
       }
-
-      try {
-        const result = await handleMessage(ws, msg, () => session, (s) => { session = s; });
-        if (result !== undefined) safeSend(ws, result);
-      } catch (err) {
-        safeSend(ws, {
-          type: 'error',
-          id: msg.id,
-          error: err.message,
-        });
-      }
-    });
-
-    ws.on('close', () => {
-      if (session) {
-        session.quit().catch(() => {});
-        wsSessions.delete(ws);
-      }
-    });
-
-    safeSend(ws, { type: 'connected' });
-  });
+      ws.answeredPing = false;
+      ws.ping();
+    }
+  }, PING_INTERVAL_MS).unref();
 
   return wss;
 }
 
-async function handleMessage(ws, msg, getSession, setSession) {
-  if (!bridgeModule) {
-    return { type: 'error', id: msg.id, error: 'Bridge not loaded' };
+// Each browser connection owns at most one Rocq session.
+function handleConnection(ws) {
+  let session = null;
+
+  ws.answeredPing = true;
+  ws.on('pong', () => { ws.answeredPing = true; });
+  ws.on('error', err => console.error('WebSocket error:', err.message));
+  ws.on('close', () => closeSession());
+
+  async function closeSession() {
+    const old = session;
+    session = null;
+    await old?.quit();
   }
 
-  const { type, id } = msg;
-
-  switch (type) {
-    case 'init': {
-      let session = getSession();
-      if (session) {
-        session.removeAllListeners();
-        await session.quit().catch(() => {});
-      }
-      session = bridgeModule.createSession(ROCQ_FLAGS);
-
-      session.on('processed', (stateId) => {
-        safeSend(ws, { type: 'processed', stateId });
-      });
-      session.on('errored', (stateId, message, loc) => {
-        safeSend(ws, { type: 'errored', stateId, message, loc });
-      });
-      session.on('message', (info) => {
-        safeSend(ws, { type: 'message', message: info.message });
-      });
-      session.on('close', (code) => {
-        safeSend(ws, { type: 'status', status: 'disconnected', code });
-      });
-
-      setSession(session);
-      wsSessions.set(ws, session);
-
-      const stateId = await session.init();
-      return { type: 'init', id, stateId };
-    }
-
-    case 'add': {
-      const session = getSession();
-      if (!session) return { type: 'error', id, error: 'No session' };
-      const stateId = await session.add(msg.sentence);
-      return { type: 'added', id, stateId };
-    }
-
-    case 'editAt': {
-      const session = getSession();
-      if (!session) return { type: 'error', id, error: 'No session' };
-      await session.editAt(msg.stateId);
-      return { type: 'editAt', id, stateId: msg.stateId };
-    }
-
-    case 'goal': {
-      const session = getSession();
-      if (!session) return { type: 'error', id, error: 'No session' };
-      const goals = await session.goal();
-      return { type: 'goal', id, goals };
-    }
-
-    case 'step': {
-      const session = getSession();
-      if (!session) return { type: 'error', id, error: 'No session' };
-      const result = await session.step(msg.sentence);
-      return { type: 'stepped', id, stateId: result.stateId, goals: result.goals };
-    }
-
-    case 'back': {
-      const session = getSession();
-      if (!session) return { type: 'error', id, error: 'No session' };
-      const result = await session.back();
-      return { type: 'backed', id, stateId: result.stateId, goals: result.goals };
-    }
-
-    case 'runTo': {
-      const session = getSession();
-      if (!session) return { type: 'error', id, error: 'No session' };
-      const result = await session.runTo(msg.sentences);
-      const lastId = result.stateIds[result.stateIds.length - 1] ?? null;
-      return { type: 'ranTo', id, stateId: lastId, goals: result.goals };
-    }
-
-    case 'query': {
-      const session = getSession();
-      if (!session) return { type: 'error', id, error: 'No session' };
-      const result = await session.query(msg.query, msg.stateId);
-      return { type: 'query', id, result };
-    }
-
-    case 'quit': {
-      const session = getSession();
-      if (session) {
-        await session.quit().catch(() => {});
-        setSession(null);
-        wsSessions.delete(ws);
-      }
-      return { type: 'quit', id };
-    }
-
-    default:
-      return { type: 'error', id, error: `Unknown message type: ${type}` };
+  async function startSession() {
+    await closeSession();
+    if (!bridgeModule) throw new Error('Rocq bridge is not loaded');
+    const started = bridgeModule.createSession();
+    session = started;
+    started.on('close', ({ reason }) => {
+      if (session !== started) return; // replaced on purpose, nothing to report
+      session = null;
+      send(ws, { type: 'rocq-stopped', reason });
+    });
+    await started.init();
   }
+
+  async function handleRequest({ type, ...payload }) {
+    if (type === 'init') {
+      await startSession();
+      return {};
+    }
+    if (!session) throw new Error('Rocq is not running');
+    switch (type) {
+      case 'run': return session.run(payload.sentences);
+      case 'rewind': return session.rewind(payload.count);
+      case 'query': return { output: await session.query(payload.query) };
+      default: throw new Error(`Unknown request: ${type}`);
+    }
+  }
+
+  ws.on('message', async (data) => {
+    let id;
+    try {
+      const message = JSON.parse(data.toString('utf8'));
+      id = message.id;
+      send(ws, { type: 'reply', id, result: await handleRequest(message) });
+    } catch (err) {
+      send(ws, { type: 'failure', id, error: err.message });
+    }
+  });
 }
 
-function safeSend(ws, msg) {
-  if (ws.readyState === 1) {
-    ws.send(JSON.stringify(msg));
-  }
+function send(ws, message) {
+  if (ws.readyState === ws.OPEN) ws.send(JSON.stringify(message));
 }

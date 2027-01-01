@@ -686,7 +686,18 @@ hr {
   text-align: center;
 }
 
+.rocq-output {
+  color: var(--text-primary);
+  white-space: pre-wrap;
+  font-size: 0.8rem;
+  padding: 0.5rem;
+  margin-bottom: 0.5rem;
+  background: rgba(122, 162, 247, 0.08);
+  border-radius: 4px;
+}
+
 .error-message {
+  margin-bottom: 0.5rem;
   color: var(--error);
   white-space: pre-wrap;
   font-size: 0.8rem;

@@ -4,108 +4,93 @@ import { createSession } from '../rocq-bridge.mjs';
 
 let session;
 
+async function open() {
+  session = createSession();
+  await session.init();
+  return session;
+}
+
 afterEach(async () => {
-  if (session) {
-    await session.quit().catch(() => {});
-    session = null;
-  }
+  await session?.quit();
+  session = null;
 });
 
 describe('bridge session', () => {
-  it('init returns state id 1', async () => {
-    session = createSession(['-Q', '.', 'LF']);
-    const stateId = await session.init();
-    assert.equal(stateId, 1);
+  it('returns the goals after each run', async () => {
+    await open();
+    const { accepted, goals } = await session.run(['Lemma x : 1 = 1.', 'Proof.']);
+    assert.equal(accepted, 2);
+    assert.equal(goals[0].conclusion, '1 = 1');
   });
 
-  it('add returns a state id > 1', async () => {
-    session = createSession(['-Q', '.', 'LF']);
-    await session.init();
-    const stateId = await session.add('Inductive day : Type := | monday.');
-    assert.ok(stateId > 1, `expected state > 1, got ${stateId}`);
+  it('has no goals once a proof is closed', async () => {
+    await open();
+    const result = await session.run(['Lemma x : 1 = 1.', 'Proof.', 'reflexivity.', 'Qed.']);
+    assert.deepEqual(result.goals, []);
+    assert.equal(result.error, undefined);
   });
 
-  it('goal returns goals after a Lemma', async () => {
-    session = createSession(['-Q', '.', 'LF']);
-    await session.init();
-    await session.add('Lemma trivial_lemma : 1 = 1.');
-    await session.add('Proof.');
-    const goals = await session.goal();
-    assert.ok(Array.isArray(goals));
-    assert.ok(goals.length > 0, 'expected at least one goal');
-    assert.ok(goals[0].conclusion.includes('1 = 1'));
+  it('recovers after a failing tactic', async () => {
+    await open();
+    const failed = await session.run(['Lemma x : 1 = 1.', 'discriminate.', 'reflexivity.']);
+    assert.equal(failed.accepted, 1);
+    assert.ok(failed.error);
+    assert.equal(failed.goals[0].conclusion, '1 = 1');
+    const fixed = await session.run(['reflexivity.', 'Qed.']);
+    assert.equal(fixed.accepted, 2);
+    assert.equal(fixed.error, undefined);
   });
 
-  it('step adds and returns goals', async () => {
-    session = createSession(['-Q', '.', 'LF']);
-    await session.init();
-    const r1 = await session.step('Lemma step_test : 1 = 1.');
-    assert.ok(r1.stateId > 1);
-    const r2 = await session.step('Proof.');
-    assert.ok(r2.goals.length > 0);
+  it('recovers after a syntax error', async () => {
+    await open();
+    assert.ok((await session.run(['This is not valid Rocq.'])).error);
+    assert.equal((await session.run(['Definition a := 1.'])).accepted, 1);
   });
 
-  it('back retracts to previous state', async () => {
-    session = createSession(['-Q', '.', 'LF']);
-    const initId = await session.init();
-    await session.add('Definition foo := 1.');
-    const result = await session.back();
-    assert.equal(result.stateId, initId);
+  it('rewinds into the middle of a finished proof', async () => {
+    await open();
+    await session.run(['Lemma x : 1 = 1.', 'Proof.', 'reflexivity.', 'Qed.', 'Definition y := 2.']);
+    const { goals } = await session.rewind(2);
+    assert.equal(goals[0].conclusion, '1 = 1');
+    assert.equal((await session.run(['reflexivity.', 'Qed.', 'Definition y := 3.'])).accepted, 3);
   });
 
-  it('query emits message with output', async () => {
-    session = createSession(['-Q', '.', 'LF']);
-    await session.init();
-    await session.add('Definition bar := 42.');
-    const messages = [];
-    session.on('message', (info) => messages.push(info.message));
-    await session.query('About bar.');
-    // Give feedback a moment to arrive
-    await new Promise(r => setTimeout(r, 500));
-    const combined = messages.join(' ');
-    assert.ok(combined.includes('bar'), `expected "bar" in messages, got: "${combined}"`);
+  it('rewinds to the start', async () => {
+    await open();
+    await session.run(['Definition a := 1.']);
+    await session.rewind(0);
+    assert.equal((await session.run(['Definition a := 2.'])).accepted, 1);
   });
 
-  it('runTo processes multiple sentences', async () => {
-    session = createSession(['-Q', '.', 'LF']);
-    await session.init();
-    const result = await session.runTo([
-      'Definition a := 1.',
-      'Definition b := 2.',
-      'Definition c := 3.',
-    ]);
-    assert.equal(result.stateIds.length, 3);
-    assert.ok(result.stateIds.every(id => id > 1));
+  it('returns what commands print', async () => {
+    await open();
+    const { messages } = await session.run(['Compute 1 + 1.']);
+    assert.match(messages.join(), /= 2/);
+    assert.deepEqual((await session.run(['Definition bar := 42.'])).messages, []);
+    assert.match(await session.query('Print Assumptions bar.'), /Closed under the global context/);
   });
 
-  it('detects errors from invalid sentences', async () => {
-    session = createSession(['-Q', '.', 'LF']);
-    await session.init();
-    await assert.rejects(
-      () => session.add('This is not valid Rocq.'),
-      (err) => {
-        assert.ok(err.message.length > 0);
-        return true;
-      }
-    );
+  it('keeps non-ASCII output intact', async () => {
+    await open();
+    const { goals } = await session.run(['Notation "a ≤ b" := (le a b) (at level 70).', 'Lemma x : 1 ≤ 2.']);
+    assert.equal(goals[0].conclusion, '1 ≤ 2');
   });
 
-  it('goal returns empty when no proof is open', async () => {
-    session = createSession(['-Q', '.', 'LF']);
-    await session.init();
-    await session.add('Definition z := 0.');
-    const goals = await session.goal();
-    assert.deepEqual(goals, []);
+  it('does not pass flags through a shell', async () => {
+    session = createSession({ flags: ['-Q', '.', '$(sleep 5)'] });
+    const started = Date.now();
+    await session.init().catch(() => {});
+    assert.ok(Date.now() - started < 4000);
   });
 
-  it('proves and closes a lemma', async () => {
-    session = createSession(['-Q', '.', 'LF']);
-    await session.init();
-    await session.add('Lemma refl_test : 1 = 1.');
-    await session.add('Proof.');
-    await session.add('reflexivity.');
-    await session.add('Qed.');
-    const goals = await session.goal();
-    assert.deepEqual(goals, []);
+  it('can be stopped while a tactic runs forever', async () => {
+    await open();
+    await session.run(['Lemma x : 1 = 1.']);
+    const running = session.run(['repeat (assert True by exact I).']);
+    await new Promise(resolve => setTimeout(resolve, 300));
+    const started = Date.now();
+    await session.quit();
+    await assert.rejects(running);
+    assert.ok(Date.now() - started < 3500);
   });
 });

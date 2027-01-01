@@ -1,9 +1,17 @@
 import { spawn } from 'node:child_process';
 import { EventEmitter } from 'node:events';
+import { join } from 'node:path';
 
 const COQIDETOP = '/home/apologizes/.opam/apodeixis/bin/coqidetop';
 const WSL_DISTRO = 'archlinux';
 const IDLE_TIMEOUT_MS = 10 * 60 * 1000;
+const QUIT_TIMEOUT_MS = 2000;
+// Printed results are 'notice'; 'info' is chatter such as "foo is defined".
+const HIDDEN_LEVELS = new Set(['debug', 'info']);
+
+// Chapters import each other, so Rocq runs where their compiled .vo files are.
+const LF_DIR = join(import.meta.dirname, 'sf-source', 'lf');
+const LF_FLAGS = ['-Q', '.', 'LF'];
 
 // --- XML helpers ---
 
@@ -36,10 +44,6 @@ function xmlEditAt(stateId) {
 
 function xmlGoal() {
   return '<call val="Goal"><unit/></call>';
-}
-
-function xmlStatus(force) {
-  return `<call val="Status"><bool val="${force ? 'true' : 'false'}"/></call>`;
 }
 
 function xmlQuery(queryStr, stateId) {
@@ -243,402 +247,194 @@ function parseGoals(valueNode) {
 
 // --- Parse feedback ---
 
-function parseFeedback(node) {
-  const stateId = getStateId(node);
+// { level, message } for printed output, null for progress reports.
+function parseMessage(node) {
   const content = findChild(node, 'feedback_content');
-  if (!content) return null;
-
-  const kind = getAttr(content, 'val');
-  if (kind === 'processed') {
-    return { type: 'processed', stateId };
-  }
-  if (kind === 'errormsg') {
-    const locNode = findChild(content, 'option');
-    let loc = null;
-    if (locNode && getAttr(locNode, 'val') === 'some') {
-      const l = findChild(locNode, 'loc');
-      if (l) {
-        loc = {
-          start: parseInt(getAttr(l, 'bp') || '0', 10),
-          end: parseInt(getAttr(l, 'ep') || '0', 10),
-        };
-      }
-    }
-    const msg = collectText(content).trim();
-    return { type: 'error', stateId, message: msg, loc };
-  }
-  if (kind === 'message') {
-    const msg = collectText(content).trim();
-    const levelNode = findChild(content, 'message_level');
-    const level = levelNode ? getAttr(levelNode, 'val') : 'info';
-    return { type: 'message', stateId, level, message: msg };
-  }
-  return null;
-}
-
-// --- Parse _CoqProject ---
-
-export function parseCoqProject(text) {
-  const flags = [];
-  const tokens = text.split(/\s+/).filter(Boolean);
-  let i = 0;
-  while (i < tokens.length) {
-    const tok = tokens[i];
-    if ((tok === '-Q' || tok === '-R') && i + 2 < tokens.length) {
-      flags.push(tok, tokens[i + 1], tokens[i + 2]);
-      i += 3;
-    } else {
-      i++;
-    }
-  }
-  return flags;
+  if (!content || getAttr(content, 'val') !== 'message') return null;
+  const message = findChild(content, 'message');
+  return {
+    level: getAttr(findChild(message, 'message_level'), 'val'),
+    message: collectText(message).trim(),
+  };
 }
 
 // --- Session ---
 
-export function createSession(coqProjectFlags = []) {
+// One coqidetop process and the list of sentences it has accepted.
+// Emits 'close' ({ reason }) when the process ends, for whatever reason.
+export function createSession({ flags = LF_FLAGS, cwd = LF_DIR } = {}) {
   const session = new EventEmitter();
 
   let proc = null;
   let linuxPid = null;
-  let parser = null;
-  let callId = 0;
-  let pendingResolve = null;
-  let pendingReject = null;
+  let pending = null; // { resolve, reject } of the call in flight
   let alive = false;
   let idleTimer = null;
+  let stopReason = 'exited';
 
-  // Document model
   let initStateId = null;
-  let tip = null;
-  const sentences = []; // { stateId, sentence }
-  const processed = new Set();
-  const errors = new Map(); // stateId → { message, loc }
+  const stateIds = []; // state after each accepted sentence
+  let messages = []; // Rocq output since the current sentence or query began
+
+  const tip = () => stateIds.at(-1) ?? initStateId;
 
   function resetIdle() {
-    if (idleTimer) clearTimeout(idleTimer);
+    clearTimeout(idleTimer);
     idleTimer = setTimeout(() => {
-      session.emit('idle-timeout');
-      quit().catch(() => {});
+      stopReason = 'idle';
+      quit();
     }, IDLE_TIMEOUT_MS);
   }
 
-  function clearIdle() {
-    if (idleTimer) clearTimeout(idleTimer);
-    idleTimer = null;
-  }
-
-  function ensureProcess() {
-    if (proc && alive) return;
-
+  function start() {
     // Flags go in as positional arguments ("$@"), never into the script text,
     // so the shell cannot interpret them.
     const script = 'echo PID=$$ >&2; exec "$@"';
-    const args = [COQIDETOP, '-main-channel', 'stdfds', '-async-proofs', 'off', ...coqProjectFlags];
+    const args = [COQIDETOP, '-main-channel', 'stdfds', '-async-proofs', 'off', ...flags];
 
-    proc = spawn('wsl.exe', ['-d', WSL_DISTRO, '-e', 'bash', '-c', script, 'bash', ...args], {
-      stdio: ['pipe', 'pipe', 'pipe'],
-    });
-
+    proc = spawn('wsl.exe', ['-d', WSL_DISTRO, '--cd', cwd, '-e', 'bash', '-c', script, 'bash', ...args]);
     alive = true;
-    let stderrBuf = '';
-    let pidCaptured = false;
 
+    const parser = new XmlParser(handleElement);
+    proc.stdout.setEncoding('utf8'); // keeps characters split across chunks intact
+    proc.stdout.on('data', chunk => parser.feed(chunk));
+
+    let stderr = '';
+    proc.stderr.setEncoding('utf8');
     proc.stderr.on('data', (chunk) => {
-      if (!pidCaptured) {
-        stderrBuf += chunk.toString();
-        const nlIdx = stderrBuf.indexOf('\n');
-        if (nlIdx !== -1) {
-          const firstLine = stderrBuf.slice(0, nlIdx).trim();
-          const match = firstLine.match(/^PID=(\d+)$/);
-          if (match) linuxPid = parseInt(match[1], 10);
-          pidCaptured = true;
-          stderrBuf = stderrBuf.slice(nlIdx + 1);
-        }
-      }
-      // Remaining stderr is diagnostic — emit but don't crash
-      if (pidCaptured && stderrBuf.length > 0) {
-        session.emit('stderr', stderrBuf);
-        stderrBuf = '';
-      }
+      stderr = (stderr + chunk).slice(-2000);
+      linuxPid ??= Number(stderr.match(/PID=(\d+)\n/)?.[1]) || null;
     });
 
-    parser = new XmlParser((element) => {
-      if (element.tag === 'value') {
-        handleValue(element);
-      } else if (element.tag === 'feedback') {
-        handleFeedback(element);
-      } else if (element.tag === 'message') {
-        const msg = collectText(element).trim();
-        session.emit('message', { message: msg });
-      }
-    });
-
-    proc.stdout.on('data', (chunk) => {
-      parser.feed(chunk.toString('utf-8'));
-    });
-
-    proc.on('close', (code) => {
-      alive = false;
-      clearIdle();
-      if (pendingReject) {
-        pendingReject(new Error(`coqidetop exited with code ${code}`));
-        pendingResolve = null;
-        pendingReject = null;
-      }
-      session.emit('close', code);
-    });
-
-    proc.on('error', (err) => {
-      alive = false;
-      clearIdle();
-      if (pendingReject) {
-        pendingReject(err);
-        pendingResolve = null;
-        pendingReject = null;
-      }
-      session.emit('error', err);
-    });
+    // Writing to a dead process reports here; 'close' does the cleanup.
+    proc.stdin.on('error', () => {});
+    proc.on('error', err => handleEnd(`could not start: ${err.message}`));
+    proc.on('close', code => handleEnd(`exited with code ${code}. ${stderr.replace(/PID=\d+\n/, '').trim()}`));
 
     resetIdle();
   }
 
-  function send(xml) {
-    if (!proc || !alive) throw new Error('coqidetop not running');
-    proc.stdin.write(xml);
+  function handleEnd(detail) {
+    if (!alive) return;
+    alive = false;
+    clearTimeout(idleTimer);
+    settle('reject', new Error(`Rocq ${detail}`.trim()));
+    session.emit('close', { reason: stopReason });
+  }
+
+  function settle(outcome, value) {
+    const call = pending;
+    pending = null;
+    call?.[outcome](value);
   }
 
   function call(xml) {
     return new Promise((resolve, reject) => {
-      if (pendingResolve) {
-        reject(new Error('Another call is already pending'));
-        return;
-      }
-      pendingResolve = resolve;
-      pendingReject = reject;
-      send(xml);
+      if (!alive) throw new Error('Rocq is not running');
+      if (pending) throw new Error('Another call is already pending');
+      pending = { resolve, reject };
+      proc.stdin.write(xml);
       resetIdle();
     });
   }
 
-  function handleValue(node) {
-    const val = getAttr(node, 'val');
-    if (!pendingResolve) return;
-    const resolve = pendingResolve;
-    const reject = pendingReject;
-    pendingResolve = null;
-    pendingReject = null;
-
-    if (val === 'good') {
-      resolve(node);
-    } else {
-      const msg = collectText(node).trim() || 'Unknown error';
-      const locNode = findChild(node, 'loc');
-      const err = new Error(msg);
-      err.coqError = true;
-      if (locNode) {
-        err.loc = {
-          start: parseInt(getAttr(locNode, 'bp') || '0', 10),
-          end: parseInt(getAttr(locNode, 'ep') || '0', 10),
-        };
+  function handleElement(node) {
+    if (node.tag === 'value') {
+      if (getAttr(node, 'val') === 'good') {
+        settle('resolve', node);
+      } else {
+        const err = new Error(collectText(node).trim() || 'Unknown error');
+        err.rocqError = true;
+        settle('reject', err);
       }
-      reject(err);
+      return;
     }
-  }
-
-  function handleFeedback(node) {
-    const fb = parseFeedback(node);
-    if (!fb) return;
-
-    if (fb.type === 'processed') {
-      processed.add(fb.stateId);
-      session.emit('processed', fb.stateId);
-    } else if (fb.type === 'error') {
-      errors.set(fb.stateId, { message: fb.message, loc: fb.loc });
-      session.emit('errored', fb.stateId, fb.message, fb.loc);
-    } else if (fb.type === 'message') {
-      session.emit('message', fb);
+    if (node.tag === 'feedback') {
+      const output = parseMessage(node);
+      if (output && !HIDDEN_LEVELS.has(output.level)) messages.push(output.message);
     }
-  }
-
-  // Wait for a state ID to be processed or errored
-  function waitProcessed(stateId, timeoutMs = 30000) {
-    if (processed.has(stateId)) return Promise.resolve();
-    if (errors.has(stateId)) return Promise.reject(errors.get(stateId));
-
-    return new Promise((resolve, reject) => {
-      let timer;
-      const onProcessed = (sid) => {
-        if (sid !== stateId) return;
-        cleanup();
-        resolve();
-      };
-      const onErrored = (sid, msg, loc) => {
-        if (sid !== stateId) return;
-        cleanup();
-        reject({ message: msg, loc });
-      };
-      const cleanup = () => {
-        clearTimeout(timer);
-        session.removeListener('processed', onProcessed);
-        session.removeListener('errored', onErrored);
-      };
-      timer = setTimeout(() => {
-        cleanup();
-        reject(new Error(`Timeout waiting for state ${stateId}`));
-      }, timeoutMs);
-      session.on('processed', onProcessed);
-      session.on('errored', onErrored);
-    });
   }
 
   // --- Public API ---
 
   async function init() {
-    ensureProcess();
-    const resp = await call(xmlInit());
-    initStateId = getStateId(resp);
-    tip = initStateId;
-    sentences.length = 0;
-    processed.clear();
-    errors.clear();
+    start();
+    initStateId = getStateId(await call(xmlInit()));
+    stateIds.length = 0;
     return initStateId;
   }
 
-  async function add(sentence) {
-    const resp = await call(xmlAdd(sentence, tip));
-    const newStateId = getStateId(resp);
-    sentences.push({ stateId: newStateId, sentence });
-    tip = newStateId;
-    return newStateId;
-  }
-
-  async function editAt(stateId) {
-    await call(xmlEditAt(stateId));
-    // Remove all sentences after the target
-    const idx = sentences.findIndex(s => s.stateId === stateId);
-    if (idx >= 0) {
-      const removed = sentences.splice(idx + 1);
-      for (const s of removed) {
-        processed.delete(s.stateId);
-        errors.delete(s.stateId);
-      }
-    }
-    tip = stateId;
-    return stateId;
-  }
-
   async function goal() {
-    const resp = await call(xmlGoal());
-    return parseGoals(resp);
+    return parseGoals(await call(xmlGoal()));
   }
 
-  async function status(force = false) {
-    return call(xmlStatus(force));
-  }
-
-  async function query(queryStr, stateId) {
-    stateId = stateId ?? tip;
-    const messages = [];
-    const listener = (info) => messages.push(info.message);
-    session.on('message', listener);
+  // Rocq accepts a sentence before running it, so a failing tactic only shows
+  // up when something asks for the resulting state. Asking for the goals forces
+  // that. On failure the sentence has to be retracted, or every later call
+  // would fail with the same error.
+  async function add(sentence) {
+    const before = tip();
+    messages = [];
     try {
-      await call(xmlQuery(queryStr, stateId));
-    } finally {
-      session.removeListener('message', listener);
+      const stateId = getStateId(await call(xmlAdd(sentence, before)));
+      const goals = await goal();
+      stateIds.push(stateId);
+      return goals;
+    } catch (err) {
+      if (err.rocqError) await call(xmlEditAt(before));
+      throw err;
     }
+  }
+
+  // Run sentences in order, stopping at the first error. The goals describe the
+  // state after the last accepted sentence.
+  async function run(sentences) {
+    let accepted = 0;
+    let goals = null;
+    for (const sentence of sentences) {
+      try {
+        goals = await add(sentence);
+      } catch (err) {
+        if (!err.rocqError) throw err;
+        return { accepted, goals: await goal(), messages, error: err.message };
+      }
+      accepted++;
+    }
+    return { accepted, goals: goals ?? await goal(), messages };
+  }
+
+  // Keep only the first `count` sentences.
+  async function rewind(count) {
+    if (count < stateIds.length) {
+      await call(xmlEditAt(count > 0 ? stateIds[count - 1] : initStateId));
+      stateIds.length = count;
+    }
+    messages = [];
+    return { goals: await goal(), messages };
+  }
+
+  async function query(text) {
+    messages = [];
+    await call(xmlQuery(text, tip()));
     return messages.join('\n').trim();
   }
 
-  // Step: add one sentence, get goals.
-  // With -async-proofs off, Add is synchronous — the value response
-  // means the sentence is fully checked; no need to wait for feedback.
-  async function step(sentence) {
-    const stateId = await add(sentence);
-    const goals = await goal();
-    return { stateId, goals };
-  }
-
-  // Back: retract to the previous sentence's state (or init state)
-  async function back() {
-    if (sentences.length === 0) return { stateId: initStateId, goals: [] };
-    sentences.pop();
-    const targetId = sentences.length > 0
-      ? sentences[sentences.length - 1].stateId
-      : initStateId;
-    await editAt(targetId);
-    const goals = await goal();
-    return { stateId: targetId, goals };
-  }
-
-  // Run to: add multiple sentences, return final goals.
-  // Each add() is synchronous with -async-proofs off.
-  async function runTo(sentenceList) {
-    const stateIds = [];
-    for (const s of sentenceList) {
-      const sid = await add(s);
-      stateIds.push(sid);
-    }
-    const goals = await goal();
-    return { stateIds, goals };
-  }
-
   async function quit() {
-    clearIdle();
-    if (!proc || !alive) return;
+    clearTimeout(idleTimer);
+    if (!alive) return;
+    const closed = new Promise(resolve => session.once('close', () => resolve(true)));
+    const closedWithin = ms => Promise.race([closed, new Promise(resolve => setTimeout(resolve, ms, false))]);
 
-    try {
-      await call(xmlQuit());
-    } catch {
-      // Quit might fail if process is already dying
+    // A call still in flight means Rocq is busy and would not read the request.
+    if (!pending) {
+      call(xmlQuit()).catch(() => {});
+      if (await closedWithin(QUIT_TIMEOUT_MS)) return;
     }
-
-    await new Promise(resolve => setTimeout(resolve, 2000));
-
-    if (linuxPid && alive) {
-      try {
-        spawn('wsl.exe', ['-d', WSL_DISTRO, '-e', 'kill', '-INT', String(linuxPid)]);
-        await new Promise(resolve => setTimeout(resolve, 1000));
-      } catch {
-        // best-effort
-      }
-    }
-
-    if (proc && alive) {
-      try {
-        proc.kill('SIGTERM');
-      } catch {
-        // best-effort
-      }
-    }
-
-    alive = false;
-    proc = null;
-    linuxPid = null;
+    if (linuxPid) spawn('wsl.exe', ['-d', WSL_DISTRO, '-e', 'kill', '-KILL', String(linuxPid)]).on('error', () => {});
+    if (await closedWithin(QUIT_TIMEOUT_MS)) return;
+    proc.kill();
+    handleEnd('was stopped');
   }
 
-  // Expose state for the server layer
-  session.init = init;
-  session.add = add;
-  session.editAt = editAt;
-  session.goal = goal;
-  session.status = status;
-  session.query = query;
-  session.step = step;
-  session.back = back;
-  session.runTo = runTo;
-  session.quit = quit;
-  session.waitProcessed = waitProcessed;
-
-  Object.defineProperties(session, {
-    tip: { get: () => tip },
-    initStateId: { get: () => initStateId },
-    sentences: { get: () => [...sentences] },
-    isProcessed: { value: (sid) => processed.has(sid) },
-    getError: { value: (sid) => errors.get(sid) || null },
-    alive: { get: () => alive },
-    linuxPid: { get: () => linuxPid },
-  });
-
-  return session;
+  return Object.assign(session, { init, add, goal, run, rewind, query, quit });
 }

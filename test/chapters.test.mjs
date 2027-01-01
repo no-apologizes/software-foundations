@@ -1,0 +1,25 @@
+// Runs every chapter through Rocq exactly as the page does.
+import { describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { createSession } from '../rocq-bridge.mjs';
+import { mergeBlocks, buildSentences } from '../public/chapter-doc.mjs';
+
+const load = file => JSON.parse(readFileSync(new URL(`../chapters/lf/${file}`, import.meta.url), 'utf8'));
+
+describe('chapters', { concurrency: 4 }, () => {
+  for (const { name, file } of load('_index.json').chapters) {
+    it(name, async () => {
+      const { sentences } = buildSentences(mergeBlocks(load(file).blocks), (exercise, part, original) => original);
+      const session = createSession();
+      try {
+        await session.init();
+        const { accepted, error } = await session.run(sentences.map(s => s.text));
+        assert.equal(error, undefined, `sentence ${accepted + 1}: ${sentences[accepted]?.text}\n${error}`);
+        assert.equal(accepted, sentences.length);
+      } finally {
+        await session.quit();
+      }
+    });
+  }
+});

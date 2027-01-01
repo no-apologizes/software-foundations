@@ -78,6 +78,21 @@ describe('import from the browser', () => {
     });
   });
 
+  it('moves an answer to the exercise it is really for', () => {
+    files.importBrowserStorage({
+      'sf:v2:Basics:nandb:0': 'Inductive bin : Type := | Z | B.',
+      'sf:v2:Basics:nandb:3': 'Fixpoint incr (m:bin) : bin := m.',
+    });
+    assert.deepEqual(files.load('Basics').answers, {
+      binary: { 0: 'Inductive bin : Type := | Z | B.', 1: 'Fixpoint incr (m:bin) : bin := m.' },
+    });
+  });
+
+  it('keeps an answer that declares nothing known', () => {
+    files.importBrowserStorage({ 'sf:v2:Basics:nandb:0': '(* notes *)' });
+    assert.equal(files.load('Basics').answers.nandb[0], '(* notes *)');
+  });
+
   it('prefers a newer form over the oldest', () => {
     files.importBrowserStorage({ 'sf:unknown:nandb': 'Definition nandb := 1.', 'sf:v2:Basics:nandb:0': 'newer' });
     assert.equal(files.load('Basics').answers.nandb[0], 'newer');

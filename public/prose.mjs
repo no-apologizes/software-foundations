@@ -72,7 +72,8 @@ function renderParagraph(lines, margin) {
   if (!isPreformatted) return `<p>${renderInline(lines.map(line => line.trim()).join('\n'))}</p>`;
 
   const shared = Math.min(...lines.map(indentOf));
-  return `<pre class="prose-pre">${renderInline(lines.map(line => line.slice(shared)).join('\n'))}</pre>`;
+  // Brackets in here are lists far more often than markup for code.
+  return `<pre class="prose-pre">${escapeHtml(lines.map(line => line.slice(shared)).join('\n'))}</pre>`;
 }
 
 // Some ordinary paragraphs are set in too, usually after a list. They have an even

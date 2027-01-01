@@ -16,6 +16,20 @@ describe('parsed chapters', () => {
   });
 });
 
+describe('exercises', () => {
+  it('are all shown on their own, and hold only what is theirs', () => {
+    for (const { file } of load('_index.json').chapters) {
+      const { blocks } = load(file);
+      const listed = blocks.filter(b => b.type === 'exercise_start').map(b => b.name);
+      const shown = mergeBlocks(blocks).filter(b => b.type === 'exercise');
+      assert.deepEqual(shown.map(e => e.name), listed, file);
+      for (const { name, codeBlocks } of shown) {
+        assert.ok(!codeBlocks.some(b => b.type === 'heading' && b.level < 4), `${name} runs into the next section`);
+      }
+    }
+  });
+});
+
 describe('chapters', { concurrency: 4 }, () => {
   for (const { name, file } of load('_index.json').chapters) {
     it(name, async () => {

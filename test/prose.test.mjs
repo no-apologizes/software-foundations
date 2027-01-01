@@ -48,6 +48,10 @@ describe('renderProseText', () => {
     assert.match(renderProseText(code), /<pre/);
   });
 
+  it('keeps the brackets of lists in listings', () => {
+    assert.match(renderProseText('What does\n\n        Compute (combine [1;2] [3]).'), /<pre class="prose-pre">Compute \(combine \[1;2\] \[3\]\)\.<\/pre>/);
+  });
+
   it('does not treat a wrapped line with extra indent as a listing', () => {
     assert.equal(renderProseText('Suppose [P] (that is,\n      so) holds.\n    Then.'),
       `<p>Suppose ${code('P')} (that is,\nso) holds.\nThen.</p>`);

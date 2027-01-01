@@ -74,7 +74,10 @@ async function openChapter(name) {
     [chapter, saved] = await Promise.all([loadChapter(name), fetchAnswers(name)]);
   } catch (err) {
     // Without the answers the boxes would look untouched, and typing would overwrite them.
-    if (token === openToken) updateStatus(`${err.message}. Click the chapter to try again.`, 'error');
+    if (token !== openToken) return;
+    setActiveChapter(currentChapter?.chapter);
+    console.error(err);
+    updateStatus(`Could not load ${name}. Click it to try again.`, 'error');
     return;
   }
   if (token !== openToken) return; // another chapter was clicked meanwhile
@@ -544,6 +547,10 @@ async function check(isCancelled) {
   }
 
   const doc = currentDoc();
+  if (!doc.boxes.some(b => b.exercise === name)) {
+    updateStatus(`${name} has no code to check`);
+    return;
+  }
   let result;
   try {
     result = await moveTo(doc, countToExerciseEnd(doc, name), isCancelled);

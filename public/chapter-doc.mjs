@@ -6,8 +6,14 @@ export function stripCoqdoc(content) {
   let inner = content;
   if (inner.startsWith('(**')) inner = inner.slice(3);
   if (inner.endsWith('*)')) inner = inner.slice(0, -2);
-  return inner.trim();
+  return inner.replace(END_MARK, '').trim();
 }
+
+// `[]` on the last line of a comment ends an exercise, in a comment of its own or not.
+const END_MARK = /(?:^|\n)[ \t]*\[\]\s*$/;
+const endsExercise = block =>
+  block.type === 'exercise_end' ||
+  (block.type !== 'code' && END_MARK.test(block.content.replace(/\*\)$/, '')));
 
 export function isSeparatorComment(content) {
   const inner = content.slice(2, -2).trim();
@@ -33,11 +39,13 @@ export function mergeBlocks(blocks) {
         codeBlocks: [],
       };
 
+      let hasEnded = endsExercise(block);
       i++;
       let codeAccum = '';
 
-      while (i < blocks.length && blocks[i].type !== 'exercise_end') {
+      while (!hasEnded && i < blocks.length && blocks[i].type !== 'exercise_start') {
         const b = blocks[i];
+        hasEnded = endsExercise(b);
         if (b.type === 'code' || b.type === 'comment') {
           codeAccum += b.content;
         } else if (b.type === 'prose') {
@@ -59,7 +67,6 @@ export function mergeBlocks(blocks) {
       if (codeAccum.trim()) {
         exercise.codeBlocks.push({ type: 'code', content: codeAccum });
       }
-      if (i < blocks.length) i++; // skip exercise_end
 
       merged.push(exercise);
       continue;

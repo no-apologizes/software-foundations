@@ -228,11 +228,100 @@ function renderProse(block) {
   return div;
 }
 
+function highlightRocq(src) {
+  const KW = new Set([
+    'Definition', 'Fixpoint', 'Inductive', 'Record', 'Structure',
+    'Lemma', 'Theorem', 'Corollary', 'Proposition', 'Fact',
+    'Example', 'Remark', 'Hypothesis', 'Variable', 'Axiom',
+    'Proof', 'Qed', 'Defined', 'Admitted', 'Abort',
+    'Require', 'Import', 'Export', 'From', 'Module', 'Section', 'End',
+    'Notation', 'Compute', 'Check', 'Print', 'Search', 'Eval',
+    'Type', 'Prop', 'Set', 'forall', 'exists', 'fun', 'match',
+    'with', 'end', 'if', 'then', 'else', 'let', 'in', 'return',
+    'as', 'where', 'Variant',
+  ]);
+  const TACTIC = new Set([
+    'intros', 'intro', 'apply', 'exact', 'rewrite', 'simpl',
+    'unfold', 'destruct', 'induction', 'case', 'reflexivity',
+    'symmetry', 'transitivity', 'assumption', 'contradiction',
+    'discriminate', 'injection', 'inversion', 'subst', 'clear',
+    'rename', 'assert', 'pose', 'set', 'remember', 'generalize',
+    'specialize', 'revert', 'split', 'left', 'right', 'constructor',
+    'econstructor', 'exists', 'auto', 'eauto', 'tauto', 'omega',
+    'lia', 'ring', 'field', 'trivial', 'congruence', 'f_equal',
+    'replace', 'change', 'pattern', 'cbv', 'cbn', 'lazy',
+    'repeat', 'try', 'first', 'solve', 'now',
+  ]);
+
+  let out = '';
+  let i = 0;
+  while (i < src.length) {
+    // Nested comments: (* ... *)
+    if (src[i] === '(' && src[i + 1] === '*') {
+      let depth = 1;
+      let j = i + 2;
+      while (j < src.length && depth > 0) {
+        if (src[j] === '(' && src[j + 1] === '*') { depth++; j += 2; }
+        else if (src[j] === '*' && src[j + 1] === ')') { depth--; j += 2; }
+        else j++;
+      }
+      out += `<span class="rocq-comment">${escapeHtml(src.slice(i, j))}</span>`;
+      i = j;
+      continue;
+    }
+    // Strings
+    if (src[i] === '"') {
+      let j = i + 1;
+      while (j < src.length && src[j] !== '"') j++;
+      j++; // closing quote
+      out += `<span class="rocq-string">${escapeHtml(src.slice(i, j))}</span>`;
+      i = j;
+      continue;
+    }
+    // Numbers
+    if (/[0-9]/.test(src[i]) && (i === 0 || /[\s(,;:=|]/.test(src[i - 1]))) {
+      let j = i;
+      while (j < src.length && /[0-9]/.test(src[j])) j++;
+      out += `<span class="rocq-number">${src.slice(i, j)}</span>`;
+      i = j;
+      continue;
+    }
+    // Identifiers / keywords
+    if (/[a-zA-Z_]/.test(src[i])) {
+      let j = i;
+      while (j < src.length && /[a-zA-Z0-9_']/.test(src[j])) j++;
+      const word = src.slice(i, j);
+      if (word === 'true' || word === 'false') {
+        out += `<span class="rocq-builtin">${word}</span>`;
+      } else if (KW.has(word)) {
+        out += `<span class="rocq-keyword">${word}</span>`;
+      } else if (TACTIC.has(word)) {
+        out += `<span class="rocq-tactic">${word}</span>`;
+      } else {
+        out += escapeHtml(word);
+      }
+      i = j;
+      continue;
+    }
+    // Operators
+    if (':=><->+*|&!'.includes(src[i])) {
+      let j = i;
+      while (j < src.length && ':=><->+*|&!'.includes(src[j])) j++;
+      out += `<span class="rocq-operator">${escapeHtml(src.slice(i, j))}</span>`;
+      i = j;
+      continue;
+    }
+    out += escapeHtml(src[i]);
+    i++;
+  }
+  return out;
+}
+
 function renderReadonlyCode(block) {
   const pre = document.createElement('pre');
   pre.className = 'code-static';
   const code = document.createElement('code');
-  code.textContent = block.content.trim();
+  code.innerHTML = highlightRocq(block.content.trim());
   pre.appendChild(code);
   return pre;
 }

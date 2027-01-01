@@ -75,6 +75,7 @@ async function handleMessage(ws, msg, getSession, setSession) {
     case 'init': {
       let session = getSession();
       if (session) {
+        session.removeAllListeners();
         await session.quit().catch(() => {});
       }
       const flags = msg.flags || [];

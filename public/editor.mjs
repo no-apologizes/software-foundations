@@ -13,6 +13,7 @@ let sentenceStates = []; // { sentence, stateId, status }
 let coqProjectFlags = [];
 let exerciseStatus = new Map(); // exerciseName → 'admitted' | 'completed'
 let saveTimers = new Map(); // exerciseName → timeout id
+let busy = false;
 
 // --- localStorage persistence ---
 
@@ -203,6 +204,9 @@ async function openChapter(name) {
   contentEl.innerHTML = '';
   disposeEditors();
   setActiveChapter(name);
+  sessionInitialized = false;
+  executedUpTo = -1;
+  sentenceStates = [];
 
   const chapter = await loadChapter(name);
   currentChapter = chapter;
@@ -813,9 +817,19 @@ function connectWs() {
     wsReady = false;
     ws = null;
     sessionInitialized = false;
+    executedUpTo = -1;
+    sentenceStates = [];
+    busy = false;
+    for (const { reject } of pendingReplies.values()) {
+      reject(new Error('Disconnected'));
+    }
+    pendingReplies.clear();
     updateStatus('Disconnected');
-    // Reconnect after a delay
     setTimeout(connectWs, 3000);
+  });
+
+  ws.addEventListener('error', () => {
+    updateStatus('Connection error', 'error');
   });
 
   ws.addEventListener('message', (event) => {
@@ -849,6 +863,12 @@ function handleWsMessage(msg) {
       updateStatus(msg.message);
       break;
     case 'status':
+      if (msg.status === 'disconnected') {
+        sessionInitialized = false;
+        executedUpTo = -1;
+        sentenceStates = [];
+        busy = false;
+      }
       updateStatus(msg.status);
       break;
   }
@@ -962,6 +982,8 @@ function loadExerciseStatuses() {
 // --- Toolbar actions ---
 
 async function doStep() {
+  if (busy) return;
+  busy = true;
   try {
     await ensureSession();
     const sentences = getEditorContent();
@@ -985,10 +1007,14 @@ async function doStep() {
   } catch (err) {
     showError(err.message);
     updateStatus('Error', 'error');
+  } finally {
+    busy = false;
   }
 }
 
 async function doBack() {
+  if (busy) return;
+  busy = true;
   try {
     await ensureSession();
     if (executedUpTo < 0) {
@@ -1004,10 +1030,14 @@ async function doBack() {
   } catch (err) {
     showError(err.message);
     updateStatus('Error', 'error');
+  } finally {
+    busy = false;
   }
 }
 
 async function doRunToCursor() {
+  if (busy) return;
+  busy = true;
   try {
     await ensureSession();
     const allSentences = getEditorContent();
@@ -1069,10 +1099,14 @@ async function doRunToCursor() {
   } catch (err) {
     showError(err.message);
     updateStatus(err.message || 'Error', 'error');
+  } finally {
+    busy = false;
   }
 }
 
 async function doCheck() {
+  if (busy) return;
+  busy = true;
   try {
     // Reset session so Check always replays from scratch
     sessionInitialized = false;
@@ -1188,6 +1222,8 @@ async function doCheck() {
   } catch (err) {
     showError(err.message);
     updateStatus(err.message || 'Error', 'error');
+  } finally {
+    busy = false;
   }
 }
 

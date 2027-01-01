@@ -1,5 +1,6 @@
 import { readFileSync, writeFileSync, mkdirSync, readdirSync } from 'node:fs';
 import { join, basename } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 // Chapter order from toc.html
 const CHAPTER_ORDER = [
@@ -350,4 +351,7 @@ function main() {
   console.log(`Output: ${volumeDir}`);
 }
 
-main();
+export { tokenize, classifyCoqdoc, parseChapter, parseCoqProject, extractDeclarations };
+
+const __filename = fileURLToPath(import.meta.url);
+if (process.argv[1] === __filename) main();

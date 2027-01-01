@@ -27,8 +27,9 @@ export function createProver(request) {
     return i;
   }
 
-  // Run or rewind until exactly `target` sentences are in effect.
-  async function moveTo(texts, target, { onProgress, isCancelled } = {}) {
+  // Run or rewind until exactly `target` sentences are in effect. Resolves with
+  // null if cancelled, and with `stopped: true` if the user stopped it earlier.
+  async function moveTo(texts, target, { onProgress, isCancelled, isStopped } = {}) {
     try {
       if (!running) {
         await request('init');
@@ -45,9 +46,14 @@ export function createProver(request) {
 
       while (executed.length < target) {
         if (isCancelled?.()) return null;
+        if (isStopped?.()) {
+          result ??= await request('rewind', { count: executed.length });
+          return { goals: result.goals, messages: [], stopped: true };
+        }
         const batch = texts.slice(executed.length, Math.min(executed.length + BATCH_SIZE, target));
         result = await request('run', { sentences: batch });
         executed.push(...batch.slice(0, result.accepted));
+        if (result.stopped && executed.length < target) return { goals: result.goals, messages: result.messages, stopped: true };
         if (result.error) throw new SentenceError(result.error, executed.length, result.goals);
         onProgress?.(executed.length, target);
       }

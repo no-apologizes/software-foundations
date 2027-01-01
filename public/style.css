@@ -616,6 +616,16 @@ hr {
   outline-offset: 1px;
 }
 
+/* `display` above would otherwise win over the attribute */
+.toolbar button[hidden] {
+  display: none;
+}
+
+.toolbar #btn-stop {
+  color: var(--error);
+  border-color: var(--error);
+}
+
 .toolbar button:disabled {
   opacity: 0.4;
   cursor: not-allowed;
@@ -732,6 +742,11 @@ hr {
 
 .goal-conclusion {
   color: var(--text-heading);
+}
+
+.goal-note {
+  color: var(--text-secondary);
+  line-height: 1.5;
 }
 
 .no-goals {

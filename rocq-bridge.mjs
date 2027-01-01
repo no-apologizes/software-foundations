@@ -6,6 +6,7 @@ const COQIDETOP = '/home/apologizes/.opam/apodeixis/bin/coqidetop';
 const WSL_DISTRO = 'archlinux';
 const IDLE_TIMEOUT_MS = 10 * 60 * 1000;
 const QUIT_TIMEOUT_MS = 2000;
+const INTERRUPT_TIMEOUT_MS = 5000;
 // Printed results are 'notice'; 'info' is chatter such as "foo is defined".
 const HIDDEN_LEVELS = new Set(['debug', 'info']);
 
@@ -199,50 +200,59 @@ function collectText(node) {
 
 // --- Parse Goal response ---
 
+// null outside a proof, otherwise:
+//   focused    the goals being worked on, [{ hypotheses, conclusion }]
+//   unfocused  how many wait outside the current bullet or brace
+//   shelved, admitted   how many were set aside by `shelve` or given up by `admit`
 function parseGoals(valueNode) {
-  const goalsNode = findChild(valueNode, 'option');
-  if (!goalsNode || getAttr(goalsNode, 'val') === 'none') return [];
+  const option = findChild(valueNode, 'option');
+  if (!option || getAttr(option, 'val') === 'none') return null;
 
-  const goalsContent = goalsNode.children[0];
-  if (!goalsContent) return [];
+  const [focused, unfocused, shelved, admitted] = findChildren(option.children[0], 'list');
+  return {
+    focused: focused.children.map(parseGoal),
+    unfocused: countGoals(unfocused),
+    shelved: countGoals(shelved),
+    admitted: countGoals(admitted),
+  };
+}
 
-  // Goals are in the first list of the goals record
-  const lists = findChildren(goalsContent, 'list');
-  if (lists.length === 0) return [];
+// Unfocused goals are nested, one level for each open bullet.
+function countGoals(node) {
+  return node.tag === 'goal' ? 1 : node.children.reduce((sum, child) => sum + countGoals(child), 0);
+}
 
-  const fgGoals = lists[0];
-  return fgGoals.children.map(goalNode => {
-    // Goal children: <string>id</string> <list>hyps</list> <richpp>concl</richpp> <option .../>
-    const hypsNode = findChild(goalNode, 'list');
-    const conclNode = findChild(goalNode, 'richpp');
+function parseGoal(goalNode) {
+  // Goal children: <string>id</string> <list>hyps</list> <richpp>concl</richpp> <option .../>
+  const hypsNode = findChild(goalNode, 'list');
+  const conclNode = findChild(goalNode, 'richpp');
 
-    const hypotheses = [];
-    if (hypsNode) {
-      for (const h of hypsNode.children) {
-        const parts = findChildren(h, 'richpp');
-        if (parts.length >= 2) {
+  const hypotheses = [];
+  if (hypsNode) {
+    for (const h of hypsNode.children) {
+      const parts = findChildren(h, 'richpp');
+      if (parts.length >= 2) {
+        hypotheses.push({
+          name: collectText(parts[0]).trim(),
+          type: collectText(parts[1]).trim(),
+        });
+      } else {
+        const text = collectText(h).trim();
+        const colonIdx = text.indexOf(':');
+        if (colonIdx > 0) {
           hypotheses.push({
-            name: collectText(parts[0]).trim(),
-            type: collectText(parts[1]).trim(),
+            name: text.slice(0, colonIdx).trim(),
+            type: text.slice(colonIdx + 1).trim(),
           });
         } else {
-          const text = collectText(h).trim();
-          const colonIdx = text.indexOf(':');
-          if (colonIdx > 0) {
-            hypotheses.push({
-              name: text.slice(0, colonIdx).trim(),
-              type: text.slice(colonIdx + 1).trim(),
-            });
-          } else {
-            hypotheses.push({ name: text, type: '' });
-          }
+          hypotheses.push({ name: text, type: '' });
         }
       }
     }
+  }
 
-    const conclusion = conclNode ? collectText(conclNode).trim() : '';
-    return { hypotheses, conclusion };
-  });
+  const conclusion = conclNode ? collectText(conclNode).trim() : '';
+  return { hypotheses, conclusion };
 }
 
 // --- Parse feedback ---
@@ -275,6 +285,8 @@ export function createSession({ flags = LF_FLAGS, cwd = LF_DIR } = {}) {
   let initStateId = null;
   const stateIds = []; // state after each accepted sentence
   let messages = []; // Rocq output since the current sentence or query began
+  let interruptible = false; // whether a run or query is in progress
+  let interrupting = null; // promise, from the moment Stop is asked for
 
   const tip = () => stateIds.at(-1) ?? initStateId;
 
@@ -387,20 +399,57 @@ export function createSession({ flags = LF_FLAGS, cwd = LF_DIR } = {}) {
   }
 
   // Run sentences in order, stopping at the first error. The goals describe the
-  // state after the last accepted sentence.
+  // state after the last accepted sentence. `stopped` is set after interrupt().
   async function run(sentences) {
     let accepted = 0;
-    let goals = null;
-    for (const sentence of sentences) {
-      try {
+    let goals;
+    let error;
+    interruptible = true;
+    try {
+      for (const sentence of sentences) {
+        if (interrupting) break;
         goals = await add(sentence);
-      } catch (err) {
-        if (!err.rocqError) throw err;
-        return { accepted, goals: await goal(), messages, error: err.message };
+        accepted++;
       }
-      accepted++;
+    } catch (err) {
+      if (!err.rocqError) throw err;
+      goals = undefined;
+      error = err.message;
+    } finally {
+      interruptible = false;
     }
-    return { accepted, goals: goals ?? await goal(), messages };
+    if (await absorbInterrupt()) return { accepted, goals: await goal(), messages, stopped: true };
+    return { accepted, goals: goals === undefined ? await goal() : goals, messages, error };
+  }
+
+  // Ask Rocq to give up on the current run or query, like Ctrl+C.
+  async function interrupt() {
+    if (!interruptible || interrupting) return;
+    interrupting = signal('INT');
+    const stuckCall = pending;
+    setTimeout(() => {
+      if (stuckCall && pending === stuckCall) quit();
+    }, INTERRUPT_TIMEOUT_MS).unref();
+    await interrupting;
+  }
+
+  // The signal may arrive after the run has ended, and would then fail the next
+  // call. Make that a call whose result does not matter.
+  async function absorbInterrupt() {
+    if (!interrupting) return false;
+    await interrupting;
+    await goal().catch((err) => { if (!err.rocqError) throw err; });
+    interrupting = null;
+    return true;
+  }
+
+  // Resolves once the signal has been sent.
+  function signal(name) {
+    return new Promise((resolve) => {
+      const kill = spawn('wsl.exe', ['-d', WSL_DISTRO, '-e', 'kill', `-${name}`, String(linuxPid)]);
+      kill.on('error', resolve);
+      kill.on('close', resolve);
+    });
   }
 
   // Keep only the first `count` sentences.
@@ -415,7 +464,13 @@ export function createSession({ flags = LF_FLAGS, cwd = LF_DIR } = {}) {
 
   async function query(text) {
     messages = [];
-    await call(xmlQuery(text, tip()));
+    interruptible = true;
+    try {
+      await call(xmlQuery(text, tip()));
+    } finally {
+      interruptible = false;
+      await absorbInterrupt();
+    }
     return messages.join('\n').trim();
   }
 
@@ -430,11 +485,11 @@ export function createSession({ flags = LF_FLAGS, cwd = LF_DIR } = {}) {
       call(xmlQuit()).catch(() => {});
       if (await closedWithin(QUIT_TIMEOUT_MS)) return;
     }
-    if (linuxPid) spawn('wsl.exe', ['-d', WSL_DISTRO, '-e', 'kill', '-KILL', String(linuxPid)]).on('error', () => {});
+    if (linuxPid) signal('KILL');
     if (await closedWithin(QUIT_TIMEOUT_MS)) return;
     proc.kill();
     handleEnd('was stopped');
   }
 
-  return Object.assign(session, { init, add, goal, run, rewind, query, quit });
+  return Object.assign(session, { init, add, goal, run, rewind, query, interrupt, quit });
 }

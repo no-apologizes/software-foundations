@@ -81,6 +81,7 @@ function handleConnection(ws) {
     switch (type) {
       case 'run': return session.run(payload.sentences);
       case 'rewind': return session.rewind(payload.count);
+      case 'interrupt': return session.interrupt();
       case 'query': return { output: await session.query(payload.query) };
       default: throw new Error(`Unknown request: ${type}`);
     }

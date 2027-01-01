@@ -99,4 +99,21 @@ describe('sentence positions', () => {
     assert.equal(countToCursor(doc, 'one', 0, 1), 2);
     assert.equal(countToCursor(doc, 'one', 0, 12), 3);
   });
+
+  it('stops between batches, and mid-batch when Rocq was interrupted', async () => {
+    const texts = Array.from({ length: 100 }, (_, i) => `s${i}.`);
+    const accepted = [40, 7];
+    const prover = createProver(async (type, payload) => {
+      if (type !== 'run') return { goals: null, messages: [] };
+      const count = accepted.shift();
+      return { accepted: count, goals: null, messages: [], stopped: count < payload.sentences.length };
+    });
+    let isStopped = false;
+    const first = await prover.moveTo(texts, 100, { isStopped: () => isStopped, onProgress: () => { isStopped = true; } });
+    assert.equal(first.stopped, true);
+    assert.equal(prover.position(texts), 40);
+    const second = await prover.moveTo(texts, 100);
+    assert.equal(second.stopped, true);
+    assert.equal(prover.position(texts), 47);
+  });
 });

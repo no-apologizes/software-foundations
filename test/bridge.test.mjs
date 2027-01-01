@@ -20,13 +20,13 @@ describe('bridge session', () => {
     await open();
     const { accepted, goals } = await session.run(['Lemma x : 1 = 1.', 'Proof.']);
     assert.equal(accepted, 2);
-    assert.equal(goals[0].conclusion, '1 = 1');
+    assert.equal(goals.focused[0].conclusion, '1 = 1');
   });
 
   it('has no goals once a proof is closed', async () => {
     await open();
     const result = await session.run(['Lemma x : 1 = 1.', 'Proof.', 'reflexivity.', 'Qed.']);
-    assert.deepEqual(result.goals, []);
+    assert.equal(result.goals, null);
     assert.equal(result.error, undefined);
   });
 
@@ -35,7 +35,7 @@ describe('bridge session', () => {
     const failed = await session.run(['Lemma x : 1 = 1.', 'discriminate.', 'reflexivity.']);
     assert.equal(failed.accepted, 1);
     assert.ok(failed.error);
-    assert.equal(failed.goals[0].conclusion, '1 = 1');
+    assert.equal(failed.goals.focused[0].conclusion, '1 = 1');
     const fixed = await session.run(['reflexivity.', 'Qed.']);
     assert.equal(fixed.accepted, 2);
     assert.equal(fixed.error, undefined);
@@ -51,7 +51,7 @@ describe('bridge session', () => {
     await open();
     await session.run(['Lemma x : 1 = 1.', 'Proof.', 'reflexivity.', 'Qed.', 'Definition y := 2.']);
     const { goals } = await session.rewind(2);
-    assert.equal(goals[0].conclusion, '1 = 1');
+    assert.equal(goals.focused[0].conclusion, '1 = 1');
     assert.equal((await session.run(['reflexivity.', 'Qed.', 'Definition y := 3.'])).accepted, 3);
   });
 
@@ -73,7 +73,7 @@ describe('bridge session', () => {
   it('keeps non-ASCII output intact', async () => {
     await open();
     const { goals } = await session.run(['Notation "a ≤ b" := (le a b) (at level 70).', 'Lemma x : 1 ≤ 2.']);
-    assert.equal(goals[0].conclusion, '1 ≤ 2');
+    assert.equal(goals.focused[0].conclusion, '1 ≤ 2');
   });
 
   it('does not pass flags through a shell', async () => {
@@ -92,5 +92,42 @@ describe('bridge session', () => {
     await session.quit();
     await assert.rejects(running);
     assert.ok(Date.now() - started < 3500);
+  });
+
+  it('counts the goals outside the current bullet', async () => {
+    await open();
+    const { goals } = await session.run(['Lemma x : True /\\ (True /\\ True).', 'split.', '-', 'exact I.']);
+    assert.deepEqual(goals, { focused: [], unfocused: 1, shelved: 0, admitted: 0 });
+    const nested = await session.run(['-', 'split.', '+']);
+    assert.equal(nested.goals.focused.length, 1);
+    assert.equal(nested.goals.unfocused, 1);
+    const skipped = await session.run(['admit.', '+', 'exact I.']);
+    assert.deepEqual(skipped.goals, { focused: [], unfocused: 0, shelved: 0, admitted: 1 });
+  });
+
+  it('can be stopped in the middle of a run, and carries on', async () => {
+    await open();
+    const running = session.run(['Lemma x : True.', 'repeat (assert True by exact I).', 'exact I.']);
+    setTimeout(() => session.interrupt(), 500);
+    const stopped = await running;
+    assert.equal(stopped.stopped, true);
+    assert.equal(stopped.accepted, 1);
+    assert.equal(stopped.goals.focused[0].conclusion, 'True');
+    const rest = await session.run(['exact I.', 'Qed.']);
+    assert.equal(rest.accepted, 2);
+    assert.equal(rest.error, undefined);
+  });
+
+  it('is not disturbed by a stop that comes too late', async () => {
+    await open();
+    for (let i = 0; i < 5; i++) {
+      const running = session.run([`Definition late${i} := ${i}.`]);
+      session.interrupt();
+      const { accepted } = await running;
+      const next = await session.run(accepted ? [] : [`Definition late${i} := ${i}.`]);
+      assert.equal(next.error, undefined);
+    }
+    await session.interrupt(); // nothing is running
+    assert.equal((await session.run(['Compute late4.'])).messages.length, 1);
   });
 });

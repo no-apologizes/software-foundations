@@ -4,11 +4,12 @@ import {
 import {
   mergeBlocks, stripCoqdoc, buildSentences, codeParts, countToCursor, countToExerciseEnd,
 } from './chapter-doc.mjs';
+import { renderResult } from './goals.mjs';
 import { renderReadonlyCode, showProgress } from './progress.mjs';
 import { renderInline, renderProseText } from './prose.mjs';
 import { createProver, SentenceError } from './prover.mjs';
 import { connectRocq } from './rocq-client.mjs';
-import { escapeHtml, highlightRocq, registerRocqLanguage, registerTheme } from './rocq-language.mjs';
+import { escapeHtml, registerRocqLanguage, registerTheme } from './rocq-language.mjs';
 import { inspectAnswer, readAssumptions } from './verdict.mjs';
 
 let monacoRef;
@@ -23,6 +24,7 @@ let activeEditor = null; // the code box last typed in
 let openToken = 0; // identifies the latest openChapter call
 let failure = null; // { index, text } of the sentence Rocq last rejected
 let busy = false;
+let stopRequested = false;
 let progressQueued = false;
 
 const saveQueue = createSaveQueue({ send: sendChange, onState: showSaveState });
@@ -282,29 +284,11 @@ function buildExerciseList(chapter) {
 
 // --- Proof state display ---
 
-function renderGoals(goals) {
-  return goals.map((g, i) => `
-    <div class="goal-block">
-      <div class="goal-label">Goal ${i + 1} of ${goals.length}</div>
-      ${g.hypotheses.map(h =>
-        `<div class="hypothesis"><span class="hyp-name">${escapeHtml(h.name)}</span> : <span class="hyp-type">${highlightRocq(h.type)}</span></div>`
-      ).join('')}
-      <hr class="goal-divider">
-      <div class="goal-conclusion">${highlightRocq(g.conclusion)}</div>
-    </div>
-  `).join('');
-}
-
-// Shows an error, printed output and goals, whichever are present.
-function showResult({ error, messages = [], goals }) {
-  const parts = [];
-  if (error) parts.push(`<div class="error-message">${escapeHtml(error)}</div>`);
-  for (const message of messages) parts.push(`<div class="rocq-output">${escapeHtml(message)}</div>`);
-  if (goals?.length > 0) parts.push(renderGoals(goals));
-
-  document.getElementById('proof-state').innerHTML =
-    parts.join('') || '<div class="no-goals">No goals.</div>';
-  if (parts.length > 0) document.getElementById('app').classList.remove('panel-collapsed');
+function showResult(result) {
+  document.getElementById('proof-state').innerHTML = renderResult(result);
+  if (result.error || result.messages?.length > 0 || result.goals) {
+    document.getElementById('app').classList.remove('panel-collapsed');
+  }
 }
 
 // --- Status ---
@@ -393,12 +377,17 @@ function queueProgress() {
 // One toolbar action at a time; the buttons stay disabled while it runs.
 async function runAction(action) {
   if (busy || !currentChapter) return;
+  stopRequested = false;
   setBusy(true);
   const token = openToken;
   try {
     await action(() => token !== openToken);
   } catch (err) {
-    if (token === openToken) showFailure(err);
+    if (token === openToken) {
+      // Stopping a query, or a tactic that had to be killed, ends up here.
+      if (stopRequested && !(err instanceof SentenceError)) updateStatus('Stopped');
+      else showFailure(err);
+    }
   } finally {
     setBusy(false);
     queueProgress();
@@ -407,7 +396,17 @@ async function runAction(action) {
 
 function setBusy(value) {
   busy = value;
-  for (const button of document.querySelectorAll('.toolbar button')) button.disabled = value;
+  for (const button of document.querySelectorAll('.toolbar button')) {
+    if (button.id === 'btn-stop') button.hidden = !value;
+    else button.disabled = value;
+  }
+}
+
+function stop() {
+  if (!busy || stopRequested) return;
+  stopRequested = true;
+  updateStatus('Stopping...');
+  client.request('interrupt').catch(() => {}); // not connected: the action fails by itself
 }
 
 function showFailure(err) {
@@ -415,20 +414,27 @@ function showFailure(err) {
   updateStatus(err.where ? `Error in ${err.where}` : err.message, 'error');
 }
 
-// Moves Rocq to `target` sentences. Resolves with null if the chapter was closed meanwhile.
+// Moves Rocq to `target` sentences. Resolves with null if the chapter was closed
+// meanwhile, or if the user stopped it, which is then shown already.
 async function moveTo(doc, target, isCancelled) {
   updateStatus('Running...');
   failure = null;
   try {
     const result = await prover.moveTo(doc.sentences.map(s => s.text), target, {
       isCancelled,
+      isStopped: () => stopRequested,
       onProgress: (done, total) => {
-        if (isCancelled()) return;
+        if (isCancelled() || stopRequested) return;
         updateStatus(`Running ${done}/${total}`);
         queueProgress();
       },
     });
-    return isCancelled() ? null : result;
+    if (isCancelled() || !result) return null;
+    if (result.stopped) {
+      showStopped(doc, result);
+      return null;
+    }
+    return result;
   } catch (err) {
     if (err instanceof SentenceError) {
       const failed = doc.sentences[err.index];
@@ -439,6 +445,13 @@ async function moveTo(doc, target, isCancelled) {
     }
     throw err;
   }
+}
+
+function showStopped(doc, result) {
+  const position = prover.position(doc.sentences.map(s => s.text));
+  const next = doc.sentences[position];
+  showResult({ ...result, messages: [...result.messages, `Stopped before finishing:\n${next.text}`] });
+  updateStatus(`Stopped at step ${position}/${doc.sentences.length}`);
 }
 
 async function runTo(doc, target, isCancelled) {
@@ -639,6 +652,7 @@ function setupToolbar() {
   // Keep the cursor in the editor when a button is clicked.
   document.getElementById('toolbar').addEventListener('mousedown', e => e.preventDefault());
 
+  document.getElementById('btn-stop').addEventListener('click', stop);
   const actions = { 'btn-step': step, 'btn-back': back, 'btn-run': runToCursor, 'btn-check': check };
   for (const [id, action] of Object.entries(actions)) {
     document.getElementById(id).addEventListener('click', () => runAction(action));

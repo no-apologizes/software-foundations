@@ -368,7 +368,9 @@ function visibleNames(doc) {
   return names;
 }
 
-// One toolbar action at a time; the buttons stay disabled while it runs.
+const ROCQ_ACTIONS = new Set(['step', 'back', 'run', 'check']);
+
+// One of them at a time; their buttons stay disabled while it runs.
 async function runAction(action) {
   if (busy || !currentChapter) return;
   stopRequested = false;
@@ -392,7 +394,7 @@ function setBusy(value) {
   busy = value;
   for (const button of document.querySelectorAll('.toolbar button')) {
     if (button.dataset.action === 'stop') button.hidden = !value;
-    else if (button.dataset.action !== 'help') button.disabled = value;
+    else if (ROCQ_ACTIONS.has(button.dataset.action)) button.disabled = value;
   }
 }
 
@@ -679,8 +681,15 @@ export async function init(monaco) {
   chapterIndex = index.chapters;
   sidebar = createSidebar({
     chapters: chapterIndex,
-    onChapter: openChapter,
-    onExercise: (name, isKeyboard) => (isKeyboard ? goToExercise(name) : showExercise(name, 'smooth')),
+    onChapter: (name) => {
+      layout.sidebarUsed();
+      openChapter(name);
+    },
+    onExercise: (name, isKeyboard) => {
+      layout.sidebarUsed();
+      if (isKeyboard) goToExercise(name);
+      else showExercise(name, 'smooth');
+    },
   });
   layout = createLayout({ sidebar, focusCode, onResize: () => editors.forEach(e => e.layout()) });
   help = createHelp();

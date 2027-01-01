@@ -43,22 +43,21 @@ body {
 
 .app {
   display: grid;
-  grid-template-columns: var(--sidebar-w) 1fr var(--panel-w);
+  --left: var(--sidebar-w);
+  --right: var(--panel-w);
+  grid-template-columns: var(--left) minmax(0, 1fr) var(--right);
   grid-template-rows: 1fr var(--toolbar-h);
   height: 100vh;
+  height: 100dvh; /* leaves room for a phone's address bar */
   transition: grid-template-columns 0.2s ease;
 }
 
 .app.sidebar-collapsed {
-  grid-template-columns: 0 1fr var(--panel-w);
+  --left: 0px;
 }
 
 .app.panel-collapsed {
-  grid-template-columns: var(--sidebar-w) 1fr 0;
-}
-
-.app.sidebar-collapsed.panel-collapsed {
-  grid-template-columns: 0 1fr 0;
+  --right: 0px;
 }
 
 /* ---------- Sidebar ---------- */
@@ -854,30 +853,6 @@ hr {
 
 @keyframes spin {
   to { transform: rotate(360deg); }
-}
-
-/* ---------- Responsive ---------- */
-
-/* The buttons' hints still show the keys */
-@media (max-width: 1400px) {
-  .toolbar .keys {
-    display: none;
-  }
-}
-
-@media (max-width: 900px) {
-  .app {
-    grid-template-columns: 0 1fr 0;
-  }
-  .sidebar, .panel {
-    display: none;
-  }
-  .content {
-    padding: 1.5rem 1rem;
-  }
-  .sidebar-open {
-    display: block !important;
-  }
 }
 
 /* ---------- Scrollbar ---------- */

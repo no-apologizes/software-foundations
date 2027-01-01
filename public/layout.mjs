@@ -1,6 +1,9 @@
 // Shows and hides the sidebar and the proof panel, and moves the keyboard
 // between the parts of the page.
 
+// Where the sidebar slides over the book and the proof goes below it: narrow.css
+const NARROW = '(max-width: 1100px)';
+
 // `onResize` is called once the code boxes may have a new width.
 // `focusCode()` puts the cursor back in a code box, if there is one.
 export function createLayout({ sidebar, onResize, focusCode }) {
@@ -8,6 +11,7 @@ export function createLayout({ sidebar, onResize, focusCode }) {
   const sidebarEl = document.getElementById('sidebar');
   const book = document.getElementById('content');
   const proof = document.getElementById('proof-state');
+  const narrow = window.matchMedia(NARROW);
   let beforeSidebar = null; // what had the focus before the sidebar
 
   const isHidden = className => app.classList.contains(className);
@@ -39,12 +43,18 @@ export function createLayout({ sidebar, onResize, focusCode }) {
   }
 
   function toggleSidebar() {
-    if (!hasFocus(sidebarEl)) {
+    const isInUse = narrow.matches ? !isHidden('sidebar-collapsed') : hasFocus(sidebarEl);
+    if (!isInUse) {
       enterSidebar();
       return;
     }
     leaveSidebar();
     setHidden('sidebar-collapsed', true);
+  }
+
+  // On a narrow window the sidebar covers the book, so it should not stay.
+  function sidebarUsed() {
+    if (narrow.matches && !isHidden('sidebar-collapsed')) toggleSidebar();
   }
 
   // Code, then the book, then the proof if it is showing, then code again.
@@ -56,13 +66,20 @@ export function createLayout({ sidebar, onResize, focusCode }) {
   }
 
   sidebarEl.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') leaveSidebar();
+    if (e.key !== 'Escape') return;
+    leaveSidebar();
+    sidebarUsed();
   });
+  book.addEventListener('pointerdown', sidebarUsed);
+
+  const fitSidebar = () => setHidden('sidebar-collapsed', narrow.matches);
+  narrow.addEventListener('change', fitSidebar);
+  fitSidebar();
 
   setHidden('panel-collapsed', true); // there is no proof to show yet
   document.getElementById('panel-toggle').addEventListener('click', () => setHidden('panel-collapsed', true));
   document.getElementById('sidebar-close').addEventListener('click', () => setHidden('sidebar-collapsed', true));
   document.getElementById('sidebar-open').addEventListener('click', () => setHidden('sidebar-collapsed', false));
 
-  return { showPanel, togglePanel, toggleSidebar, switchPane, focusBook };
+  return { showPanel, togglePanel, toggleSidebar, sidebarUsed, switchPane, focusBook };
 }

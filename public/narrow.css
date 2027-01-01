@@ -1,0 +1,112 @@
+/* Windows too narrow for three columns. Keep the width in step with NARROW in
+   layout.mjs. */
+
+/* The buttons' hints still show the keys */
+@media (max-width: 1500px) {
+  .toolbar .keys {
+    display: none;
+  }
+}
+
+@media (min-width: 1101px) {
+  .toolbar .narrow-only {
+    display: none;
+  }
+}
+
+@media (max-width: 1100px) {
+  /* The book, the proof under it, then the toolbar */
+  .app {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto auto;
+  }
+
+  .content {
+    grid-column: 1;
+    padding: 1.5rem 1rem;
+  }
+
+  .panel {
+    grid-column: 1;
+    grid-row: 2;
+    max-height: 35vh;
+    max-height: 35dvh;
+    border-top: 1px solid var(--accent-dim);
+    border-left: none;
+  }
+
+  .panel-collapsed .panel {
+    display: none;
+  }
+
+  .toolbar {
+    grid-column: 1;
+    grid-row: 3;
+    min-height: var(--toolbar-h);
+    padding: 0.3rem 0.75rem;
+  }
+
+  /* Slides over the book, which its shadow dims */
+  .sidebar {
+    position: fixed;
+    inset: 0 auto 0 0;
+    z-index: 20;
+    width: min(18rem, 85vw);
+    box-shadow: 0 0 0 100vmax rgba(10, 11, 18, 0.6);
+  }
+
+  .app.sidebar-collapsed ~ .sidebar-open {
+    display: none; /* the toolbar has a button for it */
+  }
+
+  .chapter-item {
+    padding-block: 0.5rem; /* room for a finger */
+  }
+
+  .exercise-item {
+    padding-block: 0.4rem;
+  }
+}
+
+/* Phones */
+@media (max-width: 600px) {
+  .toolbar {
+    flex-wrap: wrap;
+    gap: 0.35rem;
+  }
+
+  /* The status gets a line of its own above the buttons */
+  .toolbar::before {
+    content: '';
+    flex-basis: 100%;
+    order: -1;
+  }
+
+  .toolbar .status,
+  .toolbar .save-state {
+    order: -2;
+    margin-left: 0;
+  }
+
+  .toolbar .status {
+    flex: 1;
+    text-align: right;
+  }
+
+  .toolbar button {
+    padding: 0.4rem 0.55rem;
+  }
+
+  .toolbar .wide-only,
+  .toolbar .separator {
+    display: none;
+  }
+
+  .content {
+    padding: 1rem 0.6rem;
+  }
+
+  .exercise-region {
+    padding: 0.75rem 0.6rem;
+  }
+}

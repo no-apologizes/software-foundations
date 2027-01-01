@@ -11,6 +11,7 @@ node setup.mjs             check the prerequisites, parse and compile the book
 npm start                  serve http://localhost:3000, with settings from .env
 npm test                   all tests; needs WSL, about 15 seconds
 node --test test/X.test.mjs
+powershell -File start-site.ps1 -Install    start the site and tunnel at sign-in
 
 node parse-chapters.mjs sf-source/lf chapters       rebuild chapters/ from the book
 node verify-content.mjs sf-source/lf chapters/lf   prove that nothing was lost
@@ -57,6 +58,9 @@ dependency; the browser loads Monaco from a CDN. Rocq 9.2 runs in WSL.
 
 ## Gotchas
 
+- GitHub runs the tests without Rocq. Give a test that starts it the options in
+  `test/needs-rocq.mjs`.
+- `public/narrow.css` and `NARROW` in `public/layout.mjs` must agree on the width.
 - The paths of Rocq and the WSL distribution are constants in
   `rocq-bridge.mjs`, `compile-chapters.mjs` and `setup.mjs`.
 - Some exercises have nothing for Rocq to check ("written" ones). The reader

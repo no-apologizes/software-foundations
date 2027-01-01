@@ -1,6 +1,6 @@
 // Renders the proof state: errors, printed output and goals.
 
-import { escapeHtml, highlightRocq } from './rocq-language.mjs';
+import { escapeHtml, highlightTerm } from './rocq-language.mjs';
 
 // `goals` is null outside a proof; see parseGoals in rocq-bridge.mjs.
 export function renderResult({ error, messages = [], goals }) {
@@ -36,10 +36,10 @@ function renderGoal({ hypotheses, conclusion }, number, total) {
     <div class="goal-block">
       <div class="goal-label">Goal ${number} of ${total}</div>
       ${hypotheses.map(h =>
-        `<div class="hypothesis"><span class="hyp-name">${escapeHtml(h.name)}</span> : <span class="hyp-type">${highlightRocq(h.type)}</span></div>`
+        `<div class="hypothesis"><span class="hyp-name">${escapeHtml(h.name)}</span> : <span class="hyp-type">${highlightTerm(h.type)}</span></div>`
       ).join('')}
       <hr class="goal-divider">
-      <div class="goal-conclusion">${highlightRocq(conclusion)}</div>
+      <div class="goal-conclusion">${highlightTerm(conclusion)}</div>
     </div>
   `;
 }

@@ -1,6 +1,8 @@
 import { readFileSync, writeFileSync, mkdirSync, readdirSync } from 'node:fs';
 import { join, basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { buildSentences, mergeBlocks } from './public/chapter-doc.mjs';
+import { namesIn } from './public/rocq-names.mjs';
 
 // Chapter order from toc.html
 const CHAPTER_ORDER = [
@@ -314,6 +316,7 @@ function main() {
   const volumeDir = join(outputDir, volume);
   mkdirSync(volumeDir, { recursive: true });
 
+  const namesOf = {}; // what each chapter declares, for the highlighter
   let parsed = 0;
   let totalBlocks = 0;
   let totalExercises = 0;
@@ -324,6 +327,8 @@ function main() {
     const buf = readFileSync(filePath);
 
     const chapter = parseChapter(buf, name, volume, idx);
+
+    namesOf[name] = declaredNames(chapter);
 
     const exerciseCount = chapter.blocks.filter(b => b.type === 'exercise_start').length;
     totalBlocks += chapter.blocks.length;
@@ -344,13 +349,31 @@ function main() {
     chapters: vFiles.map((name, idx) => ({
       name,
       order: idx,
-      file: name + '.json'
+      file: name + '.json',
+      names: namesOf[name]
     }))
   };
   writeFileSync(join(volumeDir, '_index.json'), JSON.stringify(index, null, 2));
 
   console.log(`\nParsed ${parsed} chapters (${totalBlocks} blocks, ${totalExercises} exercises)`);
   console.log(`Output: ${volumeDir}`);
+}
+
+// Names that later chapters can use as they are. Those inside a module need its
+// name in front, and single letters are almost always variables there.
+function declaredNames(chapter) {
+  const { sentences } = buildSentences(mergeBlocks(chapter.blocks), (exercise, part, original) => original);
+  const names = {};
+  const scopes = []; // whether each open module or section hides its names
+  for (const { text } of sentences) {
+    const scope = text.match(/^(Module|Section)\s+(Import\s|Export\s)?[^:]*$/);
+    if (scope) scopes.push(scope[1] === 'Module' && !scope[2]);
+    else if (/^End\s/.test(text)) scopes.pop();
+    else if (!scopes.includes(true)) {
+      for (const [name, kind] of namesIn(text)) if (!/^[a-z]$/.test(name)) names[name] = kind;
+    }
+  }
+  return names;
 }
 
 export { tokenize, classifyCoqdoc, parseChapter, parseCoqProject, extractDeclarations };

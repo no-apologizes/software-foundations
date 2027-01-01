@@ -9,12 +9,14 @@ import { renderReadonlyCode, showProgress } from './progress.mjs';
 import { renderInline, renderProseText } from './prose.mjs';
 import { createProver, SentenceError } from './prover.mjs';
 import { connectRocq } from './rocq-client.mjs';
-import { escapeHtml, registerRocqLanguage, registerTheme } from './rocq-language.mjs';
+import { escapeHtml, registerRocqLanguage, registerTheme, setKnownNames } from './rocq-language.mjs';
+import { namesIn } from './rocq-names.mjs';
 import { inspectAnswer, readAssumptions } from './verdict.mjs';
 
 let monacoRef;
 let client = null; // connection to the server's Rocq session
 let prover = null; // tracks which sentences Rocq has run
+let chapterIndex = []; // the book's chapters in order: { name, file, names }
 let currentChapter = null;
 let answers = null; // saved answers for the current chapter
 let applyingRemote = false; // whether an edit comes from another device
@@ -229,6 +231,8 @@ function renderCodeBlock(content, exerciseName, partIndex) {
       padding: { top: 4, bottom: 4 },
       automaticLayout: true,
       contextmenu: false,
+      bracketPairColorization: { enabled: false }, // the tokenizer does it
+      guides: { bracketPairs: 'active' },
     });
 
     editor.onDidContentSizeChange(() => {
@@ -377,8 +381,24 @@ function queueProgress() {
     // Once the sentence or anything before it is edited, the error is out of date.
     const next = doc.sentences[position];
     const failed = failure?.index === position && failure.text === next?.text ? next : null;
+    setKnownNames(visibleNames(doc));
     showProgress(doc, position, failed, editors, readonlyBlocks);
   });
+}
+
+// Names from the chapters before this one, then those in this one as edited.
+const namesBySentence = new Map();
+function visibleNames(doc) {
+  const names = new Map();
+  for (const chapter of chapterIndex) {
+    if (chapter.name === currentChapter.chapter) break;
+    for (const [name, kind] of Object.entries(chapter.names)) names.set(name, kind);
+  }
+  for (const { text } of doc.sentences) {
+    if (!namesBySentence.has(text)) namesBySentence.set(text, namesIn(text));
+    for (const [name, kind] of namesBySentence.get(text)) names.set(name, kind);
+  }
+  return names;
 }
 
 // One toolbar action at a time; the buttons stay disabled while it runs.
@@ -689,6 +709,7 @@ export async function init(monaco) {
   await moveBrowserAnswers(localStorage).catch((err) => { moveError = err; });
 
   const index = await loadIndex();
+  chapterIndex = index.chapters;
   buildSidebar(index);
   bindKeys();
   setupToggles();

@@ -1,169 +1,129 @@
-// Rocq syntax highlighting: the Monaco language and theme, plus a static
-// highlighter for read-only code and goals.
+// Rocq highlighting for the editors (Monaco) and for read-only code and goals.
+// Both use the tokenizer in rocq-tokens.mjs, so they always agree.
+
+import { SENTENCE_START, TERM, tokenizeLine } from './rocq-tokens.mjs';
+
+const LANGUAGE = 'coq';
+
+// Token types and their colours in the editor. style.css has the same for the rest.
+const COLORS = {
+  command: ['bb9af7', 'bold'],
+  import: ['7dcfff', 'bold'],
+  debug: ['e0af68', 'bold'],
+  admit: ['f7768e', 'bold'],
+  keyword: ['c0a8ff'],
+  tactic: ['73daca'],
+  tactical: ['2ac3de', 'italic'],
+  sort: ['2ac3de'],
+  type: ['2ac3de'],
+  function: ['7aa2f7'],
+  theorem: ['89b4ff', 'bold'],
+  constructor: ['ff9e64', 'italic'],
+  variable: ['e6c384'],
+  module: ['a9b1d6'],
+  wildcard: ['e0af68'],
+  number: ['ff9e64'],
+  string: ['9ece6a'],
+  operator: ['89ddff'],
+  punctuation: ['7a83a8'],
+  bullet: ['f7768e', 'bold'],
+  comment: ['565f89', 'italic'],
+  'comment-doc': ['737aa2', 'italic'],
+  'bracket-0': ['ffd580'],
+  'bracket-1': ['d99bff'],
+  'bracket-2': ['6fb7ff'],
+};
+
+let knownNames = new Map();
+let namesVersion = 0;
+let monacoRef = null;
+
+// Sets the declared names to colour, and recolours the open editors if they
+// changed. Read-only code is redrawn by whoever drew it; see highlightVersion.
+export function setKnownNames(names) {
+  const isSame = names.size === knownNames.size && [...names].every(([name, kind]) => knownNames.get(name) === kind);
+  if (isSame) return;
+  knownNames = names;
+  namesVersion++;
+  monacoRef?.languages.setTokensProvider(LANGUAGE, createTokensProvider());
+}
+
+// Changes whenever highlightRocq could return something else for the same code.
+export const highlightVersion = () => namesVersion;
 
 export function escapeHtml(s) {
   return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 
-export function highlightRocq(src) {
-  const VERNACULAR = new Set([
-    'Definition', 'Fixpoint', 'Inductive', 'Record', 'Structure',
-    'Lemma', 'Theorem', 'Corollary', 'Proposition', 'Fact',
-    'Example', 'Remark', 'Hypothesis', 'Variable', 'Axiom',
-    'Proof', 'Qed', 'Defined', 'Admitted', 'Abort',
-    'Require', 'Import', 'Export', 'From', 'Module', 'Section', 'End',
-    'Notation', 'Compute', 'Check', 'Print', 'Search', 'Eval',
-    'Variant',
-  ]);
-  const KW = new Set([
-    'Type', 'Prop', 'Set', 'forall', 'exists', 'fun', 'match',
-    'with', 'end', 'if', 'then', 'else', 'let', 'in', 'return',
-    'as', 'where',
-  ]);
-  const TACTIC = new Set([
-    'intros', 'intro', 'apply', 'exact', 'rewrite', 'simpl',
-    'unfold', 'destruct', 'induction', 'case', 'reflexivity',
-    'symmetry', 'transitivity', 'assumption', 'contradiction',
-    'discriminate', 'injection', 'inversion', 'subst', 'clear',
-    'rename', 'assert', 'pose', 'set', 'remember', 'generalize',
-    'specialize', 'revert', 'split', 'left', 'right', 'constructor',
-    'econstructor', 'exists', 'auto', 'eauto', 'tauto', 'omega',
-    'lia', 'ring', 'field', 'trivial', 'congruence', 'f_equal',
-    'replace', 'change', 'pattern', 'cbv', 'cbn', 'lazy',
-    'repeat', 'try', 'first', 'solve', 'now',
-  ]);
+// `code` starts at the beginning of a sentence.
+export const highlightRocq = code => highlight(code, SENTENCE_START);
 
-  let out = '';
-  let i = 0;
-  while (i < src.length) {
-    // Nested comments: (* ... *)
-    if (src[i] === '(' && src[i + 1] === '*') {
-      let depth = 1;
-      let j = i + 2;
-      while (j < src.length && depth > 0) {
-        if (src[j] === '(' && src[j + 1] === '*') { depth++; j += 2; }
-        else if (src[j] === '*' && src[j + 1] === ')') { depth--; j += 2; }
-        else j++;
-      }
-      out += `<span class="rocq-comment">${escapeHtml(src.slice(i, j))}</span>`;
-      i = j;
-      continue;
+// For a term by itself, such as a goal.
+export const highlightTerm = code => highlight(code, TERM);
+
+function highlight(code, state) {
+  return code.split('\n').map((line) => {
+    const result = tokenizeLine(line, state, knownNames);
+    state = result.state;
+    let html = '';
+    let at = 0;
+    for (const { start, end, type } of result.tokens) {
+      html += `${escapeHtml(line.slice(at, start))}<span class="rocq-${type}">${escapeHtml(line.slice(start, end))}</span>`;
+      at = end;
     }
-    // Strings
-    if (src[i] === '"') {
-      let j = i + 1;
-      while (j < src.length && src[j] !== '"') j++;
-      j++; // closing quote
-      out += `<span class="rocq-string">${escapeHtml(src.slice(i, j))}</span>`;
-      i = j;
-      continue;
-    }
-    // Numbers
-    if (/[0-9]/.test(src[i]) && (i === 0 || /[\s(,;:=|]/.test(src[i - 1]))) {
-      let j = i;
-      while (j < src.length && /[0-9]/.test(src[j])) j++;
-      out += `<span class="rocq-number">${src.slice(i, j)}</span>`;
-      i = j;
-      continue;
-    }
-    // Identifiers / keywords
-    if (/[a-zA-Z_]/.test(src[i])) {
-      let j = i;
-      while (j < src.length && /[a-zA-Z0-9_']/.test(src[j])) j++;
-      const word = src.slice(i, j);
-      if (word === 'true' || word === 'false') {
-        out += `<span class="rocq-builtin">${word}</span>`;
-      } else if (VERNACULAR.has(word)) {
-        out += `<span class="rocq-vernacular">${word}</span>`;
-      } else if (KW.has(word)) {
-        out += `<span class="rocq-keyword">${word}</span>`;
-      } else if (TACTIC.has(word)) {
-        out += `<span class="rocq-tactic">${word}</span>`;
-      } else {
-        out += escapeHtml(word);
-      }
-      i = j;
-      continue;
-    }
-    // Operators
-    if (':=><->+*|&!'.includes(src[i])) {
-      let j = i;
-      while (j < src.length && ':=><->+*|&!'.includes(src[j])) j++;
-      out += `<span class="rocq-operator">${escapeHtml(src.slice(i, j))}</span>`;
-      i = j;
-      continue;
-    }
-    out += escapeHtml(src[i]);
-    i++;
+    return html + escapeHtml(line.slice(at));
+  }).join('\n');
+}
+
+// --- Monaco ---
+
+class LineState {
+  constructor(value) { this.value = value; }
+  clone() { return new LineState(this.value); }
+  equals(other) {
+    return Object.keys(this.value).every(key => this.value[key] === other.value[key]);
   }
-  return out;
+}
+
+function createTokensProvider() {
+  return {
+    getInitialState: () => new LineState(SENTENCE_START),
+    tokenize(line, { value }) {
+      const { tokens, state } = tokenizeLine(line, value, knownNames);
+      // Monaco wants only where each token starts, so plain text needs its own.
+      const starts = [];
+      let at = 0;
+      for (const { start, end, type } of tokens) {
+        if (start > at) starts.push({ startIndex: at, scopes: '' });
+        starts.push({ startIndex: start, scopes: type });
+        at = end;
+      }
+      if (at < line.length) starts.push({ startIndex: at, scopes: '' });
+      return { tokens: starts, endState: new LineState(state) };
+    },
+  };
 }
 
 export function registerRocqLanguage(monaco) {
-  monaco.languages.register({ id: 'coq' });
-
-  monaco.languages.setMonarchTokensProvider('coq', {
-    vernacular: [
-      'Admitted', 'Arguments', 'Check', 'Compute', 'CoFixpoint',
-      'Definition', 'End', 'Eval', 'Example', 'Fixpoint',
-      'From', 'Function', 'Hypothesis', 'Implicit',
-      'Import', 'Inductive', 'Lemma', 'Locate',
-      'Module', 'Notation', 'Open', 'Parameter',
-      'Print', 'Proof', 'Qed', 'Record', 'Require',
-      'Scope', 'Search', 'Section', 'Set',
-      'Show', 'Theorem', 'Unset', 'Variable',
+  monacoRef = monaco;
+  monaco.languages.register({ id: LANGUAGE });
+  monaco.languages.setTokensProvider(LANGUAGE, createTokensProvider());
+  monaco.languages.setLanguageConfiguration(LANGUAGE, {
+    comments: { blockComment: ['(*', '*)'] },
+    brackets: [['{', '}'], ['[', ']'], ['(', ')']],
+    autoClosingPairs: [
+      { open: '{', close: '}' },
+      { open: '[', close: ']' },
+      { open: '(', close: ')' },
+      { open: '"', close: '"', notIn: ['string', 'comment'] },
     ],
-    keywords: [
-      'as', 'else', 'end', 'forall', 'fun', 'if', 'in',
-      'let', 'match', 'return', 'then', 'with',
-      'Prop', 'Type', 'Set', 'Fun', 'Let',
+    surroundingPairs: [
+      { open: '{', close: '}' },
+      { open: '[', close: ']' },
+      { open: '(', close: ')' },
+      { open: '"', close: '"' },
     ],
-    tactics: [
-      'apply', 'assert', 'assumption', 'auto', 'case',
-      'clear', 'compute', 'constructor', 'destruct', 'discriminate',
-      'eauto', 'elim', 'exact', 'exists', 'f_equal',
-      'generalize', 'induction', 'injection', 'intro', 'intros',
-      'inversion', 'left', 'lia', 'omega', 'reflexivity', 'remember',
-      'replace', 'rewrite', 'right', 'ring', 'simpl',
-      'specialize', 'split', 'subst', 'symmetry', 'tauto',
-      'transitivity', 'trivial', 'try', 'unfold',
-    ],
-    builtins: ['true', 'false', 'nat', 'bool', 'list', 'option', 'unit', 'tt'],
-    tokenizer: {
-      root: [
-        [/\(\*\*/, 'comment.doc', '@coqdoc'],
-        [/\(\*/, 'comment', '@comment'],
-        [/"/, 'string', '@string'],
-        [/[a-zA-Z_]\w*/, {
-          cases: {
-            '@builtins': 'keyword.builtin',
-            '@vernacular': 'keyword.vernacular',
-            '@keywords': 'keyword',
-            '@tactics': 'keyword.tactic',
-            '@default': 'identifier',
-          }
-        }],
-        [/[{}()|;:.,]/, 'delimiter'],
-        [/=>|:=|->|<-|<>|\|\||&&/, 'operator'],
-        [/[+\-*/=<>!@#$%^&|~?]+/, 'operator'],
-        [/\d+/, 'number'],
-      ],
-      comment: [
-        [/\(\*/, 'comment', '@push'],
-        [/\*\)/, 'comment', '@pop'],
-        [/./, 'comment'],
-      ],
-      coqdoc: [
-        [/\(\*/, 'comment.doc', '@push'],
-        [/\*\)/, 'comment.doc', '@pop'],
-        [/./, 'comment.doc'],
-      ],
-      string: [
-        [/""/, 'string.escape'],
-        [/"/, 'string', '@pop'],
-        [/./, 'string'],
-      ],
-    },
+    wordPattern: /[\p{L}_][\p{L}\p{N}_']*/u, // n' is one word
   });
 }
 
@@ -171,19 +131,7 @@ export function registerTheme(monaco) {
   monaco.editor.defineTheme('sf-dark', {
     base: 'vs-dark',
     inherit: true,
-    rules: [
-      { token: 'keyword.vernacular', foreground: 'bb9af7', fontStyle: 'bold' },
-      { token: 'keyword', foreground: 'c0a8ff' },
-      { token: 'keyword.tactic', foreground: '73daca' },
-      { token: 'keyword.builtin', foreground: 'ff9e64', fontStyle: 'italic' },
-      { token: 'comment', foreground: '565f89', fontStyle: 'italic' },
-      { token: 'comment.doc', foreground: '737aa2', fontStyle: 'italic' },
-      { token: 'string', foreground: '9ece6a' },
-      { token: 'number', foreground: 'ff9e64' },
-      { token: 'identifier', foreground: 'c0caf5' },
-      { token: 'operator', foreground: '89ddff' },
-      { token: 'delimiter', foreground: '636c8a' },
-    ],
+    rules: Object.entries(COLORS).map(([token, [foreground, fontStyle = '']]) => ({ token, foreground, fontStyle })),
     colors: {
       'editor.background': '#252738',
       'editor.foreground': '#c0caf5',

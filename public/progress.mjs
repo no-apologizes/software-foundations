@@ -1,7 +1,7 @@
 // Shades the code Rocq has accepted so far and underlines the sentence it rejected.
 
 import { executedEnds } from './chapter-doc.mjs';
-import { highlightRocq } from './rocq-language.mjs';
+import { highlightRocq, highlightVersion } from './rocq-language.mjs';
 
 // `readonlyBlocks` are the elements made by renderReadonlyCode, in chapter order.
 // `failed` is the rejected sentence from `doc`, or null.
@@ -27,7 +27,7 @@ export function renderReadonlyCode(content) {
 }
 
 function shadeReadonly(pre, end, failed) {
-  const shown = `${end}:${failed?.start}`;
+  const shown = `${end}:${failed?.start}:${highlightVersion()}`;
   if (pre._shaded === shown) return;
   pre._shaded = shown;
 

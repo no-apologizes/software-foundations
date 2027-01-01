@@ -357,16 +357,13 @@ h4.ch-heading { font-size: 1rem; }
 }
 
 /* Rocq syntax highlighting */
-.rocq-vernacular {
+/* Same colours as COLORS in rocq-language.mjs, which has the editors' */
+.rocq-command {
   font-weight: 700;
   background: linear-gradient(135deg, #bb9af7 0%, #7aa2f7 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
-}
-
-.rocq-keyword {
-  color: #c0a8ff;
 }
 
 .rocq-tactic {
@@ -377,20 +374,7 @@ h4.ch-heading { font-size: 1rem; }
   background-clip: text;
 }
 
-.rocq-comment {
-  color: #565f89;
-  font-style: italic;
-}
-
-.rocq-string {
-  color: #9ece6a;
-}
-
-.rocq-number {
-  color: #ff9e64;
-}
-
-.rocq-builtin {
+.rocq-constructor {
   background: linear-gradient(135deg, #ff9e64 0%, #e0af68 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
@@ -398,9 +382,28 @@ h4.ch-heading { font-size: 1rem; }
   font-style: italic;
 }
 
-.rocq-operator {
-  color: #89ddff;
-}
+.rocq-import { color: #7dcfff; font-weight: 700; }
+.rocq-debug { color: #e0af68; font-weight: 700; }
+.rocq-admit { color: #f7768e; font-weight: 700; }
+.rocq-keyword { color: #c0a8ff; }
+.rocq-tactical { color: #2ac3de; font-style: italic; }
+.rocq-sort { color: #2ac3de; }
+.rocq-type { color: #2ac3de; }
+.rocq-function { color: #7aa2f7; }
+.rocq-theorem { color: #89b4ff; font-weight: 700; }
+.rocq-variable { color: #e6c384; }
+.rocq-module { color: #a9b1d6; }
+.rocq-wildcard { color: #e0af68; }
+.rocq-number { color: #ff9e64; }
+.rocq-string { color: #9ece6a; }
+.rocq-operator { color: #89ddff; }
+.rocq-punctuation { color: #7a83a8; }
+.rocq-bullet { color: #f7768e; font-weight: 700; }
+.rocq-comment { color: #565f89; font-style: italic; }
+.rocq-comment-doc { color: #737aa2; font-style: italic; }
+.rocq-bracket-0 { color: #ffd580; }
+.rocq-bracket-1 { color: #d99bff; }
+.rocq-bracket-2 { color: #6fb7ff; }
 
 /* Exercise code blocks — editable, with Monaco */
 .code-block {

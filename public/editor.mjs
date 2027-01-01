@@ -630,10 +630,12 @@ const isManual = exercise => inspectAnswer(codeParts(exercise), codeParts(exerci
 
 // --- Saving ---
 
-function showSaveState(state) {
+function showSaveState(state, reply) {
+  const missed = reply?.failedBackups ?? [];
+  const saved = missed.length > 0 ? `Saved, but not backed up to ${missed.join(', ')}` : 'Saved';
   const el = document.getElementById('save-state');
-  el.textContent = { saving: 'Saving...', saved: 'Saved', failed: 'Not saved, retrying...' }[state];
-  el.classList.toggle('error', state === 'failed');
+  el.textContent = { saving: 'Saving...', saved, failed: 'Not saved, retrying...' }[state];
+  el.classList.toggle('error', state === 'failed' || missed.length > 0);
 }
 
 // Shows a change saved by another device, unless a newer edit here is on its way.

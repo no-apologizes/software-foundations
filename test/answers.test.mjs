@@ -31,7 +31,7 @@ describe('save queue', () => {
     const waiting = [];
     const queue = createSaveQueue({
       send: (chapter, change) => new Promise((resolve) => { sent.push(change.text); waiting.push(resolve); }),
-      onState: state => states.push(state),
+      onState: (state, reply) => states.push(reply?.failedBackups ? `${state} without ${reply.failedBackups}` : state),
       retryMs: 5,
     });
     const respond = async (ok = true) => {
@@ -54,6 +54,13 @@ describe('save queue', () => {
     await respond();
     assert.ok(queue.isEmpty);
     assert.deepEqual(states, ['saving', 'saved']);
+  });
+
+  it('passes on which backups failed', async () => {
+    const { states, respond, type } = setup();
+    type('a');
+    await respond({ failedBackups: ['D:'] });
+    assert.deepEqual(states, ['saving', 'saved without D:']);
   });
 
   it('retries a failed save, with the newest text', async () => {
@@ -97,7 +104,7 @@ describe('moving answers out of the browser', () => {
     await assert.rejects(moveBrowserAnswers(storage));
     assert.equal(storage['sf:v2:Basics:nandb:0'], 'mine');
 
-    fetch.mock.mockImplementation(async () => ({ ok: true }));
+    fetch.mock.mockImplementation(async () => ({ ok: true, json: async () => ({}) }));
     await moveBrowserAnswers(storage);
     assert.deepEqual(Object.keys(storage), ['other']);
     assert.deepEqual(JSON.parse(fetch.mock.calls.at(-1).arguments[1].body), { 'sf:v2:Basics:nandb:0': 'mine' });

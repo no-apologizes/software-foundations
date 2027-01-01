@@ -30,8 +30,8 @@ export function createAnswerStore(chapter, saved, queue) {
 
 // Sends changes one at a time, in order, and keeps trying until each is saved.
 // While a change waits, a newer one to the same box replaces it.
-//   send(chapter, change)  resolves with true once the server has it
-//   onState(state)         'saving', 'saved' or 'failed'
+//   send(chapter, change)  resolves with the server's reply, or false if it was not saved
+//   onState(state, reply)  'saving', 'saved' (with the last reply) or 'failed'
 export function createSaveQueue({ send, onState, retryMs = RETRY_MS }) {
   const waiting = new Map(); // key → [chapter, change]
   let sending = null; // { key, entry } on its way to the server
@@ -39,19 +39,20 @@ export function createSaveQueue({ send, onState, retryMs = RETRY_MS }) {
   const keyOf = (chapter, { exercise, part }) => `${chapter}:${exercise}:${part ?? 'completed'}`;
 
   async function drain() {
+    let reply;
     while (waiting.size > 0) {
       const [key, entry] = waiting.entries().next().value;
       waiting.delete(key);
       sending = { key, entry };
-      const isSaved = await send(...entry).catch(() => false);
+      reply = await send(...entry).catch(() => false);
       sending = null;
-      if (isSaved) continue;
+      if (reply) continue;
 
       if (!waiting.has(key)) waiting.set(key, entry);
       onState('failed');
       await new Promise(resolve => setTimeout(resolve, retryMs));
     }
-    onState('saved');
+    onState('saved', reply);
   }
 
   return {
@@ -98,6 +99,7 @@ export async function moveBrowserAnswers(storage) {
   for (const key of keys) storage.removeItem(key);
 }
 
+// Resolves with the reply, or false if the server refused.
 async function send(method, url, body) {
   const json = JSON.stringify(body);
   const response = await fetch(url, {
@@ -107,5 +109,5 @@ async function send(method, url, body) {
     keepalive: json.length < MAX_KEEPALIVE_CHARS, // finishes even if the page closes
     redirect: 'manual', // an expired Cloudflare login redirects
   });
-  return response.ok;
+  return response.ok && response.json();
 }

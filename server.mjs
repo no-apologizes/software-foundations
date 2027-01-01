@@ -1,7 +1,8 @@
 import { createServer } from 'node:http';
 import { readFileSync, existsSync, statSync } from 'node:fs';
-import { join, extname } from 'node:path';
+import { delimiter, join, extname } from 'node:path';
 import { createGatekeeper } from './access.mjs';
+import { createBackups } from './answer-backups.mjs';
 import { createAnswerFiles } from './answer-files.mjs';
 import { createApi } from './api.mjs';
 import { loadBook } from './book.mjs';
@@ -50,6 +51,7 @@ function serveStatic(res, filePath) {
 const publicDir = join(import.meta.dirname, 'public');
 const chaptersDir = join(import.meta.dirname, 'chapters');
 const answersDir = process.env.SF_ANSWERS_DIR || join(import.meta.dirname, 'answers');
+const backupDirs = (process.env.SF_BACKUP_DIRS || '').split(delimiter).map(dir => dir.trim()).filter(Boolean);
 
 const server = createServer((req, res) => {
   handleRequest(req, res).catch((err) => {
@@ -102,8 +104,11 @@ async function handleRequest(req, res) {
 
 const { broadcast } = attach(server, checkAccess);
 
+const backups = createBackups(answersDir, backupDirs);
+
 const handleApi = createApi({
-  answers: createAnswerFiles(answersDir, loadBook(join(chaptersDir, 'lf'))),
+  answers: createAnswerFiles(answersDir, loadBook(join(chaptersDir, 'lf')), backups.update),
+  backups,
   // Keeps the same chapter open on two devices in step.
   onChange: (chapter, change) => broadcast({ type: 'answer-changed', chapter, change }),
 });

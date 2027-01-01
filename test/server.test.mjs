@@ -3,22 +3,23 @@ import { describe, it, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { delimiter, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import WebSocket from 'ws';
 
 const PORT = 3199;
 const URL_BASE = `http://127.0.0.1:${PORT}`;
-const answersDir = mkdtempSync(join(tmpdir(), 'sf-server-'));
+const root = mkdtempSync(join(tmpdir(), 'sf-server-'));
+const backupDirs = [join(root, 'backup 1'), join(root, 'backup 2')];
 let server;
 
 const connect = (options = { origin: URL_BASE }) => new WebSocket(`ws://127.0.0.1:${PORT}`, options);
 
 before(async () => {
   server = spawn(process.execPath, [fileURLToPath(new URL('../server.mjs', import.meta.url))], {
-    env: { ...process.env, SF_PORT: PORT, SF_ANSWERS_DIR: answersDir },
+    env: { ...process.env, SF_PORT: PORT, SF_ANSWERS_DIR: join(root, 'answers'), SF_BACKUP_DIRS: backupDirs.join(delimiter) },
   });
   for await (const chunk of server.stdout) if (String(chunk).includes('listening')) break;
 });
@@ -26,7 +27,7 @@ before(async () => {
 after(async () => {
   server.kill();
   await once(server, 'exit');
-  rmSync(answersDir, { recursive: true });
+  rmSync(root, { recursive: true });
 });
 
 describe('server', () => {
@@ -56,11 +57,16 @@ describe('server', () => {
     const other = connect();
     await once(other, 'open');
     const heard = once(other, 'message');
-    assert.equal((await put(JSON.stringify(change))).status, 200);
+    const reply = await put(JSON.stringify(change));
+    assert.equal(reply.status, 200);
+    assert.deepEqual(await reply.json(), { failedBackups: [] });
     assert.deepEqual(JSON.parse((await heard)[0]), { type: 'answer-changed', chapter: 'Basics', change });
     other.close();
 
     assert.equal((await (await fetch(url)).json()).answers.nandb[0], 'mine');
+    for (const dir of backupDirs) {
+      assert.equal(JSON.parse(readFileSync(join(dir, 'Basics.json'), 'utf8')).answers.nandb[0], 'mine');
+    }
     assert.equal((await put(JSON.stringify(change), { origin: 'https://evil.example' })).status, 403);
     assert.equal((await put('not json')).status, 400);
     assert.equal((await put('"' + 'a'.repeat(2 ** 20) + '"')).status, 413);

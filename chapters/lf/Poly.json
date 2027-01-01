@@ -925,8 +925,10 @@
       "start": 17635,
       "end": 17969,
       "content": "(** **** Exercise: 2 stars, standard, especially useful (split)\n\n    The function [split] is the right inverse of [combine]: it takes a\n    list of pairs and returns a pair of lists.  In many functional\n    languages, it is called [unzip].\n\n    Fill in the definition of [split] below.  Make sure it passes the\n    given unit test. *)",
-      "type": "heading",
-      "level": 4
+      "type": "exercise_start",
+      "name": "split",
+      "stars": 2,
+      "category": "especially useful"
     },
     {
       "start": 17969,
@@ -1605,14 +1607,19 @@
       "start": 26911,
       "end": 27376,
       "content": "(** **** Exercise: 2 stars, standard, especially useful (flat_map)\n\n    The function [map] maps a [list X] to a [list Y] using a function\n    of type [X -> Y].  We can define a similar function, [flat_map],\n    which maps a [list X] to a [list Y] using a function [f] of type\n    [X -> list Y].  Your definition should work by 'flattening' the\n    results of [f], like so:\n\n        flat_map (fun n => [n;n+1;n+2]) [1;5;10]\n      = [1; 2; 3; 5; 6; 7; 10; 11; 12].\n*)",
-      "type": "heading",
-      "level": 4
+      "type": "exercise_start",
+      "name": "flat_map",
+      "stars": 2,
+      "category": "especially useful"
     },
     {
       "start": 27376,
       "end": 27467,
       "content": "\n\nFixpoint flat_map {X Y: Type} (f: X -> list Y) (l: list X)\n                   : list Y\n  ",
-      "type": "code"
+      "type": "code",
+      "declarations": [
+        "flat_map"
+      ]
     },
     {
       "start": 27467,
@@ -1624,7 +1631,10 @@
       "start": 27520,
       "end": 27629,
       "content": ". Admitted.\n\nExample test_flat_map1:\n  flat_map (fun n => [n;n;n]) [1;5;4]\n  = [1; 1; 1; 5; 5; 5; 4; 4; 4].\n ",
-      "type": "code"
+      "type": "code",
+      "declarations": [
+        "test_flat_map1"
+      ]
     },
     {
       "start": 27629,
@@ -2150,7 +2160,7 @@
       "type": "exercise_start",
       "name": "nth_error_informal",
       "stars": 2,
-      "category": "optional"
+      "category": "advanced, optional"
     },
     {
       "start": 36888,

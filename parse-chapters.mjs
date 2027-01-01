@@ -104,13 +104,15 @@ function classifyCoqdoc(inner) {
 
     // Four stars + "Exercise" = exercise start
     if (level === 4) {
-      const exMatch = rest.match(/^Exercise\s*:\s*(\d+)\s*star(?:s)?\s*,\s*(\S+)(?:\s*,\s*(\S+))?\s*\(([^)]+)\)/);
+      const exMatch = rest.match(/^Exercise\s*:\s*(\d+)\s*stars?\s*,\s*([^()]+)\(([^)]+)\)/);
       if (exMatch) {
+        const tags = exMatch[2].split(',').map(tag => tag.trim().replace(/\s+/g, ' '));
         return {
           subtype: 'exercise_start',
           stars: parseInt(exMatch[1], 10),
-          category: exMatch[3] || exMatch[2],
-          name: exMatch[4].trim()
+          // "standard" says nothing next to another tag such as "optional"
+          category: tags.filter(tag => tag !== 'standard').join(', ') || 'standard',
+          name: exMatch[3].trim()
         };
       }
       // Fallback: four-star heading that doesn't match exercise pattern

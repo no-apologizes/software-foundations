@@ -102,6 +102,21 @@ describe('classifyCoqdoc', () => {
   });
 });
 
+describe('exercise headings', () => {
+  const classify = tags => classifyCoqdoc(` **** Exercise: 2 stars, ${tags} (foo)\n\n    Text. `);
+
+  it('reads every kind of tag', () => {
+    for (const [tags, category] of [
+      ['standard', 'standard'],
+      ['standard, optional', 'optional'],
+      ['standard, especially useful', 'especially useful'],
+      ['advanced, especially useful', 'advanced, especially useful'],
+    ]) {
+      assert.deepEqual(classify(tags), { subtype: 'exercise_start', stars: 2, category, name: 'foo' });
+    }
+  });
+});
+
 describe('extractDeclarations', () => {
   it('finds Definition', () => {
     const decls = extractDeclarations('Definition nandb (b1:bool) (b2:bool) : bool :=');

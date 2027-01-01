@@ -3275,14 +3275,19 @@
       "start": 58834,
       "end": 58911,
       "content": "(** **** Exercise: 3 stars, standard, especially useful (loop_never_stops) *)",
-      "type": "heading",
-      "level": 4
+      "type": "exercise_start",
+      "name": "loop_never_stops",
+      "stars": 3,
+      "category": "especially useful"
     },
     {
       "start": 58911,
       "end": 59114,
       "content": "\nTheorem loop_never_stops : forall st st',\n  ~(st =[ loop ]=> st').\nProof.\n  intros st st' contra. unfold loop in contra.\n  remember <{ while true do skip end }> as loopdef\n           eqn:Heqloopdef.\n\n  ",
-      "type": "code"
+      "type": "code",
+      "declarations": [
+        "loop_never_stops"
+      ]
     },
     {
       "start": 59114,
@@ -3964,7 +3969,7 @@
       "type": "exercise_start",
       "name": "while_break_true",
       "stars": 3,
-      "category": "optional"
+      "category": "advanced, optional"
     },
     {
       "start": 72219,
@@ -4006,7 +4011,7 @@
       "type": "exercise_start",
       "name": "ceval_deterministic",
       "stars": 4,
-      "category": "optional"
+      "category": "advanced, optional"
     },
     {
       "start": 72499,

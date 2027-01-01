@@ -545,14 +545,19 @@
       "start": 9142,
       "end": 9379,
       "content": "(** **** Exercise: 2 stars, standard, especially useful (list_funs)\n\n    Complete the definitions of [nonzeros], [oddmembers], and\n    [countoddmembers] below. Have a look at the tests to understand\n    what these functions should do. *)",
-      "type": "heading",
-      "level": 4
+      "type": "exercise_start",
+      "name": "list_funs",
+      "stars": 2,
+      "category": "especially useful"
     },
     {
       "start": 9379,
       "end": 9423,
       "content": "\n\nFixpoint nonzeros (l:natlist) : natlist\n  ",
-      "type": "code"
+      "type": "code",
+      "declarations": [
+        "nonzeros"
+      ]
     },
     {
       "start": 9423,
@@ -564,7 +569,10 @@
       "start": 9476,
       "end": 9552,
       "content": ". Admitted.\n\nExample test_nonzeros:\n  nonzeros [0;1;0;2;3;0;0] = [1;2;3].\n  ",
-      "type": "code"
+      "type": "code",
+      "declarations": [
+        "test_nonzeros"
+      ]
     },
     {
       "start": 9552,
@@ -576,7 +584,10 @@
       "start": 9570,
       "end": 9626,
       "content": " Admitted.\n\nFixpoint oddmembers (l:natlist) : natlist\n  ",
-      "type": "code"
+      "type": "code",
+      "declarations": [
+        "oddmembers"
+      ]
     },
     {
       "start": 9626,
@@ -588,7 +599,10 @@
       "start": 9679,
       "end": 9757,
       "content": ". Admitted.\n\nExample test_oddmembers:\n  oddmembers [0;1;0;2;3;0;0] = [1;3].\n  ",
-      "type": "code"
+      "type": "code",
+      "declarations": [
+        "test_oddmembers"
+      ]
     },
     {
       "start": 9757,
@@ -612,7 +626,10 @@
       "start": 10111,
       "end": 10160,
       "content": "\n\nDefinition countoddmembers (l:natlist) : nat\n  ",
-      "type": "code"
+      "type": "code",
+      "declarations": [
+        "countoddmembers"
+      ]
     },
     {
       "start": 10160,
@@ -624,7 +641,10 @@
       "start": 10213,
       "end": 10296,
       "content": ". Admitted.\n\nExample test_countoddmembers1:\n  countoddmembers [1;0;3;1;4;5] = 4.\n  ",
-      "type": "code"
+      "type": "code",
+      "declarations": [
+        "test_countoddmembers1"
+      ]
     },
     {
       "start": 10296,
@@ -636,7 +656,10 @@
       "start": 10314,
       "end": 10390,
       "content": " Admitted.\n\nExample test_countoddmembers2:\n  countoddmembers [0;2;4] = 0.\n  ",
-      "type": "code"
+      "type": "code",
+      "declarations": [
+        "test_countoddmembers2"
+      ]
     },
     {
       "start": 10390,
@@ -648,7 +671,10 @@
       "start": 10408,
       "end": 10480,
       "content": " Admitted.\n\nExample test_countoddmembers3:\n  countoddmembers nil = 0.\n  ",
-      "type": "code"
+      "type": "code",
+      "declarations": [
+        "test_countoddmembers3"
+      ]
     },
     {
       "start": 10480,
@@ -817,14 +843,19 @@
       "start": 11986,
       "end": 12168,
       "content": "(** **** Exercise: 3 stars, standard, especially useful (bag_functions)\n\n    Complete the following definitions for the functions [count],\n    [sum], [add], and [member] for bags. *)",
-      "type": "heading",
-      "level": 4
+      "type": "exercise_start",
+      "name": "bag_functions",
+      "stars": 3,
+      "category": "especially useful"
     },
     {
       "start": 12168,
       "end": 12213,
       "content": "\n\nFixpoint count (v : nat) (s : bag) : nat\n  ",
-      "type": "code"
+      "type": "code",
+      "declarations": [
+        "count"
+      ]
     },
     {
       "start": 12213,
@@ -848,7 +879,10 @@
       "start": 12339,
       "end": 12403,
       "content": "\n\nExample test_count1:              count 1 [1;2;3;1;4;1] = 3.\n ",
-      "type": "code"
+      "type": "code",
+      "declarations": [
+        "test_count1"
+      ]
     },
     {
       "start": 12403,
@@ -860,7 +894,10 @@
       "start": 12421,
       "end": 12494,
       "content": " Admitted.\nExample test_count2:              count 6 [1;2;3;1;4;1] = 0.\n ",
-      "type": "code"
+      "type": "code",
+      "declarations": [
+        "test_count2"
+      ]
     },
     {
       "start": 12494,
@@ -884,7 +921,10 @@
       "start": 13000,
       "end": 13039,
       "content": "\n\nDefinition sum : bag -> bag -> bag\n  ",
-      "type": "code"
+      "type": "code",
+      "declarations": [
+        "sum"
+      ]
     },
     {
       "start": 13039,
@@ -896,7 +936,10 @@
       "start": 13092,
       "end": 13173,
       "content": ". Admitted.\n\nExample test_sum1:              count 1 (sum [1;2;3] [1;4;1]) = 3.\n ",
-      "type": "code"
+      "type": "code",
+      "declarations": [
+        "test_sum1"
+      ]
     },
     {
       "start": 13173,
@@ -908,7 +951,10 @@
       "start": 13191,
       "end": 13246,
       "content": " Admitted.\n\nDefinition add (v : nat) (s : bag) : bag\n  ",
-      "type": "code"
+      "type": "code",
+      "declarations": [
+        "add"
+      ]
     },
     {
       "start": 13246,
@@ -920,7 +966,10 @@
       "start": 13299,
       "end": 13376,
       "content": ". Admitted.\n\nExample test_add1:                count 1 (add 1 [1;4;1]) = 3.\n ",
-      "type": "code"
+      "type": "code",
+      "declarations": [
+        "test_add1"
+      ]
     },
     {
       "start": 13376,
@@ -932,7 +981,10 @@
       "start": 13394,
       "end": 13469,
       "content": " Admitted.\nExample test_add2:                count 5 (add 1 [1;4;1]) = 0.\n ",
-      "type": "code"
+      "type": "code",
+      "declarations": [
+        "test_add2"
+      ]
     },
     {
       "start": 13469,
@@ -944,7 +996,10 @@
       "start": 13487,
       "end": 13544,
       "content": " Admitted.\n\nFixpoint member (v : nat) (s : bag) : bool\n  ",
-      "type": "code"
+      "type": "code",
+      "declarations": [
+        "member"
+      ]
     },
     {
       "start": 13544,
@@ -956,7 +1011,10 @@
       "start": 13597,
       "end": 13670,
       "content": ". Admitted.\n\nExample test_member1:             member 1 [1;4;1] = true.\n ",
-      "type": "code"
+      "type": "code",
+      "declarations": [
+        "test_member1"
+      ]
     },
     {
       "start": 13670,
@@ -968,7 +1026,10 @@
       "start": 13688,
       "end": 13760,
       "content": " Admitted.\n\nExample test_member2:             member 2 [1;4;1] = false.\n",
-      "type": "code"
+      "type": "code",
+      "declarations": [
+        "test_member2"
+      ]
     },
     {
       "start": 13760,

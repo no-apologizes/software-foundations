@@ -1145,7 +1145,7 @@
       "type": "exercise_start",
       "name": "pumping_redux_strong",
       "stars": 3,
-      "category": "optional"
+      "category": "advanced, optional"
     },
     {
       "start": 19144,

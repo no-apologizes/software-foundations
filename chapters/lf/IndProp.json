@@ -1623,14 +1623,19 @@
       "start": 33291,
       "end": 33361,
       "content": "(** **** Exercise: 3 stars, advanced, especially useful (ev_ev__ev) *)",
-      "type": "heading",
-      "level": 4
+      "type": "exercise_start",
+      "name": "ev_ev__ev",
+      "stars": 3,
+      "category": "advanced, especially useful"
     },
     {
       "start": 33361,
       "end": 33424,
       "content": "\nTheorem ev_ev__ev : forall n m,\n  ev (n+m) -> ev n -> ev m.\n  ",
-      "type": "code"
+      "type": "code",
+      "declarations": [
+        "ev_ev__ev"
+      ]
     },
     {
       "start": 33424,
@@ -1802,7 +1807,7 @@
       "type": "exercise_start",
       "name": "ev'_ev",
       "stars": 4,
-      "category": "optional"
+      "category": "advanced, optional"
     },
     {
       "start": 36017,
@@ -2163,14 +2168,19 @@
       "start": 41271,
       "end": 41340,
       "content": "(** **** Exercise: 3 stars, standard, especially useful (le_facts) *)",
-      "type": "heading",
-      "level": 4
+      "type": "exercise_start",
+      "name": "le_facts",
+      "stars": 3,
+      "category": "especially useful"
     },
     {
       "start": 41340,
       "end": 41409,
       "content": "\nLemma le_trans : forall m n o, m <= n -> n <= o -> m <= o.\nProof.\n  ",
-      "type": "code"
+      "type": "code",
+      "declarations": [
+        "le_trans"
+      ]
     },
     {
       "start": 41409,
@@ -2182,7 +2192,10 @@
       "start": 41427,
       "end": 41485,
       "content": " Admitted.\n\nTheorem O_le_n : forall n,\n  0 <= n.\nProof.\n  ",
-      "type": "code"
+      "type": "code",
+      "declarations": [
+        "O_le_n"
+      ]
     },
     {
       "start": 41485,
@@ -2194,7 +2207,10 @@
       "start": 41503,
       "end": 41587,
       "content": " Admitted.\n\nTheorem n_le_m__Sn_le_Sm : forall n m,\n  n <= m -> S n <= S m.\nProof.\n  ",
-      "type": "code"
+      "type": "code",
+      "declarations": [
+        "n_le_m__Sn_le_Sm"
+      ]
     },
     {
       "start": 41587,
@@ -2206,7 +2222,10 @@
       "start": 41605,
       "end": 41689,
       "content": " Admitted.\n\nTheorem Sn_le_Sm__n_le_m : forall n m,\n  S n <= S m -> n <= m.\nProof.\n  ",
-      "type": "code"
+      "type": "code",
+      "declarations": [
+        "Sn_le_Sm__n_le_m"
+      ]
     },
     {
       "start": 41689,
@@ -2218,7 +2237,10 @@
       "start": 41707,
       "end": 41774,
       "content": " Admitted.\n\nTheorem le_plus_l : forall a b,\n  a <= a + b.\nProof.\n  ",
-      "type": "code"
+      "type": "code",
+      "declarations": [
+        "le_plus_l"
+      ]
     },
     {
       "start": 41774,
@@ -2248,14 +2270,19 @@
       "start": 41814,
       "end": 41889,
       "content": "(** **** Exercise: 2 stars, standard, especially useful (plus_le_facts1) *)",
-      "type": "heading",
-      "level": 4
+      "type": "exercise_start",
+      "name": "plus_le_facts1",
+      "stars": 2,
+      "category": "especially useful"
     },
     {
       "start": 41889,
       "end": 41973,
       "content": "\n\nTheorem plus_le : forall n1 n2 m,\n  n1 + n2 <= m ->\n  n1 <= m /\\ n2 <= m.\nProof.\n ",
-      "type": "code"
+      "type": "code",
+      "declarations": [
+        "plus_le"
+      ]
     },
     {
       "start": 41973,
@@ -2267,7 +2294,10 @@
       "start": 41991,
       "end": 42083,
       "content": " Admitted.\n\nTheorem plus_le_cases : forall n m p q,\n  n + m <= p + q -> n <= p \\/ m <= q.\n  ",
-      "type": "code"
+      "type": "code",
+      "declarations": [
+        "plus_le_cases"
+      ]
     },
     {
       "start": 42083,
@@ -2309,14 +2339,19 @@
       "start": 42188,
       "end": 42263,
       "content": "(** **** Exercise: 2 stars, standard, especially useful (plus_le_facts2) *)",
-      "type": "heading",
-      "level": 4
+      "type": "exercise_start",
+      "name": "plus_le_facts2",
+      "stars": 2,
+      "category": "especially useful"
     },
     {
       "start": 42263,
       "end": 42345,
       "content": "\n\nTheorem plus_le_compat_l : forall n m p,\n  n <= m ->\n  p + n <= p + m.\nProof.\n  ",
-      "type": "code"
+      "type": "code",
+      "declarations": [
+        "plus_le_compat_l"
+      ]
     },
     {
       "start": 42345,
@@ -2328,7 +2363,10 @@
       "start": 42363,
       "end": 42455,
       "content": " Admitted.\n\nTheorem plus_le_compat_r : forall n m p,\n  n <= m ->\n  n + p <= m + p.\nProof.\n  ",
-      "type": "code"
+      "type": "code",
+      "declarations": [
+        "plus_le_compat_r"
+      ]
     },
     {
       "start": 42455,
@@ -2340,7 +2378,10 @@
       "start": 42473,
       "end": 42558,
       "content": " Admitted.\n\nTheorem le_plus_trans : forall n m p,\n  n <= m ->\n  n <= m + p.\nProof.\n  ",
-      "type": "code"
+      "type": "code",
+      "declarations": [
+        "le_plus_trans"
+      ]
     },
     {
       "start": 42558,
@@ -2541,14 +2582,19 @@
       "start": 43554,
       "end": 43818,
       "content": "(** **** Exercise: 3 stars, standard, especially useful (R_provability)\n\n    We can define three-place relations, four-place relations,\n    etc., in just the same way as binary relations.  For example,\n    consider the following three-place relation on numbers: *)",
-      "type": "heading",
-      "level": 4
+      "type": "exercise_start",
+      "name": "R_provability",
+      "stars": 3,
+      "category": "especially useful"
     },
     {
       "start": 43818,
       "end": 44178,
       "content": "\n\nInductive R : nat -> nat -> nat -> Prop :=\n  | c1                                     : R 0     0     0\n  | c2 m n o (H : R m     n     o        ) : R (S m) n     (S o)\n  | c3 m n o (H : R m     n     o        ) : R m     (S n) (S o)\n  | c4 m n o (H : R (S m) (S n) (S (S o))) : R m     n     o\n  | c5 m n o (H : R m     n     o        ) : R n     m     o.\n\n",
-      "type": "code"
+      "type": "code",
+      "declarations": [
+        "R"
+      ]
     },
     {
       "start": 44178,
@@ -2584,7 +2630,10 @@
       "start": 44669,
       "end": 44743,
       "content": "\nDefinition manual_grade_for_R_provability : option (nat*string) := None.\n",
-      "type": "code"
+      "type": "code",
+      "declarations": [
+        "manual_grade_for_R_provability"
+      ]
     },
     {
       "start": 44743,
@@ -4333,7 +4382,7 @@
       "type": "exercise_start",
       "name": "pumping",
       "stars": 5,
-      "category": "optional"
+      "category": "advanced, optional"
     },
     {
       "start": 73486,
@@ -4553,14 +4602,19 @@
       "start": 77062,
       "end": 77134,
       "content": "(** **** Exercise: 2 stars, standard, especially useful (reflect_iff) *)",
-      "type": "heading",
-      "level": 4
+      "type": "exercise_start",
+      "name": "reflect_iff",
+      "stars": 2,
+      "category": "especially useful"
     },
     {
       "start": 77134,
       "end": 77211,
       "content": "\nTheorem reflect_iff : forall P b, reflect P b -> (P <-> b = true).\nProof.\n  ",
-      "type": "code"
+      "type": "code",
+      "declarations": [
+        "reflect_iff"
+      ]
     },
     {
       "start": 77211,
@@ -4686,14 +4740,20 @@
       "start": 78743,
       "end": 78874,
       "content": "(** **** Exercise: 3 stars, standard, especially useful (eqb_spec_practice)\n\n    Use [eqb_spec] as above to prove the following: *)",
-      "type": "heading",
-      "level": 4
+      "type": "exercise_start",
+      "name": "eqb_spec_practice",
+      "stars": 3,
+      "category": "especially useful"
     },
     {
       "start": 78874,
       "end": 79117,
       "content": "\n\nFixpoint count n l :=\n  match l with\n  | [] => 0\n  | m :: l' => (if n =? m then 1 else 0) + count n l'\n  end.\n\nTheorem eqb_spec_practice : forall n l,\n  count n l = 0 -> ~(In n l).\nProof.\n  intros n l Hcount. induction l as [| m l' IHl'].\n  ",
-      "type": "code"
+      "type": "code",
+      "declarations": [
+        "count",
+        "eqb_spec_practice"
+      ]
     },
     {
       "start": 79117,
@@ -4760,14 +4820,19 @@
       "start": 79963,
       "end": 80558,
       "content": "(** **** Exercise: 3 stars, standard, especially useful (nostutter_defn)\n\n    Formulating inductive definitions of properties is an important\n    skill you'll need in this course.  Try to solve this exercise\n    without any help.\n\n    We say that a list \"stutters\" if it repeats the same element\n    consecutively.  (This is different from not containing duplicates:\n    the sequence [[1;4;1]] has two occurrences of the element [1] but\n    does not stutter.)  The property \"[nostutter mylist]\" means that\n    [mylist] does not stutter.  Formulate an inductive definition for\n    [nostutter]. *)",
-      "type": "heading",
-      "level": 4
+      "type": "exercise_start",
+      "name": "nostutter_defn",
+      "stars": 3,
+      "category": "especially useful"
     },
     {
       "start": 80558,
       "end": 80610,
       "content": "\n\nInductive nostutter {X:Type} : list X -> Prop :=\n ",
-      "type": "code"
+      "type": "code",
+      "declarations": [
+        "nostutter"
+      ]
     },
     {
       "start": 80610,
@@ -4791,7 +4856,10 @@
       "start": 81215,
       "end": 81268,
       "content": "\n\nExample test_nostutter_1: nostutter [3;1;4;1;5;6].\n",
-      "type": "code"
+      "type": "code",
+      "declarations": [
+        "test_nostutter_1"
+      ]
     },
     {
       "start": 81268,
@@ -4815,7 +4883,10 @@
       "start": 81359,
       "end": 81410,
       "content": "\n\nExample test_nostutter_2:  nostutter (@nil nat).\n",
-      "type": "code"
+      "type": "code",
+      "declarations": [
+        "test_nostutter_2"
+      ]
     },
     {
       "start": 81410,
@@ -4839,7 +4910,10 @@
       "start": 81501,
       "end": 81545,
       "content": "\n\nExample test_nostutter_3:  nostutter [5].\n",
-      "type": "code"
+      "type": "code",
+      "declarations": [
+        "test_nostutter_3"
+      ]
     },
     {
       "start": 81545,
@@ -4863,7 +4937,10 @@
       "start": 81619,
       "end": 81679,
       "content": "\n\nExample test_nostutter_4:      not (nostutter [3;1;1;4]).\n",
-      "type": "code"
+      "type": "code",
+      "declarations": [
+        "test_nostutter_4"
+      ]
     },
     {
       "start": 81679,
@@ -4899,7 +4976,10 @@
       "start": 81885,
       "end": 81955,
       "content": "\nDefinition manual_grade_for_nostutter : option (nat*string) := None.\n",
-      "type": "code"
+      "type": "code",
+      "declarations": [
+        "manual_grade_for_nostutter"
+      ]
     },
     {
       "start": 81955,
@@ -4989,7 +5069,7 @@
       "type": "exercise_start",
       "name": "filter_challenge_2",
       "stars": 5,
-      "category": "optional"
+      "category": "advanced, optional"
     },
     {
       "start": 83593,
@@ -5130,7 +5210,7 @@
       "type": "exercise_start",
       "name": "NoDup",
       "stars": 4,
-      "category": "optional"
+      "category": "advanced, optional"
     },
     {
       "start": 85139,
@@ -5247,7 +5327,7 @@
       "type": "exercise_start",
       "name": "pigeonhole_principle",
       "stars": 5,
-      "category": "optional"
+      "category": "advanced, optional"
     },
     {
       "start": 86606,

@@ -1288,7 +1288,7 @@
       "type": "exercise_start",
       "name": "eqb_true_informal",
       "stars": 2,
-      "category": "optional"
+      "category": "advanced, optional"
     },
     {
       "start": 22876,
@@ -1339,14 +1339,19 @@
       "start": 23023,
       "end": 23238,
       "content": "(** **** Exercise: 3 stars, standard, especially useful (plus_n_n_injective)\n\n    In addition to being careful about how you use [intros], practice\n    using \"in\" variants in this proof.  (Hint: use [plus_n_Sm].) *)",
-      "type": "heading",
-      "level": 4
+      "type": "exercise_start",
+      "name": "plus_n_n_injective",
+      "stars": 3,
+      "category": "especially useful"
     },
     {
       "start": 23238,
       "end": 23317,
       "content": "\nTheorem plus_n_n_injective : forall n m,\n  n + n = m + m ->\n  n = m.\nProof.\n  ",
-      "type": "code"
+      "type": "code",
+      "declarations": [
+        "plus_n_n_injective"
+      ]
     },
     {
       "start": 23317,
@@ -1737,14 +1742,19 @@
       "start": 29203,
       "end": 29317,
       "content": "(** **** Exercise: 3 stars, standard, especially useful (gen_dep_practice)\n\n    Prove this by induction on [l]. *)",
-      "type": "heading",
-      "level": 4
+      "type": "exercise_start",
+      "name": "gen_dep_practice",
+      "stars": 3,
+      "category": "especially useful"
     },
     {
       "start": 29317,
       "end": 29442,
       "content": "\n\nTheorem nth_error_after_last: forall (n : nat) (X : Type) (l : list X),\n  length l = n ->\n  nth_error l n = None.\nProof.\n  ",
-      "type": "code"
+      "type": "code",
+      "declarations": [
+        "nth_error_after_last"
+      ]
     },
     {
       "start": 29442,
@@ -2414,7 +2424,7 @@
       "type": "exercise_start",
       "name": "eqb_sym_informal",
       "stars": 3,
-      "category": "optional"
+      "category": "advanced, optional"
     },
     {
       "start": 41542,
@@ -2606,14 +2616,19 @@
       "start": 42970,
       "end": 43846,
       "content": "(** **** Exercise: 4 stars, advanced, especially useful (forall_exists_challenge)\n\n    Define two recursive [Fixpoints], [forallb] and [existsb].  The\n    first checks whether every element in a list satisfies a given\n    predicate:\n\n      forallb odd [1;3;5;7;9] = true\n      forallb negb [false;false] = true\n      forallb even [0;2;4;5] = false\n      forallb (eqb 5) [] = true\n\n    The second checks whether there exists an element in the list that\n    satisfies a given predicate:\n\n      existsb (eqb 5) [0;2;3;6] = false\n      existsb (andb true) [true;true;false] = true\n      existsb odd [1;0;0;0;0;3] = true\n      existsb even [] = false\n\n    Next, define a _nonrecursive_ version of [existsb] -- call it\n    [existsb'] -- using [forallb] and [negb].\n\n    Finally, prove a theorem [existsb_existsb'] stating that\n    [existsb'] and [existsb] have the same behavior.\n*)",
-      "type": "heading",
-      "level": 4
+      "type": "exercise_start",
+      "name": "forall_exists_challenge",
+      "stars": 4,
+      "category": "advanced, especially useful"
     },
     {
       "start": 43846,
       "end": 43917,
       "content": "\n\nFixpoint forallb {X : Type} (test : X -> bool) (l : list X) : bool\n  ",
-      "type": "code"
+      "type": "code",
+      "declarations": [
+        "forallb"
+      ]
     },
     {
       "start": 43917,
@@ -2625,7 +2640,10 @@
       "start": 43970,
       "end": 44047,
       "content": ". Admitted.\n\nExample test_forallb_1 : forallb odd [1;3;5;7;9] = true.\nProof. ",
-      "type": "code"
+      "type": "code",
+      "declarations": [
+        "test_forallb_1"
+      ]
     },
     {
       "start": 44047,
@@ -2637,7 +2655,10 @@
       "start": 44065,
       "end": 44144,
       "content": " Admitted.\n\nExample test_forallb_2 : forallb negb [false;false] = true.\nProof. ",
-      "type": "code"
+      "type": "code",
+      "declarations": [
+        "test_forallb_2"
+      ]
     },
     {
       "start": 44144,
@@ -2649,7 +2670,10 @@
       "start": 44162,
       "end": 44238,
       "content": " Admitted.\n\nExample test_forallb_3 : forallb even [0;2;4;5] = false.\nProof. ",
-      "type": "code"
+      "type": "code",
+      "declarations": [
+        "test_forallb_3"
+      ]
     },
     {
       "start": 44238,
@@ -2661,7 +2685,10 @@
       "start": 44256,
       "end": 44327,
       "content": " Admitted.\n\nExample test_forallb_4 : forallb (eqb 5) [] = true.\nProof. ",
-      "type": "code"
+      "type": "code",
+      "declarations": [
+        "test_forallb_4"
+      ]
     },
     {
       "start": 44327,
@@ -2673,7 +2700,10 @@
       "start": 44345,
       "end": 44426,
       "content": " Admitted.\n\nFixpoint existsb {X : Type} (test : X -> bool) (l : list X) : bool\n  ",
-      "type": "code"
+      "type": "code",
+      "declarations": [
+        "existsb"
+      ]
     },
     {
       "start": 44426,
@@ -2685,7 +2715,10 @@
       "start": 44479,
       "end": 44559,
       "content": ". Admitted.\n\nExample test_existsb_1 : existsb (eqb 5) [0;2;3;6] = false.\nProof. ",
-      "type": "code"
+      "type": "code",
+      "declarations": [
+        "test_existsb_1"
+      ]
     },
     {
       "start": 44559,
@@ -2697,7 +2730,10 @@
       "start": 44577,
       "end": 44667,
       "content": " Admitted.\n\nExample test_existsb_2 : existsb (andb true) [true;true;false] = true.\nProof. ",
-      "type": "code"
+      "type": "code",
+      "declarations": [
+        "test_existsb_2"
+      ]
     },
     {
       "start": 44667,
@@ -2709,7 +2745,10 @@
       "start": 44685,
       "end": 44763,
       "content": " Admitted.\n\nExample test_existsb_3 : existsb odd [1;0;0;0;0;3] = true.\nProof. ",
-      "type": "code"
+      "type": "code",
+      "declarations": [
+        "test_existsb_3"
+      ]
     },
     {
       "start": 44763,
@@ -2721,7 +2760,10 @@
       "start": 44781,
       "end": 44850,
       "content": " Admitted.\n\nExample test_existsb_4 : existsb even [] = false.\nProof. ",
-      "type": "code"
+      "type": "code",
+      "declarations": [
+        "test_existsb_4"
+      ]
     },
     {
       "start": 44850,
@@ -2733,7 +2775,10 @@
       "start": 44868,
       "end": 44952,
       "content": " Admitted.\n\nDefinition existsb' {X : Type} (test : X -> bool) (l : list X) : bool\n  ",
-      "type": "code"
+      "type": "code",
+      "declarations": [
+        "existsb'"
+      ]
     },
     {
       "start": 44952,
@@ -2745,7 +2790,10 @@
       "start": 45005,
       "end": 45139,
       "content": ". Admitted.\n\nTheorem existsb_existsb' : forall (X : Type) (test : X -> bool) (l : list X),\n  existsb test l = existsb' test l.\nProof. ",
-      "type": "code"
+      "type": "code",
+      "declarations": [
+        "existsb_existsb'"
+      ]
     },
     {
       "start": 45139,

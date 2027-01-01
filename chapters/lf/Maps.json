@@ -595,14 +595,19 @@
       "start": 9309,
       "end": 9583,
       "content": "(** **** Exercise: 3 stars, standard, especially useful (t_update_permute)\n\n    Similarly, use [String.eqb_spec] to prove one final property of\n    the [update] function: If we update a map [m] at two distinct\n    keys, it doesn't matter in which order we do the updates. *)",
-      "type": "heading",
-      "level": 4
+      "type": "exercise_start",
+      "name": "t_update_permute",
+      "stars": 3,
+      "category": "especially useful"
     },
     {
       "start": 9583,
       "end": 9783,
       "content": "\n\nTheorem t_update_permute : forall (A : Type) (m : total_map A)\n                                  v1 v2 x1 x2,\n  x2 <> x1 ->\n  (x1 !-> v1 ; x2 !-> v2 ; m)\n  =\n  (x2 !-> v2 ; x1 !-> v1 ; m).\nProof.\n  ",
-      "type": "code"
+      "type": "code",
+      "declarations": [
+        "t_update_permute"
+      ]
     },
     {
       "start": 9783,

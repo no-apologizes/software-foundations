@@ -658,14 +658,19 @@
       "start": 11513,
       "end": 11727,
       "content": "(** **** Exercise: 3 stars, standard, especially useful (ceval__ceval_step)\n\n    Finish the following proof.  You'll need [ceval_step_more] in a\n    few places, as well as some basic facts about [<=] and [plus]. *)",
-      "type": "heading",
-      "level": 4
+      "type": "exercise_start",
+      "name": "ceval__ceval_step",
+      "stars": 3,
+      "category": "especially useful"
     },
     {
       "start": 11727,
       "end": 11893,
       "content": "\n\nTheorem ceval__ceval_step: forall c st st',\n      st =[ c ]=> st' ->\n      exists i, ceval_step st c i = Some st'.\nProof.\n  intros c st st' Hce.\n  induction Hce.\n  ",
-      "type": "code"
+      "type": "code",
+      "declarations": [
+        "ceval__ceval_step"
+      ]
     },
     {
       "start": 11893,

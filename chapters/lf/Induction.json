@@ -300,14 +300,19 @@
       "start": 9614,
       "end": 9778,
       "content": "(** **** Exercise: 2 stars, standard, especially useful (basic_induction)\n\n    Prove the following using induction. You might need previously\n    proven results. *)",
-      "type": "heading",
-      "level": 4
+      "type": "exercise_start",
+      "name": "basic_induction",
+      "stars": 2,
+      "category": "especially useful"
     },
     {
       "start": 9778,
       "end": 9834,
       "content": "\n\nTheorem mul_0_r : forall n:nat,\n  n * 0 = 0.\nProof.\n  ",
-      "type": "code"
+      "type": "code",
+      "declarations": [
+        "mul_0_r"
+      ]
     },
     {
       "start": 9834,
@@ -319,7 +324,10 @@
       "start": 9852,
       "end": 9936,
       "content": " Admitted.\n\nTheorem plus_n_Sm : forall n m : nat,\n  S (n + m) = n + (S m).\nProof.\n  ",
-      "type": "code"
+      "type": "code",
+      "declarations": [
+        "plus_n_Sm"
+      ]
     },
     {
       "start": 9936,
@@ -331,7 +339,10 @@
       "start": 9954,
       "end": 10029,
       "content": " Admitted.\n\nTheorem add_comm : forall n m : nat,\n  n + m = m + n.\nProof.\n  ",
-      "type": "code"
+      "type": "code",
+      "declarations": [
+        "add_comm"
+      ]
     },
     {
       "start": 10029,
@@ -343,7 +354,10 @@
       "start": 10047,
       "end": 10137,
       "content": " Admitted.\n\nTheorem add_assoc : forall n m p : nat,\n  n + (m + p) = (n + m) + p.\nProof.\n  ",
-      "type": "code"
+      "type": "code",
+      "declarations": [
+        "add_assoc"
+      ]
     },
     {
       "start": 10137,
@@ -747,7 +761,7 @@
       "type": "exercise_start",
       "name": "add_comm_informal",
       "stars": 2,
-      "category": "optional"
+      "category": "advanced, optional"
     },
     {
       "start": 18900,
@@ -853,14 +867,19 @@
       "start": 19571,
       "end": 19731,
       "content": "(** **** Exercise: 3 stars, standard, especially useful (mul_comm)\n\n    Use [replace] to help prove [add_shuffle3].  You don't need to\n    use induction yet. *)",
-      "type": "heading",
-      "level": 4
+      "type": "exercise_start",
+      "name": "mul_comm",
+      "stars": 3,
+      "category": "especially useful"
     },
     {
       "start": 19731,
       "end": 19814,
       "content": "\n\nTheorem add_shuffle3 : forall n m p : nat,\n  n + (m + p) = m + (n + p).\nProof.\n  ",
-      "type": "code"
+      "type": "code",
+      "declarations": [
+        "add_shuffle3"
+      ]
     },
     {
       "start": 19814,
@@ -884,7 +903,10 @@
       "start": 20044,
       "end": 20109,
       "content": "\n\nTheorem mul_comm : forall m n : nat,\n  m * n = n * m.\nProof.\n  ",
-      "type": "code"
+      "type": "code",
+      "declarations": [
+        "mul_comm"
+      ]
     },
     {
       "start": 20109,
@@ -1146,14 +1168,19 @@
       "start": 22280,
       "end": 23084,
       "content": "(** **** Exercise: 3 stars, standard, especially useful (binary_commute)\n\n    Prove that the following diagram commutes:\n\n                            incr\n              bin ----------------------> bin\n               |                           |\n    bin_to_nat |                           |  bin_to_nat\n               |                           |\n               v                           v\n              nat ----------------------> nat\n                             S\n\n    That is, incrementing a binary number and then converting it to\n    a (unary) natural number yields the same result as first converting\n    it to a natural number and then incrementing.\n\n    If you want to change your previous definitions of [incr] or [bin_to_nat]\n    to make the property easier to prove, feel free to do so! *)",
-      "type": "heading",
-      "level": 4
+      "type": "exercise_start",
+      "name": "binary_commute",
+      "stars": 3,
+      "category": "especially useful"
     },
     {
       "start": 23084,
       "end": 23184,
       "content": "\n\nTheorem bin_to_nat_pres_incr : forall b : bin,\n  bin_to_nat (incr b) = 1 + bin_to_nat b.\nProof.\n  ",
-      "type": "code"
+      "type": "code",
+      "declarations": [
+        "bin_to_nat_pres_incr"
+      ]
     },
     {
       "start": 23184,

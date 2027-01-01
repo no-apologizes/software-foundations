@@ -7,6 +7,15 @@ import { mergeBlocks, buildSentences } from '../public/chapter-doc.mjs';
 
 const load = file => JSON.parse(readFileSync(new URL(`../chapters/lf/${file}`, import.meta.url), 'utf8'));
 
+describe('parsed chapters', () => {
+  it('leave no exercise heading unrecognised', () => {
+    for (const { file } of load('_index.json').chapters) {
+      const missed = load(file).blocks.filter(b => b.type === 'heading' && /^\(\*\* \*+ *Exercise *:/.test(b.content));
+      assert.deepEqual(missed.map(b => b.content.split('\n')[0]), [], file);
+    }
+  });
+});
+
 describe('chapters', { concurrency: 4 }, () => {
   for (const { name, file } of load('_index.json').chapters) {
     it(name, async () => {

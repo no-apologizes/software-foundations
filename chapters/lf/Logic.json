@@ -1001,7 +1001,7 @@
       "type": "exercise_start",
       "name": "double_neg_informal",
       "stars": 2,
-      "category": "optional"
+      "category": "advanced, optional"
     },
     {
       "start": 14252,
@@ -1052,14 +1052,19 @@
       "start": 14404,
       "end": 14478,
       "content": "(** **** Exercise: 1 star, standard, especially useful (contrapositive) *)",
-      "type": "heading",
-      "level": 4
+      "type": "exercise_start",
+      "name": "contrapositive",
+      "stars": 1,
+      "category": "especially useful"
     },
     {
       "start": 14478,
       "end": 14560,
       "content": "\nTheorem contrapositive : forall (P Q : Prop),\n  (P -> Q) -> (~Q -> ~P).\nProof.\n  ",
-      "type": "code"
+      "type": "code",
+      "declarations": [
+        "contrapositive"
+      ]
     },
     {
       "start": 14560,
@@ -1495,7 +1500,7 @@
       "type": "exercise_start",
       "name": "nil_is_not_cons",
       "stars": 2,
-      "category": "optional"
+      "category": "advanced, optional"
     },
     {
       "start": 19177,
@@ -1948,14 +1953,19 @@
       "start": 24916,
       "end": 25160,
       "content": "(** **** Exercise: 1 star, standard, especially useful (dist_not_exists)\n\n    Prove that \"[P] holds for all [x]\" implies \"there is no [x] for\n    which [P] does not hold.\"  (Hint: [destruct H as [x E]] works on\n    existential assumptions!)  *)",
-      "type": "heading",
-      "level": 4
+      "type": "exercise_start",
+      "name": "dist_not_exists",
+      "stars": 1,
+      "category": "especially useful"
     },
     {
       "start": 25160,
       "end": 25272,
       "content": "\n\nTheorem dist_not_exists : forall (X:Type) (P : X -> Prop),\n  (forall x, P x) -> ~ (exists x, ~ P x).\nProof.\n  ",
-      "type": "code"
+      "type": "code",
+      "declarations": [
+        "dist_not_exists"
+      ]
     },
     {
       "start": 25272,
@@ -2388,14 +2398,19 @@
       "start": 30279,
       "end": 30864,
       "content": "(** **** Exercise: 3 stars, standard, especially useful (All)\n\n    We noted above that functions returning propositions can be seen as\n    _properties_ of their arguments. For instance, if [P] has type\n    [nat -> Prop], then [P n] says that property [P] holds of [n].\n\n    Drawing inspiration from [In], write a recursive function [All]\n    stating that some property [P] holds of all elements of a list\n    [l]. To make sure your definition is correct, prove the [All_In]\n    lemma below.  (Of course, your definition should _not_ just\n    restate the left-hand side of [All_In].) *)",
-      "type": "heading",
-      "level": 4
+      "type": "exercise_start",
+      "name": "All",
+      "stars": 3,
+      "category": "especially useful"
     },
     {
       "start": 30864,
       "end": 30928,
       "content": "\n\nFixpoint All {T : Type} (P : T -> Prop) (l : list T) : Prop\n  ",
-      "type": "code"
+      "type": "code",
+      "declarations": [
+        "All"
+      ]
     },
     {
       "start": 30928,
@@ -2407,7 +2422,10 @@
       "start": 30981,
       "end": 31108,
       "content": ". Admitted.\n\nTheorem All_In :\n  forall T (P : T -> Prop) (l : list T),\n    (forall x, In x l -> P x) <->\n    All P l.\nProof.\n  ",
-      "type": "code"
+      "type": "code",
+      "declarations": [
+        "All_In"
+      ]
     },
     {
       "start": 31108,
@@ -3372,8 +3390,10 @@
       "start": 49381,
       "end": 49619,
       "content": "(** **** Exercise: 2 stars, standard, especially useful (All_forallb)\n\n    Prove the theorem below, which relates [forallb], from the\n    exercise [forall_exists_challenge] in chapter [Tactics], to\n    the [All] property defined above. *)",
-      "type": "heading",
-      "level": 4
+      "type": "exercise_start",
+      "name": "All_forallb",
+      "stars": 2,
+      "category": "especially useful"
     },
     {
       "start": 49619,
@@ -3391,7 +3411,10 @@
       "start": 49733,
       "end": 49803,
       "content": "\nFixpoint forallb {X : Type} (test : X -> bool) (l : list X) : bool\n  ",
-      "type": "code"
+      "type": "code",
+      "declarations": [
+        "forallb"
+      ]
     },
     {
       "start": 49803,
@@ -3403,7 +3426,10 @@
       "start": 49856,
       "end": 49993,
       "content": ". Admitted.\n\nTheorem forallb_true_iff : forall X test (l : list X),\n  forallb test l = true <-> All (fun x => test x = true) l.\nProof.\n  ",
-      "type": "code"
+      "type": "code",
+      "declarations": [
+        "forallb_true_iff"
+      ]
     },
     {
       "start": 49993,
@@ -3525,7 +3551,10 @@
       "start": 51627,
       "end": 51733,
       "content": "\n\nExample function_equality_ex1 :\n  (fun x => 3 + x) = (fun x => (pred 4) + x).\nProof. reflexivity. Qed.\n\n",
-      "type": "code"
+      "type": "code",
+      "declarations": [
+        "function_equality_ex1"
+      ]
     },
     {
       "start": 51733,
@@ -3573,7 +3602,10 @@
       "start": 52570,
       "end": 52701,
       "content": "\n\nExample function_equality_ex2 :\n  (fun x => plus x 1) = (fun x => plus 1 x).\nProof.\n  Fail reflexivity. Fail rewrite add_comm.\n  ",
-      "type": "code"
+      "type": "code",
+      "declarations": [
+        "function_equality_ex2"
+      ]
     },
     {
       "start": 52701,
@@ -3621,7 +3653,10 @@
       "start": 53266,
       "end": 53421,
       "content": "\n\nExample function_equality_ex2 :\n  (fun x => plus x 1) = (fun x => plus 1 x).\nProof.\n  apply functional_extensionality. intros x.\n  apply add_comm.\nQed.\n\n",
-      "type": "code"
+      "type": "code",
+      "declarations": [
+        "function_equality_ex2"
+      ]
     },
     {
       "start": 53421,

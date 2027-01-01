@@ -69,6 +69,32 @@ function declarations(boxes) {
   return found;
 }
 
+// Call once Rocq has run to the end of the exercise. `query(text)` resolves
+// with Rocq's output. Returns { solved, summary, detail?, manual? }.
+export async function judgeAnswer({ name, originals, current, query }) {
+  const inspection = inspectAnswer(originals, current);
+  if (inspection.status === 'manual') {
+    return { solved: false, manual: true, summary: 'runs without errors. Mark it done yourself when you are happy with it' };
+  }
+  if (inspection.status === 'incomplete') {
+    return { solved: false, summary: 'incomplete', detail: `${name} is incomplete: ${inspection.reason}` };
+  }
+
+  const dependsOn = new Set();
+  for (const declared of inspection.prove) {
+    const output = await query(`Print Assumptions ${declared}.`);
+    const assumptions = readAssumptions(output, inspection.own);
+    if (!assumptions.proved) {
+      return { solved: false, summary: 'incomplete', detail: `${declared} is not fully proved:\n${output}` };
+    }
+    for (const fact of assumptions.dependsOn) dependsOn.add(fact);
+  }
+  const verified = { solved: true, summary: 'all proofs verified!' };
+  if (dependsOn.size === 0) return verified;
+  const facts = [...dependsOn].join('\n');
+  return { ...verified, detail: `${name}: all proofs verified!\n\nThey use these facts, which are unproved elsewhere:\n${facts}` };
+}
+
 // Reads the output of `Print Assumptions`. Returns { proved, dependsOn }:
 // `dependsOn` lists unproved facts from outside the exercise, which are allowed.
 export function readAssumptions(output, own) {

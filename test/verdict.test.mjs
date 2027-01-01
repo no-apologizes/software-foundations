@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { inspectAnswer, readAssumptions } from '../public/verdict.mjs';
+import { inspectAnswer, judgeAnswer, readAssumptions } from '../public/verdict.mjs';
 
 const BOOK = [
   'Definition nandb (b1:bool) (b2:bool) : bool\n (* REPLACE *). Admitted.\n' +
@@ -62,5 +62,30 @@ describe('readAssumptions', () => {
   it('rejects disabled safety checks and unreadable output', () => {
     assert.equal(readAssumptions('Axioms:\nt is assumed to be guarded.', ['t']).proved, false);
     assert.equal(readAssumptions('', ['t']).proved, false);
+  });
+});
+
+describe('judgeAnswer', () => {
+  const judge = (current, output) => judgeAnswer({ name: 'nandb', originals: BOOK, current, query: async () => output });
+
+  it('asks Rocq about every proof of a finished answer', async () => {
+    const asked = [];
+    const verdict = await judgeAnswer({
+      name: 'nandb', originals: BOOK, current: SOLVED,
+      query: async (text) => { asked.push(text); return 'Closed under the global context'; },
+    });
+    assert.deepEqual(asked, ['Print Assumptions nandb.', 'Print Assumptions test1.']);
+    assert.deepEqual(verdict, { solved: true, summary: 'all proofs verified!' });
+  });
+
+  it('allows unproved facts from elsewhere, but names them', async () => {
+    const verdict = await judge(SOLVED, 'Axioms:\nother : 1 = 1');
+    assert.equal(verdict.solved, true);
+    assert.match(verdict.detail, /other/);
+  });
+
+  it('rejects an unfinished answer and one that leans on itself', async () => {
+    assert.match((await judge(BOOK, '')).detail, /still Admitted/);
+    assert.equal((await judge(SOLVED, 'Axioms:\ntest1 : 1 = 1')).solved, false);
   });
 });

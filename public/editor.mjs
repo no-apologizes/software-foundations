@@ -1,21 +1,25 @@
 import {
   createAnswerStore, createSaveQueue, fetchAnswers, moveBrowserAnswers, sendChange,
 } from './answers.mjs';
+import { renderExerciseProse, renderHeading, renderProse } from './blocks.mjs';
 import {
   mergeBlocks, stripCoqdoc, buildSentences, codeParts, countToCursor, countToExerciseEnd,
 } from './chapter-doc.mjs';
 import { renderResult } from './goals.mjs';
+import { createLayout } from './layout.mjs';
 import { renderReadonlyCode, showProgress } from './progress.mjs';
-import { renderInline, renderProseText } from './prose.mjs';
 import { createProver, SentenceError } from './prover.mjs';
 import { connectRocq } from './rocq-client.mjs';
 import { escapeHtml, registerRocqLanguage, registerTheme, setKnownNames } from './rocq-language.mjs';
 import { namesIn } from './rocq-names.mjs';
-import { inspectAnswer, readAssumptions } from './verdict.mjs';
+import { createSidebar } from './sidebar.mjs';
+import { inspectAnswer, judgeAnswer } from './verdict.mjs';
 
 let monacoRef;
 let client = null; // connection to the server's Rocq session
 let prover = null; // tracks which sentences Rocq has run
+let sidebar = null;
+let layout = null;
 let chapterIndex = []; // the book's chapters in order: { name, file, names }
 let currentChapter = null;
 let answers = null; // saved answers for the current chapter
@@ -43,31 +47,11 @@ async function loadChapter(name) {
   return res.json();
 }
 
-function buildSidebar(index) {
-  const list = document.getElementById('chapter-list');
-  list.innerHTML = '';
-
-  for (const ch of index.chapters) {
-    const li = document.createElement('li');
-    li.className = 'chapter-item';
-    li.dataset.chapter = ch.name;
-    li.innerHTML = `<span class="chapter-dot"></span><span>${ch.name}</span>`;
-    li.addEventListener('click', () => openChapter(ch.name));
-    list.appendChild(li);
-  }
-}
-
-function setActiveChapter(name) {
-  for (const el of document.querySelectorAll('.chapter-item')) {
-    el.classList.toggle('active', el.dataset.chapter === name);
-  }
-}
-
 // --- Content rendering ---
 
 async function openChapter(name) {
   const token = ++openToken;
-  setActiveChapter(name);
+  sidebar.setActive(name);
   let chapter;
   let saved;
   try {
@@ -75,7 +59,7 @@ async function openChapter(name) {
   } catch (err) {
     // Without the answers the boxes would look untouched, and typing would overwrite them.
     if (token !== openToken) return;
-    setActiveChapter(currentChapter?.chapter);
+    sidebar.setActive(currentChapter?.chapter);
     console.error(err);
     updateStatus(`Could not load ${name}. Click it to try again.`, 'error');
     return;
@@ -103,7 +87,7 @@ async function openChapter(name) {
         break;
 
       case 'prose':
-        contentEl.appendChild(renderProse(block));
+        contentEl.appendChild(renderProse(block.content));
         break;
 
       case 'separator':
@@ -121,31 +105,9 @@ async function openChapter(name) {
     }
   }
 
-  buildExerciseList(chapter);
+  sidebar.showExercises(merged.filter(b => b.type === 'exercise'), answers.isCompleted);
   updateStatus('Ready');
   queueProgress();
-}
-
-function renderHeading(block) {
-  const fragment = document.createDocumentFragment();
-  const [title, ...body] = stripCoqdoc(block.content).replace(/^\*+\s*/, '').split('\n');
-
-  const heading = document.createElement(`h${Math.min(block.level, 4)}`);
-  heading.className = 'ch-heading';
-  heading.innerHTML = renderInline(title);
-  fragment.appendChild(heading);
-
-  // A few headings have text in the same comment.
-  if (body.length > 0) fragment.appendChild(renderProse({ content: body.join('\n') }));
-  return fragment;
-}
-
-function renderProse(block) {
-  const div = document.createElement('div');
-  div.className = 'prose';
-  const text = stripCoqdoc(block.content);
-  div.innerHTML = renderProseText(text);
-  return div;
 }
 
 function renderExercise(exercise) {
@@ -174,10 +136,7 @@ function renderExercise(exercise) {
   showStatus(region, answers.isCompleted(exercise.name));
 
   if (exercise.prose) {
-    const proseDiv = document.createElement('div');
-    proseDiv.className = 'prose exercise-prose';
-    proseDiv.innerHTML = renderProseText(exercise.prose);
-    region.appendChild(proseDiv);
+    region.appendChild(renderExerciseProse(exercise.prose));
   }
 
   // Exercise code — one Monaco editor per code chunk
@@ -189,10 +148,7 @@ function renderExercise(exercise) {
       const content = saved ?? part.content.trim();
       region.appendChild(renderCodeBlock(content, exercise.name, index++));
     } else if (part.type === 'prose') {
-      const div = document.createElement('div');
-      div.className = 'prose exercise-prose';
-      div.innerHTML = renderProseText(stripCoqdoc(part.content));
-      region.appendChild(div);
+      region.appendChild(renderExerciseProse(stripCoqdoc(part.content)));
     } else if (part.type === 'heading') {
       region.appendChild(renderHeading(part));
     }
@@ -266,43 +222,11 @@ function disposeEditors() {
   editors = [];
 }
 
-function buildExerciseList(chapter) {
-  // Remove any existing exercise lists
-  for (const el of document.querySelectorAll('.exercise-list')) el.remove();
-
-  const activeItem = document.querySelector('.chapter-item.active');
-  if (!activeItem) return;
-
-  const exercises = chapter.blocks.filter(b => b.type === 'exercise_start');
-  if (exercises.length === 0) return;
-
-  const ul = document.createElement('ul');
-  ul.className = 'exercise-list';
-
-  for (const ex of exercises) {
-    const li = document.createElement('li');
-    li.className = 'exercise-item';
-    li.dataset.name = ex.name;
-    li.classList.toggle('completed', answers.isCompleted(ex.name));
-    const stars = '\u2605'.repeat(ex.stars);
-    li.innerHTML = `<span class="exercise-stars">${stars}</span><span>${escapeHtml(ex.name)}</span>`;
-    li.addEventListener('click', () => {
-      const region = document.querySelector(`[data-exercise="${ex.name}"]`);
-      if (region) region.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    });
-    ul.appendChild(li);
-  }
-
-  activeItem.parentElement.insertBefore(ul, activeItem.nextSibling);
-}
-
 // --- Proof state display ---
 
 function showResult(result) {
   document.getElementById('proof-state').innerHTML = renderResult(result);
-  if (result.error || result.messages?.length > 0 || result.goals) {
-    document.getElementById('app').classList.remove('panel-collapsed');
-  }
+  if (result.error || result.messages?.length > 0 || result.goals) layout.showPanel();
 }
 
 // --- Status ---
@@ -330,34 +254,6 @@ function bindKeys() {
     e.stopPropagation();
     document.getElementById(button).click();
   }, true);
-}
-
-// --- Panel & sidebar toggles ---
-
-function setupToggles() {
-  const app = document.getElementById('app');
-
-  // Start with panel collapsed (bridge not connected yet)
-  app.classList.add('panel-collapsed');
-
-  const relayout = () => requestAnimationFrame(() => {
-    for (const e of editors) e.layout();
-  });
-
-  document.getElementById('panel-toggle').addEventListener('click', () => {
-    app.classList.toggle('panel-collapsed');
-    relayout();
-  });
-
-  document.getElementById('sidebar-close').addEventListener('click', () => {
-    app.classList.add('sidebar-collapsed');
-    relayout();
-  });
-
-  document.getElementById('sidebar-open').addEventListener('click', () => {
-    app.classList.remove('sidebar-collapsed');
-    relayout();
-  });
 }
 
 // --- Running code ---
@@ -568,36 +464,15 @@ async function check(isCancelled) {
   updateStatus(`${name}: ${verdict.summary}`, verdict.solved ? 'connected' : verdict.manual ? '' : 'error');
 }
 
-// Call once Rocq has run to the end of the exercise.
-async function judge(name) {
+function judge(name) {
   const exercise = mergeBlocks(currentChapter.blocks).find(b => b.type === 'exercise' && b.name === name);
   const originals = codeParts(exercise);
-  const current = originals.map((original, part) => boxText(name, part, original));
-
-  const inspection = inspectAnswer(originals, current);
-  if (inspection.status === 'manual') {
-    return { solved: false, manual: true, summary: 'runs without errors. Mark it done yourself when you are happy with it' };
-  }
-  if (inspection.status === 'incomplete') {
-    return { solved: false, summary: 'incomplete', detail: `${name} is incomplete: ${inspection.reason}` };
-  }
-
-  const dependsOn = new Set();
-  for (const declared of inspection.prove) {
-    const { output } = await client.request('query', { query: `Print Assumptions ${declared}.` });
-    const assumptions = readAssumptions(output, inspection.own);
-    if (!assumptions.proved) {
-      return { solved: false, summary: 'incomplete', detail: `${declared} is not fully proved:\n${output}` };
-    }
-    for (const fact of assumptions.dependsOn) dependsOn.add(fact);
-  }
-  return {
-    solved: true,
-    summary: 'all proofs verified!',
-    detail: dependsOn.size > 0
-      ? `${name}: all proofs verified!\n\nThey use these facts, which are unproved elsewhere:\n${[...dependsOn].join('\n')}`
-      : undefined,
-  };
+  return judgeAnswer({
+    name,
+    originals,
+    current: originals.map((original, part) => boxText(name, part, original)),
+    query: async text => (await client.request('query', { query: text })).output,
+  });
 }
 
 function setCompleted(name, completed) {
@@ -608,7 +483,7 @@ function setCompleted(name, completed) {
 function showCompleted(name, completed) {
   const region = findRegion(name);
   if (region) showStatus(region, completed);
-  document.querySelector(`.exercise-item[data-name="${CSS.escape(name)}"]`)?.classList.toggle('completed', completed);
+  sidebar.setCompleted(name, completed);
 }
 
 function showStatus(region, completed) {
@@ -719,9 +594,13 @@ export async function init(monaco) {
 
   const index = await loadIndex();
   chapterIndex = index.chapters;
-  buildSidebar(index);
+  sidebar = createSidebar({
+    chapters: chapterIndex,
+    onChapter: openChapter,
+    onExercise: name => findRegion(name)?.scrollIntoView({ behavior: 'smooth', block: 'start' }),
+  });
+  layout = createLayout({ onResize: () => editors.forEach(e => e.layout()) });
   bindKeys();
-  setupToggles();
   setupToolbar();
   setupSaving();
 

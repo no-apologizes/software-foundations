@@ -510,7 +510,7 @@
       "type": "exercise_start",
       "name": "clos_refl_trans_sym",
       "stars": 1,
-      "category": "optional"
+      "category": "standard, optional"
     },
     {
       "start": 13606,
@@ -601,7 +601,7 @@
       "type": "exercise_start",
       "name": "perm",
       "stars": 1,
-      "category": "optional"
+      "category": "standard, optional"
     },
     {
       "start": 15643,
@@ -1680,7 +1680,7 @@
       "type": "exercise_start",
       "name": "ev_plus_plus",
       "stars": 3,
-      "category": "optional"
+      "category": "standard, optional"
     },
     {
       "start": 33840,
@@ -1918,7 +1918,7 @@
       "type": "exercise_start",
       "name": "Perm3_NotIn",
       "stars": 1,
-      "category": "optional"
+      "category": "standard, optional"
     },
     {
       "start": 37499,
@@ -1960,7 +1960,7 @@
       "type": "exercise_start",
       "name": "NotPerm3",
       "stars": 2,
-      "category": "optional"
+      "category": "standard, optional"
     },
     {
       "start": 37850,
@@ -2171,7 +2171,7 @@
       "type": "exercise_start",
       "name": "le_facts",
       "stars": 3,
-      "category": "especially useful"
+      "category": "standard, especially useful"
     },
     {
       "start": 41340,
@@ -2273,7 +2273,7 @@
       "type": "exercise_start",
       "name": "plus_le_facts1",
       "stars": 2,
-      "category": "especially useful"
+      "category": "standard, especially useful"
     },
     {
       "start": 41889,
@@ -2342,7 +2342,7 @@
       "type": "exercise_start",
       "name": "plus_le_facts2",
       "stars": 2,
-      "category": "especially useful"
+      "category": "standard, especially useful"
     },
     {
       "start": 42263,
@@ -2414,7 +2414,7 @@
       "type": "exercise_start",
       "name": "lt_facts",
       "stars": 3,
-      "category": "optional"
+      "category": "standard, optional"
     },
     {
       "start": 42658,
@@ -2486,7 +2486,7 @@
       "type": "exercise_start",
       "name": "leb_le",
       "stars": 4,
-      "category": "optional"
+      "category": "standard, optional"
     },
     {
       "start": 43024,
@@ -2585,7 +2585,7 @@
       "type": "exercise_start",
       "name": "R_provability",
       "stars": 3,
-      "category": "especially useful"
+      "category": "standard, especially useful"
     },
     {
       "start": 43818,
@@ -2654,7 +2654,7 @@
       "type": "exercise_start",
       "name": "R_fact",
       "stars": 3,
-      "category": "optional"
+      "category": "standard, optional"
     },
     {
       "start": 44960,
@@ -2810,7 +2810,7 @@
       "type": "exercise_start",
       "name": "R_provability2",
       "stars": 2,
-      "category": "optional"
+      "category": "standard, optional"
     },
     {
       "start": 47462,
@@ -2837,7 +2837,7 @@
       "type": "exercise_start",
       "name": "total_relation",
       "stars": 2,
-      "category": "optional"
+      "category": "standard, optional"
     },
     {
       "start": 47670,
@@ -2894,7 +2894,7 @@
       "type": "exercise_start",
       "name": "empty_relation",
       "stars": 2,
-      "category": "optional"
+      "category": "standard, optional"
     },
     {
       "start": 48021,
@@ -3254,7 +3254,7 @@
       "type": "exercise_start",
       "name": "EmptyStr_not_needed",
       "stars": 2,
-      "category": "optional"
+      "category": "standard, optional"
     },
     {
       "start": 56538,
@@ -3840,7 +3840,7 @@
       "type": "exercise_start",
       "name": "exp_match_ex2",
       "stars": 4,
-      "category": "optional"
+      "category": "standard, optional"
     },
     {
       "start": 63977,
@@ -4237,7 +4237,7 @@
       "type": "exercise_start",
       "name": "weak_pumping_star_zero",
       "stars": 2,
-      "category": "optional"
+      "category": "standard, optional"
     },
     {
       "start": 70926,
@@ -4279,7 +4279,7 @@
       "type": "exercise_start",
       "name": "weak_pumping_star_app",
       "stars": 4,
-      "category": "optional"
+      "category": "standard, optional"
     },
     {
       "start": 71341,
@@ -4605,7 +4605,7 @@
       "type": "exercise_start",
       "name": "reflect_iff",
       "stars": 2,
-      "category": "especially useful"
+      "category": "standard, especially useful"
     },
     {
       "start": 77134,
@@ -4743,7 +4743,7 @@
       "type": "exercise_start",
       "name": "eqb_spec_practice",
       "stars": 3,
-      "category": "especially useful"
+      "category": "standard, especially useful"
     },
     {
       "start": 78874,
@@ -4823,7 +4823,7 @@
       "type": "exercise_start",
       "name": "nostutter_defn",
       "stars": 3,
-      "category": "especially useful"
+      "category": "standard, especially useful"
     },
     {
       "start": 80558,
@@ -5096,7 +5096,7 @@
       "type": "exercise_start",
       "name": "palindromes",
       "stars": 4,
-      "category": "optional"
+      "category": "standard, optional"
     },
     {
       "start": 84218,
@@ -5168,7 +5168,7 @@
       "type": "exercise_start",
       "name": "palindrome_converse",
       "stars": 5,
-      "category": "optional"
+      "category": "standard, optional"
     },
     {
       "start": 84798,
@@ -5619,7 +5619,7 @@
       "type": "exercise_start",
       "name": "app_ne",
       "stars": 3,
-      "category": "optional"
+      "category": "standard, optional"
     },
     {
       "start": 93190,
@@ -5673,7 +5673,7 @@
       "type": "exercise_start",
       "name": "star_ne",
       "stars": 3,
-      "category": "optional"
+      "category": "standard, optional"
     },
     {
       "start": 94583,
@@ -5727,7 +5727,7 @@
       "type": "exercise_start",
       "name": "match_eps",
       "stars": 2,
-      "category": "optional"
+      "category": "standard, optional"
     },
     {
       "start": 95281,
@@ -5769,7 +5769,7 @@
       "type": "exercise_start",
       "name": "match_eps_refl",
       "stars": 3,
-      "category": "optional"
+      "category": "standard, optional"
     },
     {
       "start": 95646,
@@ -5847,7 +5847,7 @@
       "type": "exercise_start",
       "name": "derive",
       "stars": 3,
-      "category": "optional"
+      "category": "standard, optional"
     },
     {
       "start": 96871,
@@ -6093,7 +6093,7 @@
       "type": "exercise_start",
       "name": "derive_corr",
       "stars": 4,
-      "category": "optional"
+      "category": "standard, optional"
     },
     {
       "start": 99524,
@@ -6159,7 +6159,7 @@
       "type": "exercise_start",
       "name": "regex_match",
       "stars": 2,
-      "category": "optional"
+      "category": "standard, optional"
     },
     {
       "start": 100219,
@@ -6201,7 +6201,7 @@
       "type": "exercise_start",
       "name": "regex_match_correct",
       "stars": 3,
-      "category": "optional"
+      "category": "standard, optional"
     },
     {
       "start": 101000,

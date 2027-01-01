@@ -212,7 +212,7 @@
       "type": "exercise_start",
       "name": "rgb",
       "stars": 1,
-      "category": "optional"
+      "category": "standard, optional"
     },
     {
       "start": 4167,
@@ -526,7 +526,7 @@
       "type": "exercise_start",
       "name": "tree",
       "stars": 1,
-      "category": "optional"
+      "category": "standard, optional"
     },
     {
       "start": 9663,
@@ -556,7 +556,7 @@
       "type": "exercise_start",
       "name": "mytype",
       "stars": 1,
-      "category": "optional"
+      "category": "standard, optional"
     },
     {
       "start": 10216,
@@ -583,7 +583,7 @@
       "type": "exercise_start",
       "name": "foo",
       "stars": 1,
-      "category": "optional"
+      "category": "standard, optional"
     },
     {
       "start": 10680,
@@ -610,7 +610,7 @@
       "type": "exercise_start",
       "name": "foo'",
       "stars": 1,
-      "category": "optional"
+      "category": "standard, optional"
     },
     {
       "start": 10797,
@@ -954,7 +954,7 @@
       "type": "exercise_start",
       "name": "plus_explicit_prop",
       "stars": 1,
-      "category": "optional"
+      "category": "standard, optional"
     },
     {
       "start": 16533,

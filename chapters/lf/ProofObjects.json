@@ -1501,7 +1501,7 @@
       "type": "exercise_start",
       "name": "leibniz_equality__equality",
       "stars": 3,
-      "category": "optional"
+      "category": "standard, optional"
     },
     {
       "start": 24765,

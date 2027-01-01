@@ -429,7 +429,7 @@
       "type": "exercise_start",
       "name": "proj2",
       "stars": 1,
-      "category": "optional"
+      "category": "standard, optional"
     },
     {
       "start": 7135,
@@ -863,7 +863,7 @@
       "type": "exercise_start",
       "name": "not_implies_our_not",
       "stars": 2,
-      "category": "optional"
+      "category": "standard, optional"
     },
     {
       "start": 12420,
@@ -1055,7 +1055,7 @@
       "type": "exercise_start",
       "name": "contrapositive",
       "stars": 1,
-      "category": "especially useful"
+      "category": "standard, especially useful"
     },
     {
       "start": 14478,
@@ -1235,7 +1235,7 @@
       "type": "exercise_start",
       "name": "not_S_inverse_pred",
       "stars": 1,
-      "category": "optional"
+      "category": "standard, optional"
     },
     {
       "start": 15786,
@@ -1373,7 +1373,7 @@
       "type": "exercise_start",
       "name": "S_pred_not_zero",
       "stars": 2,
-      "category": "optional"
+      "category": "standard, optional"
     },
     {
       "start": 17225,
@@ -1699,7 +1699,7 @@
       "type": "exercise_start",
       "name": "iff_properties",
       "stars": 1,
-      "category": "optional"
+      "category": "standard, optional"
     },
     {
       "start": 20952,
@@ -1956,7 +1956,7 @@
       "type": "exercise_start",
       "name": "dist_not_exists",
       "stars": 1,
-      "category": "especially useful"
+      "category": "standard, especially useful"
     },
     {
       "start": 25160,
@@ -2040,7 +2040,7 @@
       "type": "exercise_start",
       "name": "leb_plus_exists",
       "stars": 3,
-      "category": "optional"
+      "category": "standard, optional"
     },
     {
       "start": 25689,
@@ -2401,7 +2401,7 @@
       "type": "exercise_start",
       "name": "All",
       "stars": 3,
-      "category": "especially useful"
+      "category": "standard, especially useful"
     },
     {
       "start": 30864,
@@ -2458,7 +2458,7 @@
       "type": "exercise_start",
       "name": "combine_odd_even",
       "stars": 2,
-      "category": "optional"
+      "category": "standard, optional"
     },
     {
       "start": 31491,
@@ -3393,7 +3393,7 @@
       "type": "exercise_start",
       "name": "All_forallb",
       "stars": 2,
-      "category": "especially useful"
+      "category": "standard, especially useful"
     },
     {
       "start": 49619,
@@ -3964,7 +3964,7 @@
       "type": "exercise_start",
       "name": "classical_axioms",
       "stars": 5,
-      "category": "optional"
+      "category": "standard, optional"
     },
     {
       "start": 62931,

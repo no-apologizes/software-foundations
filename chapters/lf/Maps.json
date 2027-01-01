@@ -388,7 +388,7 @@
       "type": "exercise_start",
       "name": "t_apply_empty",
       "stars": 1,
-      "category": "optional"
+      "category": "standard, optional"
     },
     {
       "start": 7182,
@@ -430,7 +430,7 @@
       "type": "exercise_start",
       "name": "t_update_eq",
       "stars": 2,
-      "category": "optional"
+      "category": "standard, optional"
     },
     {
       "start": 7532,
@@ -472,7 +472,7 @@
       "type": "exercise_start",
       "name": "t_update_neq",
       "stars": 2,
-      "category": "optional"
+      "category": "standard, optional"
     },
     {
       "start": 7912,
@@ -514,7 +514,7 @@
       "type": "exercise_start",
       "name": "t_update_shadow",
       "stars": 2,
-      "category": "optional"
+      "category": "standard, optional"
     },
     {
       "start": 8441,
@@ -598,7 +598,7 @@
       "type": "exercise_start",
       "name": "t_update_permute",
       "stars": 3,
-      "category": "especially useful"
+      "category": "standard, especially useful"
     },
     {
       "start": 9583,

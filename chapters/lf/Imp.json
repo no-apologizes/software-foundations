@@ -1082,7 +1082,7 @@
       "type": "exercise_start",
       "name": "optimize",
       "stars": 4,
-      "category": "optional"
+      "category": "standard, optional"
     },
     {
       "start": 17901,
@@ -1407,7 +1407,7 @@
       "type": "exercise_start",
       "name": "beval_rules",
       "stars": 1,
-      "category": "optional"
+      "category": "standard, optional"
     },
     {
       "start": 28305,
@@ -2949,7 +2949,7 @@
       "type": "exercise_start",
       "name": "pup_to_n",
       "stars": 3,
-      "category": "optional"
+      "category": "standard, optional"
     },
     {
       "start": 55716,
@@ -3224,7 +3224,7 @@
       "type": "exercise_start",
       "name": "XtimesYinZ_spec",
       "stars": 3,
-      "category": "optional"
+      "category": "standard, optional"
     },
     {
       "start": 58686,
@@ -3278,7 +3278,7 @@
       "type": "exercise_start",
       "name": "loop_never_stops",
       "stars": 3,
-      "category": "especially useful"
+      "category": "standard, especially useful"
     },
     {
       "start": 58911,
@@ -3759,7 +3759,7 @@
       "type": "exercise_start",
       "name": "short_circuit",
       "stars": 3,
-      "category": "optional"
+      "category": "standard, optional"
     },
     {
       "start": 66040,
@@ -3786,7 +3786,7 @@
       "type": "exercise_start",
       "name": "break_imp",
       "stars": 4,
-      "category": "optional"
+      "category": "standard, optional"
     },
     {
       "start": 66420,
@@ -4053,7 +4053,7 @@
       "type": "exercise_start",
       "name": "add_for_loop",
       "stars": 4,
-      "category": "optional"
+      "category": "standard, optional"
     },
     {
       "start": 73463,

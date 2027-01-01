@@ -159,7 +159,7 @@
       "type": "exercise_start",
       "name": "pup_to_n",
       "stars": 1,
-      "category": "optional"
+      "category": "standard, optional"
     },
     {
       "start": 7157,
@@ -228,7 +228,7 @@
       "type": "exercise_start",
       "name": "peven",
       "stars": 2,
-      "category": "optional"
+      "category": "standard, optional"
     },
     {
       "start": 7598,
@@ -661,7 +661,7 @@
       "type": "exercise_start",
       "name": "ceval__ceval_step",
       "stars": 3,
-      "category": "especially useful"
+      "category": "standard, especially useful"
     },
     {
       "start": 11727,

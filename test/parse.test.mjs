@@ -76,7 +76,7 @@ describe('classifyCoqdoc', () => {
     assert.equal(info.subtype, 'exercise_start');
     assert.equal(info.stars, 3);
     assert.equal(info.name, 'andb_eq_orb');
-    assert.equal(info.category, 'optional');
+    assert.equal(info.category, 'standard, optional');
   });
 
   it('recognizes exercise end', () => {
@@ -106,13 +106,8 @@ describe('exercise headings', () => {
   const classify = tags => classifyCoqdoc(` **** Exercise: 2 stars, ${tags} (foo)\n\n    Text. `);
 
   it('reads every kind of tag', () => {
-    for (const [tags, category] of [
-      ['standard', 'standard'],
-      ['standard, optional', 'optional'],
-      ['standard, especially useful', 'especially useful'],
-      ['advanced, especially useful', 'advanced, especially useful'],
-    ]) {
-      assert.deepEqual(classify(tags), { subtype: 'exercise_start', stars: 2, category, name: 'foo' });
+    for (const tags of ['standard', 'standard, optional', 'advanced, especially useful']) {
+      assert.deepEqual(classify(tags), { subtype: 'exercise_start', stars: 2, category: tags, name: 'foo' });
     }
   });
 });

@@ -236,7 +236,7 @@
       "type": "exercise_start",
       "name": "fst_swap_is_snd",
       "stars": 1,
-      "category": "optional"
+      "category": "standard, optional"
     },
     {
       "start": 4063,
@@ -548,7 +548,7 @@
       "type": "exercise_start",
       "name": "list_funs",
       "stars": 2,
-      "category": "especially useful"
+      "category": "standard, especially useful"
     },
     {
       "start": 9379,
@@ -846,7 +846,7 @@
       "type": "exercise_start",
       "name": "bag_functions",
       "stars": 3,
-      "category": "especially useful"
+      "category": "standard, especially useful"
     },
     {
       "start": 12168,
@@ -1062,7 +1062,7 @@
       "type": "exercise_start",
       "name": "bag_more_functions",
       "stars": 3,
-      "category": "optional"
+      "category": "standard, optional"
     },
     {
       "start": 13936,
@@ -1296,7 +1296,7 @@
       "type": "exercise_start",
       "name": "add_inc_count",
       "stars": 2,
-      "category": "optional"
+      "category": "standard, optional"
     },
     {
       "start": 15759,
@@ -2521,7 +2521,7 @@
       "type": "exercise_start",
       "name": "bag_count_sum",
       "stars": 3,
-      "category": "optional"
+      "category": "standard, optional"
     },
     {
       "start": 33045,
@@ -2828,7 +2828,7 @@
       "type": "exercise_start",
       "name": "option_elim_hd",
       "stars": 1,
-      "category": "optional"
+      "category": "standard, optional"
     },
     {
       "start": 37019,

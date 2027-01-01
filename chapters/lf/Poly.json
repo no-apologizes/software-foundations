@@ -267,7 +267,7 @@
       "type": "exercise_start",
       "name": "mumble_grumble",
       "stars": 2,
-      "category": "optional"
+      "category": "standard, optional"
     },
     {
       "start": 5481,
@@ -913,7 +913,7 @@
       "type": "exercise_start",
       "name": "combine_checks",
       "stars": 1,
-      "category": "optional"
+      "category": "standard, optional"
     },
     {
       "start": 17633,
@@ -928,7 +928,7 @@
       "type": "exercise_start",
       "name": "split",
       "stars": 2,
-      "category": "especially useful"
+      "category": "standard, especially useful"
     },
     {
       "start": 17969,
@@ -1034,7 +1034,7 @@
       "type": "exercise_start",
       "name": "hd_error_poly",
       "stars": 1,
-      "category": "optional"
+      "category": "standard, optional"
     },
     {
       "start": 19572,
@@ -1610,7 +1610,7 @@
       "type": "exercise_start",
       "name": "flat_map",
       "stars": 2,
-      "category": "especially useful"
+      "category": "standard, especially useful"
     },
     {
       "start": 27376,
@@ -1679,7 +1679,7 @@
       "type": "exercise_start",
       "name": "implicit_args",
       "stars": 2,
-      "category": "optional"
+      "category": "standard, optional"
     },
     {
       "start": 28452,
@@ -1755,7 +1755,7 @@
       "type": "exercise_start",
       "name": "fold_types_different",
       "stars": 1,
-      "category": "optional"
+      "category": "standard, optional"
     },
     {
       "start": 30159,

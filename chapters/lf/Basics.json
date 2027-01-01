@@ -2240,7 +2240,7 @@
       "type": "exercise_start",
       "name": "decreasing",
       "stars": 2,
-      "category": "optional"
+      "category": "standard, optional"
     },
     {
       "start": 56613,
@@ -2413,7 +2413,7 @@
       "type": "exercise_start",
       "name": "andb_eq_orb",
       "stars": 3,
-      "category": "optional"
+      "category": "standard, optional"
     },
     {
       "start": 57944,

@@ -110,7 +110,7 @@
       "type": "exercise_start",
       "name": "silly_ex",
       "stars": 2,
-      "category": "optional"
+      "category": "standard, optional"
     },
     {
       "start": 2424,
@@ -230,7 +230,7 @@
       "type": "exercise_start",
       "name": "apply_rewrite",
       "stars": 1,
-      "category": "optional"
+      "category": "standard, optional"
     },
     {
       "start": 3884,
@@ -366,7 +366,7 @@
       "type": "exercise_start",
       "name": "trans_eq_exercise",
       "stars": 3,
-      "category": "optional"
+      "category": "standard, optional"
     },
     {
       "start": 6137,
@@ -1342,7 +1342,7 @@
       "type": "exercise_start",
       "name": "plus_n_n_injective",
       "stars": 3,
-      "category": "especially useful"
+      "category": "standard, especially useful"
     },
     {
       "start": 23238,
@@ -1745,7 +1745,7 @@
       "type": "exercise_start",
       "name": "gen_dep_practice",
       "stars": 3,
-      "category": "especially useful"
+      "category": "standard, especially useful"
     },
     {
       "start": 29317,
@@ -2451,7 +2451,7 @@
       "type": "exercise_start",
       "name": "eqb_trans",
       "stars": 3,
-      "category": "optional"
+      "category": "standard, optional"
     },
     {
       "start": 41635,

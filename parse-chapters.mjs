@@ -112,8 +112,7 @@ function classifyCoqdoc(inner) {
         return {
           subtype: 'exercise_start',
           stars: parseInt(exMatch[1], 10),
-          // "standard" says nothing next to another tag such as "optional"
-          category: tags.filter(tag => tag !== 'standard').join(', ') || 'standard',
+          category: tags.join(', '),
           name: exMatch[3].trim()
         };
       }

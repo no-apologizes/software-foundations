@@ -220,7 +220,7 @@
       "type": "exercise_start",
       "name": "total_relation_not_partial_function",
       "stars": 2,
-      "category": "optional"
+      "category": "standard, optional"
     },
     {
       "start": 4160,
@@ -289,7 +289,7 @@
       "type": "exercise_start",
       "name": "empty_relation_partial_function",
       "stars": 2,
-      "category": "optional"
+      "category": "standard, optional"
     },
     {
       "start": 4674,
@@ -456,7 +456,7 @@
       "type": "exercise_start",
       "name": "le_trans_hard_way",
       "stars": 2,
-      "category": "optional"
+      "category": "standard, optional"
     },
     {
       "start": 6218,
@@ -510,7 +510,7 @@
       "type": "exercise_start",
       "name": "lt_trans''",
       "stars": 2,
-      "category": "optional"
+      "category": "standard, optional"
     },
     {
       "start": 6582,
@@ -564,7 +564,7 @@
       "type": "exercise_start",
       "name": "le_S_n",
       "stars": 1,
-      "category": "optional"
+      "category": "standard, optional"
     },
     {
       "start": 7113,
@@ -606,7 +606,7 @@
       "type": "exercise_start",
       "name": "le_Sn_n_inf",
       "stars": 2,
-      "category": "optional"
+      "category": "standard, optional"
     },
     {
       "start": 7531,
@@ -633,7 +633,7 @@
       "type": "exercise_start",
       "name": "le_Sn_n",
       "stars": 1,
-      "category": "optional"
+      "category": "standard, optional"
     },
     {
       "start": 7622,
@@ -724,7 +724,7 @@
       "type": "exercise_start",
       "name": "le_not_symmetric",
       "stars": 2,
-      "category": "optional"
+      "category": "standard, optional"
     },
     {
       "start": 8270,
@@ -778,7 +778,7 @@
       "type": "exercise_start",
       "name": "le_antisymmetric",
       "stars": 2,
-      "category": "optional"
+      "category": "standard, optional"
     },
     {
       "start": 8691,
@@ -820,7 +820,7 @@
       "type": "exercise_start",
       "name": "le_step",
       "stars": 2,
-      "category": "optional"
+      "category": "standard, optional"
     },
     {
       "start": 8847,
@@ -1141,7 +1141,7 @@
       "type": "exercise_start",
       "name": "rsc_trans",
       "stars": 2,
-      "category": "optional"
+      "category": "standard, optional"
     },
     {
       "start": 12849,
@@ -1195,7 +1195,7 @@
       "type": "exercise_start",
       "name": "rtc_rsc_coincide",
       "stars": 3,
-      "category": "optional"
+      "category": "standard, optional"
     },
     {
       "start": 13276,

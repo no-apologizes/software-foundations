@@ -303,7 +303,7 @@
       "type": "exercise_start",
       "name": "basic_induction",
       "stars": 2,
-      "category": "especially useful"
+      "category": "standard, especially useful"
     },
     {
       "start": 9778,
@@ -489,7 +489,7 @@
       "type": "exercise_start",
       "name": "even_S",
       "stars": 2,
-      "category": "optional"
+      "category": "standard, optional"
     },
     {
       "start": 11239,
@@ -803,7 +803,7 @@
       "type": "exercise_start",
       "name": "eqb_refl_informal",
       "stars": 2,
-      "category": "optional"
+      "category": "standard, optional"
     },
     {
       "start": 19344,
@@ -870,7 +870,7 @@
       "type": "exercise_start",
       "name": "mul_comm",
       "stars": 3,
-      "category": "especially useful"
+      "category": "standard, especially useful"
     },
     {
       "start": 19731,
@@ -939,7 +939,7 @@
       "type": "exercise_start",
       "name": "more_exercises",
       "stars": 3,
-      "category": "optional"
+      "category": "standard, optional"
     },
     {
       "start": 20642,
@@ -1171,7 +1171,7 @@
       "type": "exercise_start",
       "name": "binary_commute",
       "stars": 3,
-      "category": "especially useful"
+      "category": "standard, especially useful"
     },
     {
       "start": 23084,

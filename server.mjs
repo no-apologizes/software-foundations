@@ -4,6 +4,7 @@ import { delimiter, join, extname } from 'node:path';
 import { createGatekeeper } from './access.mjs';
 import { createBackups } from './answer-backups.mjs';
 import { createAnswerFiles } from './answer-files.mjs';
+import { createRepoSync, isRepo } from './answer-repo.mjs';
 import { createApi } from './api.mjs';
 import { loadBook } from './book.mjs';
 import { HttpError } from './http-error.mjs';
@@ -105,10 +106,22 @@ async function handleRequest(req, res) {
 const { broadcast } = attach(server, checkAccess);
 
 const backups = createBackups(answersDir, backupDirs);
+const repos = backupDirs.filter(isRepo).map(dir => createRepoSync(dir));
+for (const repo of repos) repo.syncNow(); // whatever the last run did not get to
+
+function backUp(file) {
+  backups.update(file);
+  for (const repo of repos) repo.changed();
+}
+
+const failedBackups = () => [
+  ...backups.failed(),
+  ...repos.filter(repo => repo.hasFailed()).map(repo => `GitHub (from ${repo.dir})`),
+];
 
 const handleApi = createApi({
-  answers: createAnswerFiles(answersDir, loadBook(join(chaptersDir, 'lf')), backups.update),
-  backups,
+  answers: createAnswerFiles(answersDir, loadBook(join(chaptersDir, 'lf')), backUp),
+  failedBackups,
   // Keeps the same chapter open on two devices in step.
   onChange: (chapter, change) => broadcast({ type: 'answer-changed', chapter, change }),
 });

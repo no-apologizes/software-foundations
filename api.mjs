@@ -6,7 +6,8 @@ const MAX_ANSWER_BYTES = 1024 * 1024;
 const MAX_IMPORT_BYTES = 32 * 1024 * 1024; // browsers hold at most about 10 MB
 
 // `onChange(chapter, change)` is called after each saved answer.
-export function createApi({ answers, backups, onChange }) {
+// `failedBackups()` lists the places that are missing some of them.
+export function createApi({ answers, failedBackups, onChange }) {
   return async function handle(req, res, path) {
     const route = `${req.method} ${path}`;
     const chapter = path.match(/^\/api\/answers\/(\w+)$/)?.[1];
@@ -26,7 +27,7 @@ export function createApi({ answers, backups, onChange }) {
       const change = await readJson(req, MAX_ANSWER_BYTES);
       orBadRequest(() => answers.save(chapter, change));
       onChange(chapter, change);
-      return sendJson(res, 200, { failedBackups: backups.failed() });
+      return sendJson(res, 200, { failedBackups: failedBackups() });
     }
     throw new HttpError(404, 'Not found');
   };

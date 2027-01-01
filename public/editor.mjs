@@ -630,6 +630,9 @@ function splitSentences(code) {
     const ch = code[i];
 
     if (ch === '(' && code[i + 1] === '*') {
+      // Emit any accumulated sentence text before the comment
+      const pre = code.slice(start, i).trim();
+      if (pre) sentences.push(pre);
       // Skip nested comment
       i += 2;
       let depth = 1;
@@ -638,6 +641,7 @@ function splitSentences(code) {
         else if (code[i] === '*' && code[i + 1] === ')') { depth--; i += 2; }
         else i++;
       }
+      start = i;
       continue;
     }
 

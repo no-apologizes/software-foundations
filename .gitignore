@@ -5,3 +5,5 @@ sf-source/
 *.vok
 *.glob
 .*.aux
+server.log
+server.err

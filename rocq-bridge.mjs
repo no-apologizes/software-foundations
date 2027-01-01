@@ -20,10 +20,14 @@ function xmlInit() {
 }
 
 function xmlAdd(sentence, tipStateId) {
-  return '<call val="Add"><pair><pair>' +
+  return '<call val="Add"><pair>' +
+    '<pair><pair><pair>' +
     `<string>${escapeXml(sentence)}</string><int>-1</int>` +
     `</pair><pair><state_id val="${tipStateId}"/>` +
-    '<bool val="true"/></pair></pair></call>';
+    '<bool val="true"/></pair></pair>' +
+    '<int>0</int></pair>' +
+    '<pair><int>0</int><int>0</int></pair>' +
+    '</pair></call>';
 }
 
 function xmlEditAt(stateId) {
@@ -100,13 +104,16 @@ class XmlParser {
           this.depth++;
         }
       } else {
-        // Text content
+        // Text content — insert as a text-only child to preserve ordering
         const next = this.buf.indexOf('<');
         if (next === -1) return;
         const text = this.buf.slice(0, next);
         this.buf = this.buf.slice(next);
         if (this.stack.length > 0 && text.length > 0) {
-          this.stack[this.stack.length - 1].text += unescapeXml(text);
+          const decoded = unescapeXml(text);
+          const parent = this.stack[this.stack.length - 1];
+          parent.text += decoded;
+          parent.children.push({ tag: '', attrs: {}, children: [], text: decoded });
         }
       }
     }
@@ -137,6 +144,7 @@ function unescapeXml(s) {
     .replace(/&gt;/g, '>')
     .replace(/&quot;/g, '"')
     .replace(/&apos;/g, "'")
+    .replace(/&nbsp;/g, ' ')
     .replace(/&amp;/g, '&');
 }
 
@@ -155,9 +163,13 @@ function getAttr(node, name) {
 }
 
 function getStateId(node) {
+  if (node.tag === 'state_id') return parseInt(getAttr(node, 'val'), 10);
   const sid = findChild(node, 'state_id');
   if (sid) return parseInt(getAttr(sid, 'val'), 10);
-  if (node.tag === 'state_id') return parseInt(getAttr(node, 'val'), 10);
+  for (const c of node.children) {
+    const r = getStateId(c);
+    if (r != null) return r;
+  }
   return null;
 }
 
@@ -173,7 +185,8 @@ function getText(node) {
 }
 
 function collectText(node) {
-  let result = node.text || '';
+  if (node.children.length === 0) return node.text || '';
+  let result = '';
   for (const c of node.children) {
     result += collectText(c);
   }
@@ -195,11 +208,12 @@ function parseGoals(valueNode) {
 
   const fgGoals = lists[0];
   return fgGoals.children.map(goalNode => {
-    const hypsNode = goalNode.children[0];
-    const conclNode = goalNode.children[1];
+    // Goal children: <string>id</string> <list>hyps</list> <richpp>concl</richpp> <option .../>
+    const hypsNode = findChild(goalNode, 'list');
+    const conclNode = findChild(goalNode, 'richpp');
 
     const hypotheses = [];
-    if (hypsNode && hypsNode.tag === 'list') {
+    if (hypsNode) {
       for (const h of hypsNode.children) {
         const parts = findChildren(h, 'richpp');
         if (parts.length >= 2) {
@@ -527,10 +541,11 @@ export function createSession(coqProjectFlags = []) {
     return collectText(resp).trim();
   }
 
-  // Step: add one sentence, wait for processed, return goals
+  // Step: add one sentence, get goals.
+  // With -async-proofs off, Add is synchronous — the value response
+  // means the sentence is fully checked; no need to wait for feedback.
   async function step(sentence) {
     const stateId = await add(sentence);
-    await waitProcessed(stateId);
     const goals = await goal();
     return { stateId, goals };
   }
@@ -547,14 +562,14 @@ export function createSession(coqProjectFlags = []) {
     return { stateId: targetId, goals };
   }
 
-  // Run to: add multiple sentences, wait for all processed, return final goals
+  // Run to: add multiple sentences, return final goals.
+  // Each add() is synchronous with -async-proofs off.
   async function runTo(sentenceList) {
     const stateIds = [];
     for (const s of sentenceList) {
       const sid = await add(s);
       stateIds.push(sid);
     }
-    await Promise.all(stateIds.map(sid => waitProcessed(sid)));
     const goals = await goal();
     return { stateIds, goals };
   }

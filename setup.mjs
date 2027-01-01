@@ -1,4 +1,4 @@
-import { existsSync, readdirSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { execSync } from 'node:child_process';
 import { join } from 'node:path';
 
@@ -144,6 +144,23 @@ if (existsSync(chaptersDir)) {
   }
 }
 
+// ── Compiled Chapters ───────────────────────────────────────────────
+
+console.log('\n\x1b[1mCompiled Chapters\x1b[0m\n');
+
+if (failures > 0) {
+  warn('Skipping compilation — prerequisites failed');
+} else {
+  const { chapters } = JSON.parse(readFileSync(join(chaptersDir, '_index.json'), 'utf8'));
+  const allCompiled = () => chapters.every(({ name }) => existsSync(join(sfSourceDir, `${name}.vo`)));
+  if (!allCompiled()) {
+    info('Compiling chapters, about 15 seconds...');
+    run(`node "${join(ROOT, 'compile-chapters.mjs')}"`, { timeout: 300000 });
+  }
+  if (allCompiled()) pass(`${chapters.length} chapters compiled`);
+  else fail('Some chapters did not compile — run: node compile-chapters.mjs');
+}
+
 // ── Bridge Test ─────────────────────────────────────────────────────
 
 console.log('\n\x1b[1mBridge Test\x1b[0m\n');
@@ -153,7 +170,7 @@ if (failures > 0) {
 } else {
   try {
     const { createSession } = await import('./rocq-bridge.mjs');
-    const session = createSession(['-Q', '.', 'LF']);
+    const session = createSession();
 
     const initId = await session.init();
     if (typeof initId !== 'number' || initId < 1) {
@@ -161,11 +178,9 @@ if (failures > 0) {
     }
     pass(`Init succeeded (state ${initId})`);
 
-    const result = await session.step('Definition setup_test := 42.');
-    if (typeof result.stateId !== 'number' || result.stateId <= initId) {
-      throw new Error(`Step returned unexpected state id: ${result.stateId}`);
-    }
-    pass(`Step succeeded (state ${result.stateId})`);
+    const result = await session.run(['From LF Require Import Basics.', 'Definition setup_test := 42.']);
+    if (result.error) throw new Error(result.error);
+    pass('Chapter import succeeded');
 
     await session.quit();
     pass('Quit succeeded');

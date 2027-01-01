@@ -1,3 +1,4 @@
+import { createAnswerStore } from './answers.mjs';
 import { splitSentences } from './sentences.mjs';
 import { mergeBlocks, stripCoqdoc } from './chapter-doc.mjs';
 import { escapeHtml, highlightRocq, registerRocqLanguage, registerTheme } from './rocq-language.mjs';
@@ -15,32 +16,9 @@ let sessionInitialized = false;
 let executedUpTo = -1; // index into flat sentence list
 let sentenceStates = []; // { sentence, stateId, status }
 let coqProjectFlags = [];
-let exerciseStatus = new Map(); // exerciseName → 'admitted' | 'completed'
-let saveTimers = new Map(); // exerciseName → timeout id
+let answers = null; // saved answers for the current chapter
+let openToken = 0; // identifies the latest openChapter call
 let busy = false;
-
-// --- localStorage persistence ---
-
-function storageKey(exerciseName) {
-  const ch = currentChapter?.name || 'unknown';
-  return `sf:${ch}:${exerciseName}`;
-}
-
-function saveExercise(exerciseName, content) {
-  try { localStorage.setItem(storageKey(exerciseName), content); } catch {}
-}
-
-function loadExercise(exerciseName) {
-  try { return localStorage.getItem(storageKey(exerciseName)); } catch { return null; }
-}
-
-function scheduleSave(exerciseName, editor) {
-  if (saveTimers.has(exerciseName)) clearTimeout(saveTimers.get(exerciseName));
-  saveTimers.set(exerciseName, setTimeout(() => {
-    saveExercise(exerciseName, editor.getValue());
-    saveTimers.delete(exerciseName);
-  }, 500));
-}
 
 // --- Coqdoc rendering ---
 
@@ -89,16 +67,22 @@ function setActiveChapter(name) {
 // --- Content rendering ---
 
 async function openChapter(name) {
+  const token = ++openToken;
+  setActiveChapter(name);
+  const chapter = await loadChapter(name);
+  if (token !== openToken) return; // another chapter was clicked meanwhile
+
   const contentEl = document.getElementById('content');
   contentEl.innerHTML = '';
+  contentEl.scrollTop = 0;
   disposeEditors();
-  setActiveChapter(name);
+  lastFocusedExercise = null;
   sessionInitialized = false;
   executedUpTo = -1;
   sentenceStates = [];
 
-  const chapter = await loadChapter(name);
   currentChapter = chapter;
+  answers = createAnswerStore(localStorage, name);
 
   const merged = mergeBlocks(chapter.blocks);
 
@@ -161,7 +145,7 @@ function renderExercise(exercise) {
   region.className = 'exercise-region';
   region.dataset.exercise = exercise.name;
 
-  const status = exerciseStatus.get(exercise.name) || 'admitted';
+  const status = answers.isCompleted(exercise.name) ? 'completed' : 'admitted';
 
   // Exercise header
   const marker = document.createElement('div');
@@ -185,11 +169,15 @@ function renderExercise(exercise) {
   }
 
   // Exercise code — one Monaco editor per code chunk
+  const codeParts = exercise.codeBlocks.filter(part => part.type === 'code');
+  answers.adoptLegacy(exercise.name, codeParts.map(part => part.content));
+
   for (const part of exercise.codeBlocks) {
     if (part.type === 'code') {
-      const saved = loadExercise(exercise.name);
+      const index = codeParts.indexOf(part);
+      const saved = answers.load(exercise.name, index);
       const content = saved ?? part.content.trim();
-      region.appendChild(renderCodeBlock(content, true, exercise.name));
+      region.appendChild(renderCodeBlock(content, exercise.name, index));
     } else if (part.type === 'prose') {
       const div = document.createElement('div');
       div.className = 'prose exercise-prose';
@@ -203,9 +191,9 @@ function renderExercise(exercise) {
   return region;
 }
 
-function renderCodeBlock(content, editable, exerciseName) {
+function renderCodeBlock(content, exerciseName, partIndex) {
   const wrapper = document.createElement('div');
-  wrapper.className = 'code-block' + (editable ? '' : ' readonly');
+  wrapper.className = 'code-block';
   wrapper.innerHTML = '<div class="code-gutter"></div><div class="monaco-container"></div>';
 
   const container = wrapper.querySelector('.monaco-container');
@@ -213,18 +201,20 @@ function renderCodeBlock(content, editable, exerciseName) {
   const height = Math.max(lines.length * 19 + 8, 38);
   container.style.height = height + 'px';
 
+  const token = openToken;
   requestAnimationFrame(() => {
+    if (token !== openToken) return; // the chapter was closed before this frame
+
     const editor = monacoRef.editor.create(container, {
       value: content,
       language: 'coq',
       theme: 'sf-dark',
-      readOnly: !editable,
       minimap: { enabled: false },
-      lineNumbers: editable ? 'on' : 'off',
+      lineNumbers: 'on',
       glyphMargin: false,
       folding: false,
       scrollBeyondLastLine: false,
-      renderLineHighlight: editable ? 'line' : 'none',
+      renderLineHighlight: 'line',
       overviewRulerLanes: 0,
       hideCursorInOverviewRuler: true,
       scrollbar: { vertical: 'hidden', horizontal: 'auto', alwaysConsumeMouseWheel: false },
@@ -234,7 +224,6 @@ function renderCodeBlock(content, editable, exerciseName) {
       padding: { top: 4, bottom: 4 },
       automaticLayout: true,
       contextmenu: false,
-      domReadOnly: !editable,
     });
 
     editor.onDidContentSizeChange(() => {
@@ -243,11 +232,16 @@ function renderCodeBlock(content, editable, exerciseName) {
       editor.layout();
     });
 
-    if (editable && exerciseName) {
-      editor._exerciseName = exerciseName;
-      editor.onDidChangeModelContent(() => scheduleSave(exerciseName, editor));
-      editor.onDidFocusEditorText(() => { lastFocusedExercise = exerciseName; });
-    }
+    editor._exerciseName = exerciseName;
+    editor._partIndex = partIndex;
+    editor.onDidFocusEditorText(() => { lastFocusedExercise = exerciseName; });
+    // Saved on every change: a delayed save could fire after the chapter closed
+    // and store an empty answer.
+    editor.onDidChangeModelContent(() => {
+      if (!answers.save(exerciseName, partIndex, editor.getValue())) {
+        updateStatus('Could not save: browser storage is full or disabled', 'error');
+      }
+    });
 
     editors.push(editor);
   });
@@ -276,6 +270,8 @@ function buildExerciseList(chapter) {
   for (const ex of exercises) {
     const li = document.createElement('li');
     li.className = 'exercise-item';
+    li.dataset.name = ex.name;
+    li.classList.toggle('completed', answers.isCompleted(ex.name));
     const stars = '\u2605'.repeat(ex.stars);
     li.innerHTML = `<span class="exercise-stars">${stars}</span><span>${escapeHtml(ex.name)}</span>`;
     li.addEventListener('click', () => {
@@ -369,23 +365,23 @@ function setupToggles() {
   });
 }
 
+// Current text of one code box, falling back to the original before its editor exists
+function partText(exercise, partIndex, original) {
+  const editor = editors.find(e => e._exerciseName === exercise && e._partIndex === partIndex);
+  return editor ? editor.getValue() : original;
+}
+
 // Get current code from all editors (exercise blocks may have been edited)
 function getEditorContent() {
   const sentences = [];
   if (!currentChapter) return sentences;
-  const merged = mergeBlocks(currentChapter.blocks);
-  for (const block of merged) {
+  for (const block of mergeBlocks(currentChapter.blocks)) {
     if (block.type === 'readonly_code') {
       sentences.push(...splitSentences(block.content));
     } else if (block.type === 'exercise') {
-      for (const part of block.codeBlocks) {
-        if (part.type === 'code') {
-          // Find the editor for this block if it exists
-          const editor = editors.find(e => e._exerciseName === block.name);
-          const content = editor ? editor.getValue() : part.content;
-          sentences.push(...splitSentences(content));
-        }
-      }
+      block.codeBlocks.filter(part => part.type === 'code').forEach((part, i) => {
+        sentences.push(...splitSentences(partText(block.name, i, part.content)));
+      });
     }
   }
   return sentences;
@@ -521,7 +517,7 @@ async function checkCompletion(sentence) {
   }
 
   for (const name of exerciseNames) {
-    if (exerciseStatus.get(name) === 'completed') continue;
+    if (answers.isCompleted(name)) continue;
     try {
       const result = await wsSend('query', { query: `Print Assumptions ${name}.` });
       if (result.result && result.result.includes('Closed under the global context')) {
@@ -532,8 +528,7 @@ async function checkCompletion(sentence) {
 }
 
 function markExercise(name, status) {
-  exerciseStatus.set(name, status);
-  try { localStorage.setItem(`sf:status:${name}`, status); } catch {}
+  answers.setStatus(name, status);
 
   // Update badge in the exercise region
   const region = document.querySelector(`[data-exercise="${name}"]`);
@@ -552,18 +547,8 @@ function markExercise(name, status) {
 function updateSidebarExercise(name, status) {
   const items = document.querySelectorAll('.exercise-item');
   for (const item of items) {
-    if (item.textContent.includes(name)) {
+    if (item.dataset.name === name) {
       item.classList.toggle('completed', status === 'completed');
-    }
-  }
-}
-
-function loadExerciseStatuses() {
-  for (let i = 0; i < localStorage.length; i++) {
-    const key = localStorage.key(i);
-    if (key?.startsWith('sf:status:')) {
-      const name = key.slice('sf:status:'.length);
-      exerciseStatus.set(name, localStorage.getItem(key));
     }
   }
 }
@@ -827,8 +812,6 @@ export async function init(monaco) {
   monacoRef = monaco;
   registerRocqLanguage(monaco);
   registerTheme(monaco);
-
-  loadExerciseStatuses();
 
   const index = await loadIndex();
   buildSidebar(index);

@@ -83,3 +83,15 @@ export function splitSentences(code) {
   }
   return result;
 }
+
+const DECLARATION = /^(?:#\[[^\]]*\]\s*)*(?:(?:Local|Global|Polymorphic|Program)\s+)*(Theorem|Lemma|Example|Fact|Corollary|Proposition|Remark|Property|Definition|Fixpoint|CoFixpoint|Inductive|CoInductive|Variant|Record|Structure|Class|Instance|Axiom|Axioms|Parameter|Parameters|Conjecture)\s+([\w']+)/;
+
+// { kind, name } when the sentence declares something, otherwise null.
+export function parseDeclaration(sentence) {
+  const match = sentence.match(DECLARATION);
+  return match && { kind: match[1], name: match[2] };
+}
+
+export function declaredNames(code) {
+  return splitSentences(code).map(s => parseDeclaration(s)?.name).filter(Boolean);
+}

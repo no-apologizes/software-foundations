@@ -418,7 +418,10 @@ export function createSession({ flags = LF_FLAGS, cwd = LF_DIR } = {}) {
     } finally {
       interruptible = false;
     }
-    if (await absorbInterrupt()) return { accepted, goals: await goal(), messages, stopped: true };
+    if (await absorbInterrupt()) {
+      const printed = messages.filter(m => m !== 'User interrupt.');
+      return { accepted, goals: await goal(), messages: printed, stopped: true };
+    }
     return { accepted, goals: goals === undefined ? await goal() : goals, messages, error };
   }
 

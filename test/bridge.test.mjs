@@ -111,6 +111,7 @@ describe('bridge session', () => {
     setTimeout(() => session.interrupt(), 500);
     const stopped = await running;
     assert.equal(stopped.stopped, true);
+    assert.deepEqual(stopped.messages, []);
     assert.equal(stopped.accepted, 1);
     assert.equal(stopped.goals.focused[0].conclusion, 'True');
     const rest = await session.run(['exact I.', 'Qed.']);

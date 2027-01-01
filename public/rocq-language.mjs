@@ -111,18 +111,9 @@ export function registerRocqLanguage(monaco) {
   monaco.languages.setLanguageConfiguration(LANGUAGE, {
     comments: { blockComment: ['(*', '*)'] },
     brackets: [['{', '}'], ['[', ']'], ['(', ')']],
-    autoClosingPairs: [
-      { open: '{', close: '}' },
-      { open: '[', close: ']' },
-      { open: '(', close: ')' },
-      { open: '"', close: '"', notIn: ['string', 'comment'] },
-    ],
-    surroundingPairs: [
-      { open: '{', close: '}' },
-      { open: '[', close: ']' },
-      { open: '(', close: ')' },
-      { open: '"', close: '"' },
-    ],
+    // Not in comments: a closing bracket added there could swallow the one in `*)`.
+    autoClosingPairs: ['{}', '[]', '()', '""'].map(([open, close]) => ({ open, close, notIn: ['string', 'comment'] })),
+    surroundingPairs: ['{}', '[]', '()', '""'].map(([open, close]) => ({ open, close })),
     wordPattern: /[\p{L}_][\p{L}\p{N}_']*/u, // n' is one word
   });
 }

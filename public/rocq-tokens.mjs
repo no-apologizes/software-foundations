@@ -75,7 +75,7 @@ const LIBRARY = new Map([
   ...[...words(`
     Empty_set False True ascii bool comparison list nat option prod string sum unit and or not iff eq`)].map(w => [w, 'type']),
   ...[...words(`
-    Eq Gt Lt None O S Some cons eq_refl false inl inr nil pair true tt`)].map(w => [w, 'constructor']),
+    Eq Gt I Lt None O S Some conj cons eq_refl ex_intro false inl inr nil or_introl or_intror pair true tt`)].map(w => [w, 'constructor']),
 ]);
 
 const IDENT = /[\p{L}_][\p{L}\p{M}\p{N}_']*/uy;

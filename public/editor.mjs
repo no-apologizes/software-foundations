@@ -1064,9 +1064,21 @@ async function doCheck() {
   try {
     await ensureSession();
     const focused = editors.find(e => e.hasTextFocus());
-    const name = focused?._exerciseName || lastFocusedExercise;
+    let name = focused?._exerciseName || lastFocusedExercise;
     if (!name) {
-      updateStatus('Click in an exercise first');
+      // Fall back to the exercise nearest the viewport center
+      const vpCenter = window.innerHeight / 2;
+      let bestDist = Infinity;
+      for (const ed of editors) {
+        if (!ed._exerciseName) continue;
+        const rect = ed.getDomNode().getBoundingClientRect();
+        const center = rect.top + rect.height / 2;
+        const dist = Math.abs(center - vpCenter);
+        if (dist < bestDist) { bestDist = dist; name = ed._exerciseName; }
+      }
+    }
+    if (!name) {
+      updateStatus('No exercise found');
       return;
     }
     updateStatus(`Checking ${name}...`);

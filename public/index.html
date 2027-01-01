@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Software Foundations</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="loading-overlay" id="loading">
+  <div class="spinner"></div>
+  <span>Loading editor...</span>
+</div>
+
+<div class="app" id="app">
+
+  <!-- Sidebar: chapter + exercise nav -->
+  <nav class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+      <span class="sidebar-title">Logical Foundations</span>
+      <button class="sidebar-close" id="sidebar-close" title="Close sidebar">&times;</button>
+    </div>
+    <ul class="chapter-list" id="chapter-list"></ul>
+  </nav>
+
+  <!-- Main: interleaved prose + code -->
+  <main class="content" id="content" tabindex="-1"></main>
+
+  <!-- Toolbar -->
+  <div class="toolbar" id="toolbar">
+    <button id="btn-step" title="Step forward (Alt+Down)">&#9654; Step</button>
+    <button id="btn-back" title="Step back (Alt+Up)">&#9664; Back</button>
+    <div class="separator"></div>
+    <button id="btn-run" title="Run to cursor (Ctrl+Enter)">&#9654;&#9654; Run to cursor</button>
+    <button id="btn-check" title="Check exercise">Check</button>
+    <span class="status" id="status">Not connected</span>
+  </div>
+
+  <!-- Proof state panel -->
+  <aside class="panel" id="panel">
+    <div class="panel-header">
+      <span>Proof State</span>
+      <button class="panel-toggle" id="panel-toggle" title="Toggle panel">&times;</button>
+    </div>
+    <div class="panel-body" id="proof-state">
+      <div class="no-goals">Open a chapter to begin.</div>
+    </div>
+  </aside>
+
+</div>
+
+<!-- Sidebar reopen button (outside grid so it doesn't create an extra cell) -->
+<button class="sidebar-open" id="sidebar-open" title="Open sidebar">&#9776;</button>
+
+<!-- Monaco AMD loader -->
+<script src="https://cdn.jsdelivr.net/npm/monaco-editor@0.52.0/min/vs/loader.js"></script>
+<script>
+  require.config({
+    paths: { vs: 'https://cdn.jsdelivr.net/npm/monaco-editor@0.52.0/min/vs' }
+  });
+
+  require(['vs/editor/editor.main'], async function () {
+    const app = await import('./editor.mjs');
+    app.init(window.monaco);
+  });
+</script>
+
+</body>
+</html>

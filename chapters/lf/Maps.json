@@ -1,0 +1,765 @@
+{
+  "volume": "lf",
+  "chapter": "Maps",
+  "title": "Maps: Total and Partial Maps",
+  "order": 8,
+  "imports": "From Stdlib Require Import Arith.\nFrom Stdlib Require Import Bool.\nFrom Stdlib Require Export Strings.String.\nFrom Stdlib Require Import FunctionalExtensionality.\nFrom Stdlib Require Import List.\nImport ListNotations.",
+  "blocks": [
+    {
+      "start": 0,
+      "end": 37,
+      "content": "(** * Maps: Total and Partial Maps *)",
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "start": 37,
+      "end": 39,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 39,
+      "end": 832,
+      "content": "(** _Maps_ (or _dictionaries_) are ubiquitous data structures both in\n    ordinary programming and in the theory of programming languages;\n    we're going to need them in many places in the coming chapters.\n\n    They also make a nice case study using ideas we've seen in\n    previous chapters, including building data structures out of\n    higher-order functions (from [Basics] and [Poly]) and the use of\n    reflection to streamline proofs (from [IndProp]).\n\n    We'll define two flavors of maps: _total_ maps, which include a\n    \"default\" element to be returned when a key being looked up\n    doesn't exist, and _partial_ maps, which instead return an\n    [option] to indicate success or failure.  Partial maps are defined\n    in terms of total maps, using [None] as the default element. *)",
+      "type": "prose"
+    },
+    {
+      "start": 832,
+      "end": 834,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 834,
+      "end": 905,
+      "content": "(* ################################################################# *)",
+      "type": "comment"
+    },
+    {
+      "start": 905,
+      "end": 906,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 906,
+      "end": 936,
+      "content": "(** * The  Standard Library *)",
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "start": 936,
+      "end": 938,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 938,
+      "end": 1497,
+      "content": "(** One small digression before we begin...\n\n    Unlike the chapters we have seen so far, this one does not\n    [Require Import] the chapter before it (or, transitively, all the\n    earlier chapters).  Instead, in this chapter and from now on,\n    we're going to import the definitions and theorems we need\n    directly from Rocq's standard library.  You should not notice much\n    difference, though, because we've been careful to name our own\n    definitions and theorems the same as their counterparts in the\n    standard library, wherever they overlap. *)",
+      "type": "prose"
+    },
+    {
+      "start": 1497,
+      "end": 1718,
+      "content": "\n\nFrom Stdlib Require Import Arith.\nFrom Stdlib Require Import Bool.\nFrom Stdlib Require Export Strings.String.\nFrom Stdlib Require Import FunctionalExtensionality.\nFrom Stdlib Require Import List.\nImport ListNotations.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 1718,
+      "end": 1988,
+      "content": "(** Documentation for the standard library can be found at\n    https://rocq-prover.org/doc/V9.0.0/stdlib/index.html.\n\n    The [Search] command is a good way to look for theorems involving\n    objects of specific types. See [Lists] for a reminder of how\n    to use it. *)",
+      "type": "prose"
+    },
+    {
+      "start": 1988,
+      "end": 1990,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 1990,
+      "end": 2183,
+      "content": "(** If you want to find out how or where a notation is defined, the\n    [Locate] command is useful.  For example, where is the natural\n    addition operation defined in the standard library? *)",
+      "type": "prose"
+    },
+    {
+      "start": 2183,
+      "end": 2198,
+      "content": "\n\nLocate \"+\".\n\n",
+      "type": "code"
+    },
+    {
+      "start": 2198,
+      "end": 2281,
+      "content": "(** (There are several uses of the [+] notation, but only one for\n    naturals.) *)",
+      "type": "prose"
+    },
+    {
+      "start": 2281,
+      "end": 2304,
+      "content": "\n\nPrint Init.Nat.add.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 2304,
+      "end": 2369,
+      "content": "(** We'll see some more uses of [Locate] in the [Imp] chapter. *)",
+      "type": "prose"
+    },
+    {
+      "start": 2369,
+      "end": 2371,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 2371,
+      "end": 2442,
+      "content": "(* ################################################################# *)",
+      "type": "comment"
+    },
+    {
+      "start": 2442,
+      "end": 2443,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 2443,
+      "end": 2463,
+      "content": "(** * Identifiers *)",
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "start": 2463,
+      "end": 2465,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 2465,
+      "end": 2755,
+      "content": "(** To define maps, we first need a type for the keys that we will use\n    to index into our maps.  In [Lists.v] we introduced a fresh type\n    [id] for a similar purpose; here and for the rest of _Software\n    Foundations_ we will use the [string] type from Rocq's standard\n    library. *)",
+      "type": "prose"
+    },
+    {
+      "start": 2755,
+      "end": 2757,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 2757,
+      "end": 2868,
+      "content": "(** To compare strings, we use the function [eqb_refl] from the [String]\n    module in the standard library. *)",
+      "type": "prose"
+    },
+    {
+      "start": 2868,
+      "end": 2940,
+      "content": "\n\nCheck String.eqb_refl :\n  forall x : string, (x =? x)%string = true.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 2940,
+      "end": 3009,
+      "content": "(** We will often use a few basic properties of string equality... *)",
+      "type": "prose"
+    },
+    {
+      "start": 3009,
+      "end": 3253,
+      "content": "\nCheck String.eqb_eq :\n  forall n m : string, (n =? m)%string = true <-> n = m.\nCheck String.eqb_neq :\n  forall n m : string, (n =? m)%string = false <-> n <> m.\nCheck String.eqb_spec :\n  forall x y : string, reflect (x = y) (String.eqb x y).\n\n",
+      "type": "code"
+    },
+    {
+      "start": 3253,
+      "end": 3324,
+      "content": "(* ################################################################# *)",
+      "type": "comment"
+    },
+    {
+      "start": 3324,
+      "end": 3325,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 3325,
+      "end": 3344,
+      "content": "(** * Total Maps *)",
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "start": 3344,
+      "end": 3346,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 3346,
+      "end": 3969,
+      "content": "(** Our main job in this chapter will be to build a definition of\n    partial maps that is similar in behavior to the one we saw in the\n    [Lists] chapter, plus accompanying lemmas about its behavior.\n\n    This time around, though, we're going to use _functions_, rather\n    than lists of key-value pairs, to build maps.  The advantage of\n    this representation is that it offers a more \"extensional\" view of\n    maps: two maps that respond to queries in the same way will be\n    represented as exactly the same function, rather than just as\n    \"equivalent\" list structures.  This simplifies proofs that use\n    maps. *)",
+      "type": "prose"
+    },
+    {
+      "start": 3969,
+      "end": 3971,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 3971,
+      "end": 4150,
+      "content": "(** We build up to partial maps in two steps.  First, we define a type\n    of _total maps_ that return a default value when we look up a key\n    that is not present in the map. *)",
+      "type": "prose"
+    },
+    {
+      "start": 4150,
+      "end": 4201,
+      "content": "\n\nDefinition total_map (A : Type) := string -> A.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 4201,
+      "end": 4334,
+      "content": "(** Intuitively, a total map over an element type [A] is just a\n    function that can be used to look up [string]s, yielding [A]s. *)",
+      "type": "prose"
+    },
+    {
+      "start": 4334,
+      "end": 4336,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 4336,
+      "end": 4497,
+      "content": "(** The function [t_empty] yields an empty total map, given a default\n    element; this map always returns the default element when applied\n    to any string. *)",
+      "type": "prose"
+    },
+    {
+      "start": 4497,
+      "end": 4571,
+      "content": "\n\nDefinition t_empty {A : Type} (v : A) : total_map A :=\n  (fun _ => v).\n\n",
+      "type": "code"
+    },
+    {
+      "start": 4571,
+      "end": 4890,
+      "content": "(** More interesting is the map-updating function, which (as always)\n    takes a map [m], a key [x], and a value [v] and returns a new map\n    that takes [x] to [v] and takes every other key to whatever [m]\n    does.  The novelty here is that we achieve this effect by wrapping\n    a new function around the old one. *)",
+      "type": "prose"
+    },
+    {
+      "start": 4890,
+      "end": 5035,
+      "content": "\n\nDefinition t_update {A : Type} (m : total_map A)\n                    (x : string) (v : A) :=\n  fun x' => if String.eqb x x' then v else m x'.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 5035,
+      "end": 5223,
+      "content": "(** This definition is a nice example of higher-order programming:\n    [t_update] takes a _function_ [m] and yields a new function\n    [fun x' => ...] that behaves like the desired map. *)",
+      "type": "prose"
+    },
+    {
+      "start": 5223,
+      "end": 5225,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 5225,
+      "end": 5400,
+      "content": "(** For example, we can build a map taking [string]s to [bool]s, where\n    [\"foo\"] and [\"bar\"] are mapped to [true] and every other key is\n    mapped to [false], like this: *)",
+      "type": "prose"
+    },
+    {
+      "start": 5400,
+      "end": 5500,
+      "content": "\n\nDefinition examplemap :=\n  t_update (t_update (t_empty false) \"foo\" true)\n           \"bar\" true.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 5500,
+      "end": 5580,
+      "content": "(** Next, let's introduce some notations to facilitate working with\n    maps. *)",
+      "type": "prose"
+    },
+    {
+      "start": 5580,
+      "end": 5582,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 5582,
+      "end": 5683,
+      "content": "(** First, we use the following notation to represent an empty total\n    map with a default value. *)",
+      "type": "prose"
+    },
+    {
+      "start": 5683,
+      "end": 5799,
+      "content": "\nNotation \"'__' '!->' v\" := (t_empty v)\n  (at level 100, right associativity).\n\nExample example_empty := ( false).\n\n",
+      "type": "code"
+    },
+    {
+      "start": 5799,
+      "end": 5897,
+      "content": "(** We next introduce a symbolic notation for extending an existing\n    map with a new binding. *)",
+      "type": "prose"
+    },
+    {
+      "start": 5897,
+      "end": 6038,
+      "content": "\nNotation \"x '!->' v ';' m\" := (t_update m x v)\n                                (at level 100, v constr at level 100, right associativity).\n\n",
+      "type": "code"
+    },
+    {
+      "start": 6038,
+      "end": 6098,
+      "content": "(** The [examplemap] above can now be defined as follows: *)",
+      "type": "prose"
+    },
+    {
+      "start": 6098,
+      "end": 6192,
+      "content": "\n\nDefinition examplemap' :=\n  ( \"bar\" !-> true;\n    \"foo\" !-> true;\n    __    !-> false\n  ).\n\n",
+      "type": "code"
+    },
+    {
+      "start": 6192,
+      "end": 6377,
+      "content": "(** This completes the definition of total maps.  Note that we\n    don't need to define a [find] operation on this representation of\n    maps because it is just function application! *)",
+      "type": "prose"
+    },
+    {
+      "start": 6377,
+      "end": 6694,
+      "content": "\n\nExample update_example1 : examplemap' \"baz\" = false.\nProof. reflexivity. Qed.\n\nExample update_example2 : examplemap' \"foo\" = true.\nProof. reflexivity. Qed.\n\nExample update_example3 : examplemap' \"quux\" = false.\nProof. reflexivity. Qed.\n\nExample update_example4 : examplemap' \"bar\" = true.\nProof. reflexivity. Qed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 6694,
+      "end": 6800,
+      "content": "(** When we use maps in later chapters, we'll need several fundamental\n    facts about how they behave. *)",
+      "type": "prose"
+    },
+    {
+      "start": 6800,
+      "end": 6802,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 6802,
+      "end": 6926,
+      "content": "(** Even if you don't work the following exercises, make sure\n    you thoroughly understand the statements of the lemmas! *)",
+      "type": "prose"
+    },
+    {
+      "start": 6926,
+      "end": 6928,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 6928,
+      "end": 7048,
+      "content": "(** (Some of the proofs require the functional extensionality axiom,\n    which was discussed in the [Logic] chapter.) *)",
+      "type": "prose"
+    },
+    {
+      "start": 7048,
+      "end": 7050,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 7050,
+      "end": 7182,
+      "content": "(** **** Exercise: 1 star, standard, optional (t_apply_empty)\n\n    First, the empty map returns its default element for all keys: *)",
+      "type": "exercise_start",
+      "name": "t_apply_empty",
+      "stars": 1,
+      "category": "optional"
+    },
+    {
+      "start": 7182,
+      "end": 7275,
+      "content": "\n\nLemma t_apply_empty : forall (A : Type) (x : string) (v : A),\n  (__ !-> v) x = v.\nProof.\n  ",
+      "type": "code",
+      "declarations": [
+        "t_apply_empty"
+      ]
+    },
+    {
+      "start": 7275,
+      "end": 7293,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 7293,
+      "end": 7304,
+      "content": " Admitted.\n",
+      "type": "code"
+    },
+    {
+      "start": 7304,
+      "end": 7313,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 7313,
+      "end": 7315,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 7315,
+      "end": 7532,
+      "content": "(** **** Exercise: 2 stars, standard, optional (t_update_eq)\n\n    Next, if we update a map [m] at a key [x] with a new value [v]\n    and then look up [x] in the map resulting from the [update], we\n    get back [v]: *)",
+      "type": "exercise_start",
+      "name": "t_update_eq",
+      "stars": 2,
+      "category": "optional"
+    },
+    {
+      "start": 7532,
+      "end": 7627,
+      "content": "\n\nLemma t_update_eq : forall (A : Type) (m : total_map A) x v,\n  (x !-> v ; m) x = v.\nProof.\n  ",
+      "type": "code",
+      "declarations": [
+        "t_update_eq"
+      ]
+    },
+    {
+      "start": 7627,
+      "end": 7645,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 7645,
+      "end": 7656,
+      "content": " Admitted.\n",
+      "type": "code"
+    },
+    {
+      "start": 7656,
+      "end": 7665,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 7665,
+      "end": 7667,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 7667,
+      "end": 7912,
+      "content": "(** **** Exercise: 2 stars, standard, optional (t_update_neq)\n\n    On the other hand, if we update a map [m] at a key [x1] and then\n    look up a _different_ key [x2] in the resulting map, we get the\n    same result that [m] would have given: *)",
+      "type": "exercise_start",
+      "name": "t_update_neq",
+      "stars": 2,
+      "category": "optional"
+    },
+    {
+      "start": 7912,
+      "end": 8033,
+      "content": "\n\nTheorem t_update_neq : forall (A : Type) (m : total_map A) x1 x2 v,\n  x1 <> x2 ->\n  (x1 !-> v ; m) x2 = m x2.\nProof.\n  ",
+      "type": "code",
+      "declarations": [
+        "t_update_neq"
+      ]
+    },
+    {
+      "start": 8033,
+      "end": 8051,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 8051,
+      "end": 8062,
+      "content": " Admitted.\n",
+      "type": "code"
+    },
+    {
+      "start": 8062,
+      "end": 8071,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 8071,
+      "end": 8073,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 8073,
+      "end": 8441,
+      "content": "(** **** Exercise: 2 stars, standard, optional (t_update_shadow)\n\n    If we update a map [m] at a key [x] with a value [v1] and then\n    update again with the same key [x] and another value [v2], the\n    resulting map behaves the same (gives the same result when applied\n    to any key) as the simpler map obtained by performing just\n    the second [update] on [m]: *)",
+      "type": "exercise_start",
+      "name": "t_update_shadow",
+      "stars": 2,
+      "category": "optional"
+    },
+    {
+      "start": 8441,
+      "end": 8567,
+      "content": "\n\nLemma t_update_shadow : forall (A : Type) (m : total_map A) x v1 v2,\n  (x !-> v2 ; x !-> v1 ; m) = (x !-> v2 ; m).\nProof.\n  ",
+      "type": "code",
+      "declarations": [
+        "t_update_shadow"
+      ]
+    },
+    {
+      "start": 8567,
+      "end": 8585,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 8585,
+      "end": 8596,
+      "content": " Admitted.\n",
+      "type": "code"
+    },
+    {
+      "start": 8596,
+      "end": 8605,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 8605,
+      "end": 8607,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 8607,
+      "end": 9172,
+      "content": "(** **** Exercise: 2 stars, standard (t_update_same)\n\n    Given [string]s [x1] and [x2], we can use the tactic\n    [destruct (eqb_spec x1 x2)] to simultaneously perform case\n    analysis on the result of [String.eqb x1 x2] and generate\n    hypotheses about the equality (in the sense of [=]) of [x1] and\n    [x2].  With the example in chapter [IndProp] as a template,\n    use [String.eqb_spec] to prove the following theorem, which states\n    that if we update a map to assign key [x] the same value as it\n    already has in [m], then the result is equal to [m]: *)",
+      "type": "exercise_start",
+      "name": "t_update_same",
+      "stars": 2,
+      "category": "standard"
+    },
+    {
+      "start": 9172,
+      "end": 9269,
+      "content": "\n\nTheorem t_update_same : forall (A : Type) (m : total_map A) x,\n  (x !-> m x ; m) = m.\nProof.\n  ",
+      "type": "code",
+      "declarations": [
+        "t_update_same"
+      ]
+    },
+    {
+      "start": 9269,
+      "end": 9287,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 9287,
+      "end": 9298,
+      "content": " Admitted.\n",
+      "type": "code"
+    },
+    {
+      "start": 9298,
+      "end": 9307,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 9307,
+      "end": 9309,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 9309,
+      "end": 9583,
+      "content": "(** **** Exercise: 3 stars, standard, especially useful (t_update_permute)\n\n    Similarly, use [String.eqb_spec] to prove one final property of\n    the [update] function: If we update a map [m] at two distinct\n    keys, it doesn't matter in which order we do the updates. *)",
+      "type": "heading",
+      "level": 4
+    },
+    {
+      "start": 9583,
+      "end": 9783,
+      "content": "\n\nTheorem t_update_permute : forall (A : Type) (m : total_map A)\n                                  v1 v2 x1 x2,\n  x2 <> x1 ->\n  (x1 !-> v1 ; x2 !-> v2 ; m)\n  =\n  (x2 !-> v2 ; x1 !-> v1 ; m).\nProof.\n  ",
+      "type": "code"
+    },
+    {
+      "start": 9783,
+      "end": 9801,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 9801,
+      "end": 9812,
+      "content": " Admitted.\n",
+      "type": "code"
+    },
+    {
+      "start": 9812,
+      "end": 9821,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 9821,
+      "end": 9823,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 9823,
+      "end": 9894,
+      "content": "(* ################################################################# *)",
+      "type": "comment"
+    },
+    {
+      "start": 9894,
+      "end": 9895,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 9895,
+      "end": 9916,
+      "content": "(** * Partial maps *)",
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "start": 9916,
+      "end": 9918,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 9918,
+      "end": 10111,
+      "content": "(** Lastly, we define _partial maps_ on top of total maps.  A partial\n    map with elements of type [A] is simply a total map with elements\n    of type [option A] and default element [None]. *)",
+      "type": "prose"
+    },
+    {
+      "start": 10111,
+      "end": 10343,
+      "content": "\n\nDefinition partial_map (A : Type) := total_map (option A).\n\nDefinition empty {A : Type} : partial_map A :=\n  t_empty None.\n\nDefinition update {A : Type} (m : partial_map A)\n           (x : string) (v : A) :=\n  (x !-> Some v ; m).\n",
+      "type": "code"
+    },
+    {
+      "start": 10343,
+      "end": 10399,
+      "content": "(** We introduce a similar notation for partial maps: *)",
+      "type": "prose"
+    },
+    {
+      "start": 10399,
+      "end": 10509,
+      "content": "\nNotation \"x '|->' v ';' m\" := (update m x v)\n  (at level 0, x constr, v at level 200, right associativity).\n\n",
+      "type": "code"
+    },
+    {
+      "start": 10509,
+      "end": 10564,
+      "content": "(** We can also hide the last case when it is empty. *)",
+      "type": "prose"
+    },
+    {
+      "start": 10564,
+      "end": 10722,
+      "content": "\nNotation \"x '|->' v\" := (update empty x v)\n  (at level 0, x constr, v at level 200).\n\nDefinition examplepmap :=\n  (\"Church\" |-> true ; \"Turing\" |-> false).\n\n",
+      "type": "code"
+    },
+    {
+      "start": 10722,
+      "end": 10821,
+      "content": "(** We now straightforwardly lift all of the basic lemmas about total\n    maps to partial maps.  *)",
+      "type": "prose"
+    },
+    {
+      "start": 10821,
+      "end": 11134,
+      "content": "\n\nLemma apply_empty : forall (A : Type) (x : string),\n  @empty A x = None.\nProof.\n  intros. unfold empty. rewrite t_apply_empty.\n  reflexivity.\nQed.\n\nLemma update_eq : forall (A : Type) (m : partial_map A) x v,\n  (x |-> v ; m) x = Some v.\nProof.\n  intros. unfold update. rewrite t_update_eq.\n  reflexivity.\nQed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 11134,
+      "end": 11303,
+      "content": "(** The [update_eq] lemma is used very often in proofs.  Adding it to\n    Rocq's global \"hint database\" allows proof-automation tactics such\n    as [auto] to find it. *)",
+      "type": "prose"
+    },
+    {
+      "start": 11303,
+      "end": 12219,
+      "content": "\n#[global] Hint Resolve update_eq : core.\n\nTheorem update_neq : forall (A : Type) (m : partial_map A) x1 x2 v,\n  x2 <> x1 ->\n  (x2 |-> v ; m) x1 = m x1.\nProof.\n  intros A m x1 x2 v H.\n  unfold update. rewrite t_update_neq.\n  - reflexivity.\n  - apply H.\nQed.\n\nLemma update_shadow : forall (A : Type) (m : partial_map A) x v1 v2,\n  (x |-> v2 ; x |-> v1 ; m) = (x |-> v2 ; m).\nProof.\n  intros A m x v1 v2. unfold update. rewrite t_update_shadow.\n  reflexivity.\nQed.\n\nTheorem update_same : forall (A : Type) (m : partial_map A) x v,\n  m x = Some v ->\n  (x |-> v ; m) = m.\nProof.\n  intros A m x v H. unfold update. rewrite <- H.\n  apply t_update_same.\nQed.\n\nTheorem update_permute : forall (A : Type) (m : partial_map A)\n                                x1 x2 v1 v2,\n  x2 <> x1 ->\n  (x1 |-> v1 ; x2 |-> v2 ; m) = (x2 |-> v2 ; x1 |-> v1 ; m).\nProof.\n  intros A m x1 x2 v1 v2. unfold update.\n  apply t_update_permute.\nQed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 12219,
+      "end": 12392,
+      "content": "(** One last thing: For partial maps, it's convenient to introduce a\n    notion of map inclusion, stating that all the entries in one map\n    are also present in another: *)",
+      "type": "prose"
+    },
+    {
+      "start": 12392,
+      "end": 12499,
+      "content": "\n\nDefinition includedin {A : Type} (m m' : partial_map A) :=\n  forall x v, m x = Some v -> m' x = Some v.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 12499,
+      "end": 12572,
+      "content": "(** We can then show that map update preserves map inclusion, that is: *)",
+      "type": "prose"
+    },
+    {
+      "start": 12572,
+      "end": 13060,
+      "content": "\n\nLemma includedin_update : forall (A : Type) (m m' : partial_map A)\n                                 (x : string) (vx : A),\n  includedin m m' ->\n  includedin (x |-> vx ; m) (x |-> vx ; m').\nProof.\n  unfold includedin.\n  intros A m m' x vx H.\n  intros y vy.\n  destruct (eqb_spec x y) as [Hxy | Hxy].\n  - rewrite Hxy.\n    rewrite update_eq. rewrite update_eq. intro H1. apply H1.\n  - rewrite update_neq.\n    + rewrite update_neq.\n      * apply H.\n      * apply Hxy.\n    + apply Hxy.\nQed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 13060,
+      "end": 13355,
+      "content": "(** This property is quite useful for reasoning about languages with\n    variable binding -- e.g., the Simply Typed Lambda Calculus, which\n    we will see in _Programming Language Foundations_, where maps are\n    used to keep track of which program variables are defined in a\n    given scope. *)",
+      "type": "prose"
+    },
+    {
+      "start": 13355,
+      "end": 13357,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 13357,
+      "end": 13379,
+      "content": "(* 2026-08-24 09:55 *)",
+      "type": "comment"
+    },
+    {
+      "start": 13379,
+      "end": 13380,
+      "content": "\n",
+      "type": "code"
+    }
+  ]
+}

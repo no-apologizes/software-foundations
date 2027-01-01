@@ -1,0 +1,71 @@
+{
+  "volume": "lf",
+  "chapter": "Bib",
+  "title": "Bib: Bibliography",
+  "order": 20,
+  "imports": "",
+  "blocks": [
+    {
+      "start": 0,
+      "end": 26,
+      "content": "(** * Bib: Bibliography *)",
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "start": 26,
+      "end": 28,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 28,
+      "end": 99,
+      "content": "(* ################################################################# *)",
+      "type": "comment"
+    },
+    {
+      "start": 99,
+      "end": 100,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 100,
+      "end": 139,
+      "content": "(** * Resources cited in this volume *)",
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "start": 139,
+      "end": 141,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 141,
+      "end": 1426,
+      "content": "(**\n\n[Bertot 2004] Interactive Theorem Proving and Program Development:\n  Coq'Art: The Calculus of Inductive Constructions, by Yves Bertot and\n  Pierre Casteran.  Springer-Verlag, 2004.\n  {https://tinyurl.com/z3o7nqu}\n\n[Chlipala 2013] Certified Programming with Dependent Types, by\n  Adam Chlipala.  MIT Press.  2013.  {https://tinyurl.com/zqdnyg2}\n\n[Lipovaca 2011] Learn You a Haskell for Great Good! A Beginner's\n  Guide, by Miran Lipovaca, No Starch Press, April 2011.\n  {http://learnyouahaskell.com}\n\n[O'Sullivan 2008] Bryan O'Sullivan, John Goerzen, and Don Stewart:\n  Real world Haskell - code you can believe in. O'Reilly\n  2008. {http://book.realworldhaskell.org}\n\n[Pugh 1991] Pugh, William. \"The Omega test: a fast and practical\n  integer programming algorithm for dependence analysis.\" Proceedings\n  of the 1991 ACM/IEEE conference on Supercomputing. ACM, 1991.\n  {https://dl.acm.org/citation.cfm?id=125848}\n\n[Sørensen and Urzyczyn 2006] M.H. Sørensen and P. Urzyczyn. Lectures on the\n  Curry-Howard Isomorphism. Studies in Logic and the Foundations of Mathematics,\n  vol. 149, ed. Abramsky et al. Elsevier, 2006.\n\n[Wadler 2015] Philip Wadler. \"Propositions as types.\"\n  Communications of the ACM 58, no. 12 (2015): 75-84.\n  {https://dl.acm.org/citation.cfm?id=2699407}\n\n*)",
+      "type": "prose"
+    },
+    {
+      "start": 1426,
+      "end": 1428,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 1428,
+      "end": 1450,
+      "content": "(* 2026-08-24 09:55 *)",
+      "type": "comment"
+    },
+    {
+      "start": 1450,
+      "end": 1451,
+      "content": "\n",
+      "type": "code"
+    }
+  ]
+}

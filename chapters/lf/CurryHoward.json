@@ -1,0 +1,2349 @@
+{
+  "volume": "lf",
+  "chapter": "CurryHoward",
+  "title": "CurryHoward: A Formal Development of the Curry-Howard Correspondence",
+  "order": 11,
+  "imports": "From Stdlib Require Import List String.\nImport ListNotations.\nModule Implicational.",
+  "blocks": [
+    {
+      "start": 0,
+      "end": 77,
+      "content": "(** * CurryHoward: A Formal Development of the Curry-Howard Correspondence *)",
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "start": 77,
+      "end": 79,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 79,
+      "end": 3033,
+      "content": "(** In [ProofObjects] we learned that Rocq tactics construct _proof\n    objects_: programs that manipulate evidence in Rocq's programming language,\n    Gallina. Each tactic step corresponds to building a piece of a program, and\n    the completed proof is a fully constructed term whose type expresses the\n    statement being proved. In this sense, proving a theorem is not just a\n    matter of logical reasoning -- it is also the act of writing a program.\n\n    This perspective suggests a deeper connection. A proof of a proposition can\n    be understood as a program that transforms evidence for its assumptions\n    into evidence for its conclusion. Likewise, a function transforms inputs\n    into outputs. From this point of view, programs can be seen as proofs, and\n    the types of programs as propositions. This relationship between programs\n    and proofs, and between types and propositions, is the essence of the\n    Curry–Howard correspondence.\n\n    In this chapter we make that correspondence precise. Rather than relying on\n    Rocq's built-in logic and type system, we define our own _proof system_ for\n    logic and our own _type system_ for programs inside Rocq. We then prove\n    that whenever a program is well-typed, its type can be translated into a\n    proposition that is provable in the corresponding proof system. In other\n    words, typing derivations can be systematically transformed into logical\n    proofs. Conversely, we will also show that whenever a proposition is\n    provable, there exists a well-typed program whose type corresponds to that\n    proposition. Thus, programs and proofs correspond in both directions. The\n    program itself serves as a proof object, just as in Rocq, but now the\n    connection is made explicit and formal.\n\n    Why is this correspondence so exciting? It shows that logic and programming\n    are not merely analogous; rather, they are fundamentally the same kind of\n    structure viewed from two different perspectives. Logical connectives\n    correspond to programming constructs, and proofs correspond to executable\n    programs. As a result, writing a correct program becomes a form of proving\n    a theorem, and proving a theorem becomes a way of constructing a program.\n    This unification helps explain why systems like Rocq work the way they do,\n    and it forms the foundation for modern ideas in programming languages and\n    formal verification.\n\n    Historical note: Haskell B. Curry discovered this correspondence in the\n    1930s in his work on combinatory logic. William A. Howard later adapted it\n    to another logical system, the sequent calculus, in 1969, and extended the\n    analogy to show that computation corresponds to proof simplification.\n    Building on this connection, Per Martin-Löf developed constructive type\n    theory (on which Rocq itself is based) in the 1970s. The presentation in\n    this chapter follows [Sørensen and Urzyczyn 2006] (in Bib.v). *)",
+      "type": "prose"
+    },
+    {
+      "start": 3033,
+      "end": 3098,
+      "content": "\n\nFrom Stdlib Require Import List String.\nImport ListNotations.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 3098,
+      "end": 3238,
+      "content": "(** We will first develop the correspondence in a setting that focuses\n    on implication. Later we will add conjunction and disjunction. *)",
+      "type": "prose"
+    },
+    {
+      "start": 3238,
+      "end": 3263,
+      "content": "\n\nModule Implicational.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 3263,
+      "end": 3334,
+      "content": "(* ################################################################# *)",
+      "type": "comment"
+    },
+    {
+      "start": 3334,
+      "end": 3335,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 3335,
+      "end": 3349,
+      "content": "(** * Logic *)",
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "start": 3349,
+      "end": 3351,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 3351,
+      "end": 4070,
+      "content": "(** So far we have been doing logic _with_ Rocq -- that is, with its\n    definitions of logical connectives like conjunction and disjunction, and\n    with its rules about how proofs can be formed. But to make the\n    correspondence precise, we need to do logic _embedded in_ Rocq -- that is,\n    to define the syntax of logical propositions with an inductive type,\n    and to define the proof rules with an inductively-defined proposition.\n\n    The logic formalized here is known as _propositional constructive logic_.\n    It is propositional because it does not contain quantifiers. It is\n    constructive for the same reasons we studied in [Logic]: it does not\n    include excluded middle (or an equivalent axiom). *)",
+      "type": "prose"
+    },
+    {
+      "start": 4070,
+      "end": 4072,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 4072,
+      "end": 4143,
+      "content": "(* ================================================================= *)",
+      "type": "comment"
+    },
+    {
+      "start": 4143,
+      "end": 4144,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 4144,
+      "end": 4166,
+      "content": "(** ** Propositions *)",
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "start": 4166,
+      "end": 4168,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 4168,
+      "end": 4484,
+      "content": "(** We start by modeling propositions.\n\n    - An _atom_ is an atomic proposition, much like [P] in [P : Prop], as we\n      are accustomed to in Rocq. Atomic propositions are given names using\n      Rocq [string]s.\n\n    - An implication is the usual [P -> Q].\n\n    - The contradictory proposition is named [false]. *)",
+      "type": "prose"
+    },
+    {
+      "start": 4484,
+      "end": 4578,
+      "content": "\n\nInductive proposition :=\n  | atom (id : string)\n  | implies (p q : proposition)\n  | false.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 4578,
+      "end": 4679,
+      "content": "(** From that starting point, we can define negation and truth in terms\n    of other propositions. *)",
+      "type": "prose"
+    },
+    {
+      "start": 4679,
+      "end": 4808,
+      "content": "\n\nDefinition not (p : proposition) : proposition :=\n  implies p false.\n\nDefinition true : proposition :=\n  implies false false.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 4808,
+      "end": 4854,
+      "content": "(** Here are some examples of propositions. *)",
+      "type": "prose"
+    },
+    {
+      "start": 4854,
+      "end": 4877,
+      "content": "\n\nDefinition ex_P :=\n  ",
+      "type": "code"
+    },
+    {
+      "start": 4877,
+      "end": 4889,
+      "content": "(* P -> P *)",
+      "type": "comment"
+    },
+    {
+      "start": 4889,
+      "end": 4946,
+      "content": "\n  implies (atom \"P\") (atom \"P\").\n\nDefinition ex_PQ :=\n  ",
+      "type": "code"
+    },
+    {
+      "start": 4946,
+      "end": 4963,
+      "content": "(* P -> Q -> P *)",
+      "type": "comment"
+    },
+    {
+      "start": 4963,
+      "end": 5042,
+      "content": "\n  implies (atom \"P\") (implies (atom \"Q\") (atom \"P\")).\n\nDefinition ex_PQR :=\n  ",
+      "type": "code"
+    },
+    {
+      "start": 5042,
+      "end": 5083,
+      "content": "(* (P -> Q -> R) -> (P -> Q) -> P -> R *)",
+      "type": "comment"
+    },
+    {
+      "start": 5083,
+      "end": 5231,
+      "content": "\n  implies\n    (implies (atom \"P\") (implies (atom \"Q\") (atom \"R\")))\n    (implies (implies (atom \"P\") (atom \"Q\")) (implies (atom \"P\") (atom \"R\"))).\n\n",
+      "type": "code"
+    },
+    {
+      "start": 5231,
+      "end": 5302,
+      "content": "(* ================================================================= *)",
+      "type": "comment"
+    },
+    {
+      "start": 5302,
+      "end": 5303,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 5303,
+      "end": 5319,
+      "content": "(** ** Proofs *)",
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "start": 5319,
+      "end": 5321,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 5321,
+      "end": 6018,
+      "content": "(** What is a proof? What makes a proof correct or incorrect? In the\n    study of formal logic, a _proof system_ is a collection of axioms and\n    inference rules that describe how to form correct proofs. Here we present a\n    proof system known as _natural deduction_. It is based on a _provability_\n    relation, which characterizes when a proposition is provable from a set of\n    assumptions.\n\n    The provability relation is written [A |- p], where [p] is a proposition,\n    [A] is a set of propositions (the assumptions), and the _turnstile_ symbol\n    [|-] is pronounced \"proves\". It is defined with these inference rules, in\n    which we write [A, p] to mean the union of [A] and [{p}]: *)",
+      "type": "prose"
+    },
+    {
+      "start": 6018,
+      "end": 6020,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 6020,
+      "end": 6368,
+      "content": "(**\n\n        -------------------- (axiom)\n              A, p |- p\n\n              A, p |- q\n        -------------------- (implies intro)\n             A |- p -> q\n\n        A |- p -> q   A |- p\n        -------------------- (implies elim)\n              A |- q\n\n             A |- false\n        -------------------- (false elim)\n               A |- p\n\n*)",
+      "type": "prose"
+    },
+    {
+      "start": 6368,
+      "end": 6370,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 6370,
+      "end": 7941,
+      "content": "(** The rules can be interpreted as follows:\n\n    - Axiom: from a set of assumptions that includes [p], it follows that\n      [p] is provable -- that is, [p] holds \"by assumption.\"\n\n    - Implies introduction: if it is possible to prove [q] from the assumption\n      of [A, p], then it follows that [p -> q] is provable from the assumption\n      of [A]. That is, a proof of [p -> q] is a way of transforming the\n      assumption of [p] into a proof of [q]. The name of the rule indicates\n      that the implication connective [->] is _introduced_ in the conclusion;\n      it was not present in the premise.\n\n    - Implies elimination: if it is possible to prove [p -> q] as well as [p]\n      from [A], then it follows that [q] is provable from [A]. That is, since\n      there is a way of transforming an assumption of [p] into a proof of [q],\n      and since there is a proof of [p], it is possible to use those together\n      to construct a proof of [q]. The name of the rule indicates that [->]\n      is _eliminated_ in the conclusion; it was present in the premises.\n      This rule is commonly known as \"modus ponens\".\n\n    - False elimination: if it is possible to prove [false] from [A], then\n      the set of assumptions is inconsistent, so it follows that it is\n      possible to prove anything from [A] -- including an arbitrary\n      proposition [p]. This is the \"ex falso quodlibet\" principle.\n      Note that there is no inference rule for false introduction, since we\n      should never be able to prove [false] from a consistent set of\n      assumptions. *)",
+      "type": "prose"
+    },
+    {
+      "start": 7941,
+      "end": 7943,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 7943,
+      "end": 8158,
+      "content": "(** The natural deduction inference rules are straightforward to formalize\n    in Rocq. It is convenient to represent the set of assumptions as a list,\n    since we already have lots of experience with that type. *)",
+      "type": "prose"
+    },
+    {
+      "start": 8158,
+      "end": 8561,
+      "content": "\n\nInductive provable : list proposition -> proposition -> Prop :=\n  | axiom : forall A p,\n      In p A ->\n      provable A p\n  | implies_intro : forall A p q,\n      provable (p :: A) q ->\n      provable A (implies p q)\n  | implies_elim : forall A p q,\n      provable A (implies p q) ->\n      provable A p ->\n      provable A q\n  | false_elim : forall A p,\n      provable A false ->\n      provable A p.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 8561,
+      "end": 8617,
+      "content": "(** Here are some examples of using the proof system. *)",
+      "type": "prose"
+    },
+    {
+      "start": 8617,
+      "end": 8661,
+      "content": "\n\nExample ex_P_provable : provable [] ex_P.\n",
+      "type": "code"
+    },
+    {
+      "start": 8661,
+      "end": 8797,
+      "content": "(*\n         -------------------- (axiom)\n                p |- p\n         -------------------- (implies intro)\n              |- p -> p\n*)",
+      "type": "comment"
+    },
+    {
+      "start": 8797,
+      "end": 8932,
+      "content": "\nProof.\n  unfold ex_P. apply implies_intro.\n  apply axiom. simpl. left. reflexivity.\nQed.\n\nExample ex_PQ_provable : provable [] ex_PQ.\n",
+      "type": "code"
+    },
+    {
+      "start": 8932,
+      "end": 9121,
+      "content": "(*\n      ------------------- (axiom)\n           P, Q |- P\n      ------------------- (implies intro)\n          P |- Q -> P\n      ------------------- (implies intro)\n        |- P -> Q -> P\n*)",
+      "type": "comment"
+    },
+    {
+      "start": 9121,
+      "end": 9131,
+      "content": "\nProof.\n  ",
+      "type": "code"
+    },
+    {
+      "start": 9131,
+      "end": 9152,
+      "content": "(* WORKED IN CLASS *)",
+      "type": "comment"
+    },
+    {
+      "start": 9152,
+      "end": 9363,
+      "content": "\n  unfold ex_PQ. apply implies_intro. apply implies_intro.\n  apply axiom. simpl. right. left. reflexivity.\nQed.\n\nExample ex_mp : forall (P Q : string),\n  provable [implies (atom P) (atom Q); (atom P)] (atom Q).\n",
+      "type": "code"
+    },
+    {
+      "start": 9363,
+      "end": 9578,
+      "content": "(*\n    ------------------- (axiom)     -------------- (axiom)\n    P -> Q, P |- P -> Q             P -> Q, P |- P\n    ---------------------------------------------- (implies elim)\n                   P -> Q, P |- Q\n*)",
+      "type": "comment"
+    },
+    {
+      "start": 9578,
+      "end": 9588,
+      "content": "\nProof.\n  ",
+      "type": "code"
+    },
+    {
+      "start": 9588,
+      "end": 9609,
+      "content": "(* WORKED IN CLASS *)",
+      "type": "comment"
+    },
+    {
+      "start": 9609,
+      "end": 9757,
+      "content": "\n  intros P Q. apply implies_elim with (atom P).\n  - apply axiom. simpl. left. reflexivity.\n  - apply axiom. simpl. right. left. reflexivity.\nQed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 9757,
+      "end": 10002,
+      "content": "(** The use of the [axiom] rule followed by reasoning about [In] gets tedious.\n    We can automate it with the following little custom tactic. The techniques\n    used in the tactic will be explained in [Auto] (or alternatively\n    [AltAuto]). *)",
+      "type": "prose"
+    },
+    {
+      "start": 10002,
+      "end": 10527,
+      "content": "\n\nLtac by_assumption :=\n  constructor;\n  repeat match goal with\n  | |- In ?p (?h :: ?t) => simpl\n  | |- (?x = ?y) \\/ ?p => first [left; reflexivity | right]\n  | |- False => idtac \"by_assumption failed: not in assumptions\"; fail\n  end.\n\nExample in_assumptions : provable [atom \"P\"] (atom \"P\").\nProof.\n  by_assumption.\nQed.\n\nExample not_in_assumptions : provable [atom \"Q\"] (atom \"P\").\nProof.\n  by_assumption.\nAbort.\n\nExample ex_P_provable' : provable [] ex_P.\nProof.\n  unfold ex_P. apply implies_intro.\n  by_assumption.\nQed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 10527,
+      "end": 10584,
+      "content": "(** **** Exercise: 2 stars, standard (ex_PQR_provable) *)",
+      "type": "exercise_start",
+      "name": "ex_PQR_provable",
+      "stars": 2,
+      "category": "standard"
+    },
+    {
+      "start": 10584,
+      "end": 10586,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 10586,
+      "end": 10723,
+      "content": "(** Show that the third example proposition we originally gave is provable.\n    First, as a warmup, prove an equivalent of it in Rocq. *)",
+      "type": "prose"
+    },
+    {
+      "start": 10723,
+      "end": 10827,
+      "content": "\n\nTheorem ex_PQR_provable_rocq : forall (P Q R : Prop),\n  (P -> Q -> R) -> (P -> Q) -> P -> R.\nProof.\n  ",
+      "type": "code",
+      "declarations": [
+        "ex_PQR_provable_rocq"
+      ]
+    },
+    {
+      "start": 10827,
+      "end": 10845,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 10845,
+      "end": 10857,
+      "content": " Admitted.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 10857,
+      "end": 11095,
+      "content": "(** Second, prove it using natural deduction.\n\n    Tip: try sketching out the derivation with the inference rules on paper\n    first. The tricky part is finding the correct propositions to instantiate\n    [implies_elim] with each time. *)",
+      "type": "prose"
+    },
+    {
+      "start": 11095,
+      "end": 11155,
+      "content": "\n\nTheorem ex_PQR_provable_nd : provable [] ex_PQR.\nProof.\n  ",
+      "type": "code",
+      "declarations": [
+        "ex_PQR_provable_nd"
+      ]
+    },
+    {
+      "start": 11155,
+      "end": 11173,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 11173,
+      "end": 11185,
+      "content": " Admitted.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 11185,
+      "end": 11194,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 11194,
+      "end": 11196,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 11196,
+      "end": 11264,
+      "content": "(** **** Exercise: 3 stars, standard (more_provable_propositions) *)",
+      "type": "exercise_start",
+      "name": "more_provable_propositions",
+      "stars": 3,
+      "category": "standard"
+    },
+    {
+      "start": 11264,
+      "end": 11266,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 11266,
+      "end": 11314,
+      "content": "(** Prove each of the following propositions. *)",
+      "type": "prose"
+    },
+    {
+      "start": 11314,
+      "end": 11526,
+      "content": "\n\nTheorem implies_trans : forall (P Q R : string),\n  provable []\n  (implies (implies (atom P) (atom Q))\n           (implies (implies (atom Q) (atom R))\n                    (implies (atom P) (atom R)))).\nProof.\n  ",
+      "type": "code",
+      "declarations": [
+        "implies_trans"
+      ]
+    },
+    {
+      "start": 11526,
+      "end": 11544,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 11544,
+      "end": 11654,
+      "content": " Admitted.\n\nTheorem exfalso_quodlibet : forall (P : string),\n  provable [] (implies false (atom P)).\nProof.\n  ",
+      "type": "code",
+      "declarations": [
+        "exfalso_quodlibet"
+      ]
+    },
+    {
+      "start": 11654,
+      "end": 11672,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 11672,
+      "end": 11847,
+      "content": " Admitted.\n\nTheorem contrapositive : forall (P Q : string),\n  provable []\n  (implies (implies (atom P) (atom Q))\n           (implies (not (atom Q)) (not (atom P)))).\nProof.\n  ",
+      "type": "code",
+      "declarations": [
+        "contrapositive"
+      ]
+    },
+    {
+      "start": 11847,
+      "end": 11865,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 11865,
+      "end": 11877,
+      "content": " Admitted.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 11877,
+      "end": 11886,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 11886,
+      "end": 11888,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 11888,
+      "end": 11959,
+      "content": "(* ################################################################# *)",
+      "type": "comment"
+    },
+    {
+      "start": 11959,
+      "end": 11960,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 11960,
+      "end": 11977,
+      "content": "(** * Programs *)",
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "start": 11977,
+      "end": 11979,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 11979,
+      "end": 12746,
+      "content": "(** Much like we just embedded logic in Rocq, we now need to embed a\n    programming language in Rocq. That is, we model the syntax of programs\n    with inductive types, and we model type checking with an\n    inductively-defined proposition.\n\n    The language we formalize is the _simply-typed pure lambda calculus_.\n    It is a small but expressive core of functional programming: programs\n    consist of variables, functions, and function application. At this level\n    of detail, the correspondence between programs and proofs can be\n    stated cleanly and proved precisely. Moreover, this calculus already\n    captures the essential structure underlying typed functional languages,\n    so the results we obtain here generalize well beyond this minimal setting. *)",
+      "type": "prose"
+    },
+    {
+      "start": 12746,
+      "end": 12748,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 12748,
+      "end": 12819,
+      "content": "(* ================================================================= *)",
+      "type": "comment"
+    },
+    {
+      "start": 12819,
+      "end": 12820,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 12820,
+      "end": 12836,
+      "content": "(** ** Syntax *)",
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "start": 12836,
+      "end": 12838,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 12838,
+      "end": 13159,
+      "content": "(** We start by modeling the types of programs.\n\n    - A _type variable_ stands for an unknown type, much like the [X]\n      in [X : Type] that we have used when defining polymorphic lists\n      in Rocq. We again use Rocq [string]s as identifiers.\n\n    - An _arrow_ represents a function type, like [t1 -> t2] in Rocq. *)",
+      "type": "prose"
+    },
+    {
+      "start": 13159,
+      "end": 13229,
+      "content": "\n\nInductive type :=\n  | tvar (id : string)\n  | arrow (t1 t2 : type).\n\n",
+      "type": "code"
+    },
+    {
+      "start": 13229,
+      "end": 13595,
+      "content": "(** Next, we model program _expressions_ (aka _terms_).\n\n    - As usual we have _variables_.\n\n    - A function aka _abstraction_ is like [fun (x : t) => e] in Rocq.\n      It binds a variable, explicitly states the type of that variable,\n      and has an expression as its body.\n\n    - An _application_ applies a function to an argument, like [e1 e2] in\n      Rocq.*)",
+      "type": "prose"
+    },
+    {
+      "start": 13595,
+      "end": 13706,
+      "content": "\n\nInductive expr :=\n  | var (id : string)\n  | abs (id : string) (t : type) (e : expr)\n  | app (e1 e2 : expr).\n\n",
+      "type": "code"
+    },
+    {
+      "start": 13706,
+      "end": 13748,
+      "content": "(** Here are some examples of programs. *)",
+      "type": "prose"
+    },
+    {
+      "start": 13748,
+      "end": 13777,
+      "content": "\n\nDefinition e_I : expr :=\n  ",
+      "type": "code"
+    },
+    {
+      "start": 13777,
+      "end": 13797,
+      "content": "(* fun (x:T) => x *)",
+      "type": "comment"
+    },
+    {
+      "start": 13797,
+      "end": 13858,
+      "content": "\n  abs \"x\" (tvar \"T\") (var \"x\").\n\nDefinition e_K : expr :=\n  ",
+      "type": "code"
+    },
+    {
+      "start": 13858,
+      "end": 13884,
+      "content": "(* fun (x:T) (y:U) => x *)",
+      "type": "comment"
+    },
+    {
+      "start": 13884,
+      "end": 13966,
+      "content": "\n  abs \"x\" (tvar \"T\") (abs \"y\" (tvar \"U\") (var \"x\")).\n\nDefinition e_S : expr :=\n  ",
+      "type": "code"
+    },
+    {
+      "start": 13966,
+      "end": 14015,
+      "content": "(* fun (x:T->U->V) (y:T->U) (z:T) => x z (y z) *)",
+      "type": "comment"
+    },
+    {
+      "start": 14015,
+      "end": 14227,
+      "content": "\n  abs \"x\" (arrow (tvar \"T\") (arrow (tvar \"U\") (tvar \"V\")))\n    (abs \"y\" (arrow (tvar \"T\") (tvar \"U\"))\n      (abs \"z\" (tvar \"T\")\n        (app (app (var \"x\") (var \"z\"))\n             (app (var \"y\") (var \"z\"))))).\n\n",
+      "type": "code"
+    },
+    {
+      "start": 14227,
+      "end": 14298,
+      "content": "(* ================================================================= *)",
+      "type": "comment"
+    },
+    {
+      "start": 14298,
+      "end": 14299,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 14299,
+      "end": 14322,
+      "content": "(** ** Type Checking *)",
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "start": 14322,
+      "end": 14324,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 14324,
+      "end": 15288,
+      "content": "(** A _type system_ is a collection of axioms and inference rules for\n    determining whether a program is well-typed. Because our little programming\n    language explicitly states the type of each variable as part of the [abs]\n    syntax, it is quite easy to build a type system for the language. In\n    particular, we do not need to infer any types.\n\n    The basis for our type system is a _typing_ relation written [E |- e : t],\n    where [e] is an expression, [t] is a type, [E] is a _typing environment_\n    that records the types of variables, and as usual the colon is pronounced\n    \"has type\".\n\n    The typing environment can be thought of as a _partial map_ that binds\n    identifiers to types. We write [E, x:t] to denote the map that contains\n    all the bindings of [E] as well as a binding from [x] to [t]. We assume\n    (without loss of generality -- variables can be renamed as needed) in\n    that notation that [x] was not already bound in [E]. *)",
+      "type": "prose"
+    },
+    {
+      "start": 15288,
+      "end": 15290,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 15290,
+      "end": 15706,
+      "content": "(** The typing relation is defined with the following inference rules:\n\n        ---------------------------------- (t-var)\n                E, x : t |- x : t\n\n              E, x : t1 |- e : t2\n        ---------------------------------- (t-abs)\n        E |- fun (x : t1) => e : t1 -> t2\n\n        E |- e1 : t1 -> t2    E |- e2 : t1\n        ---------------------------------- (t-app)\n                 E |- e1 e2 : t2\n\n*)",
+      "type": "prose"
+    },
+    {
+      "start": 15706,
+      "end": 15708,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 15708,
+      "end": 16196,
+      "content": "(** The rules can be interpreted as follows:\n\n    - T-Var: if the typing environment binds [x] to [t], then [x] has type [t]\n      in that environment.\n\n    - T-Abs: if [e] has type [t2] in a typing environment that binds [x] to\n      [t1], then the function [fun (x : t1) => e], created by abstracting [x],\n      has type [t1 -> t2].\n\n    - T-App: if [e1] is a function with type [t1 -> t2] and [e2] has type [t1],\n      then applying [e1] to input [e2] yields an output of type [t2]. *)",
+      "type": "prose"
+    },
+    {
+      "start": 16196,
+      "end": 16198,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 16198,
+      "end": 16496,
+      "content": "(** As a simple representation of partial maps, we use an _association list_,\n    that is, a list of pairs, where the first component of the pair is a _key_\n    and the second component is the value to which that key is bound. For\n    simplicity, we omit any checking to prohibit duplicate keys. *)",
+      "type": "prose"
+    },
+    {
+      "start": 16496,
+      "end": 16540,
+      "content": "\n\nDefinition tenv := list (string * type).\n\n",
+      "type": "code"
+    },
+    {
+      "start": 16540,
+      "end": 16620,
+      "content": "(** The type system inference rules are straightforward to formalize in Rocq. *)",
+      "type": "prose"
+    },
+    {
+      "start": 16620,
+      "end": 16987,
+      "content": "\n\nInductive hastype : tenv -> expr -> type -> Prop :=\n  | t_var : forall E x t,\n      In (x, t) E ->\n      hastype E (var x) t\n  | t_abs : forall E x t1 e t2,\n      hastype ((x, t1) :: E) e t2 ->\n      hastype E (abs x t1 e) (arrow t1 t2)\n  | t_app : forall E e1 t1 t2 e2,\n      hastype E e1 (arrow t1 t2) ->\n      hastype E e2 t1 ->\n      hastype E (app e1 e2) t2.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 16987,
+      "end": 17131,
+      "content": "(** The example programs given above are all well-typed. Our [by_assumption]\n    tactic continues to work equally well for association lists. *)",
+      "type": "prose"
+    },
+    {
+      "start": 17131,
+      "end": 17203,
+      "content": "\n\nExample e_I_typable :\n  hastype [] e_I (arrow (tvar \"T\") (tvar \"T\")).\n",
+      "type": "code"
+    },
+    {
+      "start": 17203,
+      "end": 17365,
+      "content": "(*\n        ---------------------------- (t-var)\n               x : T |- x : T\n        ---------------------------- (t-abs)\n        |- fun (x : T) => x : T -> T\n*)",
+      "type": "comment"
+    },
+    {
+      "start": 17365,
+      "end": 17510,
+      "content": "\nProof.\n  unfold e_I. apply t_abs. by_assumption.\nQed.\n\nExample e_K_typable :\n  hastype [] e_K (arrow (tvar \"T\") (arrow (tvar \"U\") (tvar \"T\"))).\n",
+      "type": "code"
+    },
+    {
+      "start": 17510,
+      "end": 17847,
+      "content": "(*\n      ------------------------------------------------ (t-var)\n                   x : T, y : U |- x : T\n      ------------------------------------------------ (t-abs)\n            x : T |- fun (y : U) => x : U -> T\n      ------------------------------------------------ (t-abs)\n      |- fun (x : T) => fun (y : U) => x : T -> U -> T\n*)",
+      "type": "comment"
+    },
+    {
+      "start": 17847,
+      "end": 17857,
+      "content": "\nProof.\n  ",
+      "type": "code"
+    },
+    {
+      "start": 17857,
+      "end": 17878,
+      "content": "(* WORKED IN CLASS *)",
+      "type": "comment"
+    },
+    {
+      "start": 17878,
+      "end": 17940,
+      "content": "\n  unfold e_K. apply t_abs. apply t_abs. by_assumption.\nQed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 17940,
+      "end": 17993,
+      "content": "(** **** Exercise: 2 stars, standard (e_S_typable) *)",
+      "type": "exercise_start",
+      "name": "e_S_typable",
+      "stars": 2,
+      "category": "standard"
+    },
+    {
+      "start": 17993,
+      "end": 17995,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 17995,
+      "end": 18111,
+      "content": "(** Show that the third example program from above is typable.\n    Tip: try drawing out the proof on paper first. *)",
+      "type": "prose"
+    },
+    {
+      "start": 18111,
+      "end": 18320,
+      "content": "\n\nTheorem e_S_typable :\n  hastype [] e_S\n    (arrow (arrow (tvar \"T\") (arrow (tvar \"U\") (tvar \"V\")))\n           (arrow (arrow (tvar \"T\") (tvar \"U\"))\n                  (arrow (tvar \"T\") (tvar \"V\")))).\nProof.\n  ",
+      "type": "code",
+      "declarations": [
+        "e_S_typable"
+      ]
+    },
+    {
+      "start": 18320,
+      "end": 18338,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 18338,
+      "end": 18350,
+      "content": " Admitted.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 18350,
+      "end": 18359,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 18359,
+      "end": 18361,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 18361,
+      "end": 18424,
+      "content": "(** **** Exercise: 3 stars, standard (more_typable_programs) *)",
+      "type": "exercise_start",
+      "name": "more_typable_programs",
+      "stars": 3,
+      "category": "standard"
+    },
+    {
+      "start": 18424,
+      "end": 18688,
+      "content": "\n\nDefinition prog_B :=\n  (abs \"g\" (arrow (tvar \"Y\") (tvar \"Z\"))\n    (abs \"f\" (arrow (tvar \"X\") (tvar \"Y\"))\n      (abs \"x\" (tvar \"X\")\n        (app (var \"g\") (app (var \"f\") (var \"x\")))))).\n\nTheorem prog_B_typable : exists (T : type),\n  hastype [] prog_B T.\nProof.\n  ",
+      "type": "code",
+      "declarations": [
+        "prog_B",
+        "prog_B_typable"
+      ]
+    },
+    {
+      "start": 18688,
+      "end": 18706,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 18706,
+      "end": 18981,
+      "content": " Admitted.\n\nDefinition prog_C :=\n  (abs \"f\" (arrow (tvar \"X\") (arrow (tvar \"Y\") (tvar \"Z\" )))\n    (abs \"y\" (tvar \"Y\")\n      (abs \"x\" (tvar \"X\")\n        (app (app (var \"f\") (var \"x\")) (var \"y\"))))).\n\nTheorem prog_C_typable : exists (T : type),\n  hastype [] prog_C T.\nProof.\n  ",
+      "type": "code",
+      "declarations": [
+        "prog_C",
+        "prog_C_typable"
+      ]
+    },
+    {
+      "start": 18981,
+      "end": 18999,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 18999,
+      "end": 19215,
+      "content": " Admitted.\n\nDefinition prog_W_type :=\n  arrow (arrow (tvar \"X\") (arrow (tvar \"X\") (tvar \"Y\")))\n        (arrow (tvar \"X\") (tvar \"Y\")).\n\nTheorem prog_W_typable : exists (e : expr),\n  hastype [] e prog_W_type.\nProof.\n  ",
+      "type": "code",
+      "declarations": [
+        "prog_W_type",
+        "prog_W_typable"
+      ]
+    },
+    {
+      "start": 19215,
+      "end": 19233,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 19233,
+      "end": 19245,
+      "content": " Admitted.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 19245,
+      "end": 19254,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 19254,
+      "end": 19256,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 19256,
+      "end": 19327,
+      "content": "(* ################################################################# *)",
+      "type": "comment"
+    },
+    {
+      "start": 19327,
+      "end": 19328,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 19328,
+      "end": 19355,
+      "content": "(** * The Correspondence *)",
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "start": 19355,
+      "end": 19357,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 19357,
+      "end": 19921,
+      "content": "(** Using the formalizations of provability and typability, we can now\n    make the Curry-Howard correspondence precise. Rather than treating it\n    as an informal analogy, we will compare the inference rules of the\n    proof system with those of the type system.\n\n    The key idea is that each logical rule has a corresponding typing rule,\n    and that typing derivations can be viewed as proof derivations with\n    additional computational content. To see this, we examine the rules\n    side by side and observe how they express the same underlying structure. *)",
+      "type": "prose"
+    },
+    {
+      "start": 19921,
+      "end": 19923,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 19923,
+      "end": 19994,
+      "content": "(* ================================================================= *)",
+      "type": "comment"
+    },
+    {
+      "start": 19994,
+      "end": 19995,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 19995,
+      "end": 20022,
+      "content": "(** ** Arrow Elimination *)",
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "start": 20022,
+      "end": 20024,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 20024,
+      "end": 20155,
+      "content": "(** First, consider the rules that involve eliminating an arrow, whether it's a\n    function type arrow or an implication arrow: *)",
+      "type": "prose"
+    },
+    {
+      "start": 20155,
+      "end": 20157,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 20157,
+      "end": 20417,
+      "content": "(**\n\n        E |- e1 : t1 -> t2    E |- e2 : t1\n        ---------------------------------- (t-app)\n                E |- e1 e2 : t2\n\n            A |- p -> q         A |- p\n        ---------------------------------- (implies elim)\n                     A |- q\n\n*)",
+      "type": "prose"
+    },
+    {
+      "start": 20417,
+      "end": 20419,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 20419,
+      "end": 20549,
+      "content": "(** Observe what happens if we erase from [t-app] everything between\n    each turnstile [|-] (exclusive) and colon (inclusive): *)",
+      "type": "prose"
+    },
+    {
+      "start": 20549,
+      "end": 20551,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 20551,
+      "end": 20812,
+      "content": "(**\n\n            E |- t1 -> t2       E |- t1\n        ---------------------------------- (t-app-erased)\n                     E |- t2\n\n            A |- p -> q         A |- p\n        ---------------------------------- (implies elim)\n                     A |- q\n\n*)",
+      "type": "prose"
+    },
+    {
+      "start": 20812,
+      "end": 20814,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 20814,
+      "end": 21407,
+      "content": "(** The resulting rule (even if it is no longer a well-formed typing rule)\n    looks _exactly_ like [implies elim]. This is no accident!\n\n    Recall that we can think of implication as a transformation: it takes a\n    proof of [p] and transforms it into a proof of [q]. Likewise, an arrow type\n    is a transformation: it takes an input of type [t1] and transforms it into\n    an output of type [t2].\n\n    The typing rule [t-app] thus is expressing the same idea as the provability\n    rule [implies elimination], but augments it with the code [e1] that\n    accomplishes the transformation. *)",
+      "type": "prose"
+    },
+    {
+      "start": 21407,
+      "end": 21409,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 21409,
+      "end": 21480,
+      "content": "(* ================================================================= *)",
+      "type": "comment"
+    },
+    {
+      "start": 21480,
+      "end": 21481,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 21481,
+      "end": 21509,
+      "content": "(** ** Arrow Introduction *)",
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "start": 21509,
+      "end": 21511,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 21511,
+      "end": 21579,
+      "content": "(** Second, consider the rules that involve introducing an arrow: *)",
+      "type": "prose"
+    },
+    {
+      "start": 21579,
+      "end": 21581,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 21581,
+      "end": 21835,
+      "content": "(**\n\n              E, x : t1 |- e : t2\n        --------------------------------- (t-abs)\n        E |- fun (x : t1) => e : t1 -> t2\n\n                    A, p |- q\n        --------------------------------- (implies intro)\n                   A |- p -> q\n\n*)",
+      "type": "prose"
+    },
+    {
+      "start": 21835,
+      "end": 21837,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 21837,
+      "end": 21962,
+      "content": "(** As before, if we erase the programs from [t-abs], we obtain a rule\n    that looks exactly like [implies introduction]: *)",
+      "type": "prose"
+    },
+    {
+      "start": 21962,
+      "end": 21964,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 21964,
+      "end": 22211,
+      "content": "(**\n\n                   E, t1 |- t2\n        --------------------------------- (t-abs-erased)\n                  E |- t1 -> t2\n\n                    A, p |- q\n        --------------------------------- (implies intro)\n                   A |- p -> q\n*)",
+      "type": "prose"
+    },
+    {
+      "start": 22211,
+      "end": 22213,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 22213,
+      "end": 22483,
+      "content": "(** Again, this is no accident. Both express the idea of how to create a\n    transformer, whether that is an implication or a function. The typing rule\n    [t-abs] is just more explicit by providing the code [fun (x : t1) => e]\n    that implements the transformation. *)",
+      "type": "prose"
+    },
+    {
+      "start": 22483,
+      "end": 22485,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 22485,
+      "end": 22556,
+      "content": "(* ================================================================= *)",
+      "type": "comment"
+    },
+    {
+      "start": 22556,
+      "end": 22557,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 22557,
+      "end": 22578,
+      "content": "(** ** Assumptions *)",
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "start": 22578,
+      "end": 22580,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 22580,
+      "end": 22690,
+      "content": "(** Third and finally, consider the rules that involve assumptions, and the\n    erasure of the typing rule: *)",
+      "type": "prose"
+    },
+    {
+      "start": 22690,
+      "end": 22692,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 22692,
+      "end": 22881,
+      "content": "(**\n\n        ----------------- (t-var)\n        E, x : t |- x : t\n\n        ----------------- (t-var-erased)\n            E, t |- t\n\n        ----------------- (axiom)\n            A, p |- p\n\n*)",
+      "type": "prose"
+    },
+    {
+      "start": 22881,
+      "end": 22883,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 22883,
+      "end": 23049,
+      "content": "(** Again, [t-var-erased] looks exactly like its logical companion [axiom].\n    The rules are expressing the same basic principle of reasoning \"by\n    assumption.\" *)",
+      "type": "prose"
+    },
+    {
+      "start": 23049,
+      "end": 23051,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 23051,
+      "end": 23122,
+      "content": "(* ================================================================= *)",
+      "type": "comment"
+    },
+    {
+      "start": 23122,
+      "end": 23123,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 23123,
+      "end": 23159,
+      "content": "(** ** Proving the Correspondence *)",
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "start": 23159,
+      "end": 23161,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 23161,
+      "end": 23415,
+      "content": "(** We saw above that by erasing programs from typability rules, we are\n    left essentially with provability rules. Thus, any derivation of\n    the type of a program also establishes a derivation of the provability\n    of a corresponding proposition. *)",
+      "type": "prose"
+    },
+    {
+      "start": 23415,
+      "end": 23417,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 23417,
+      "end": 24163,
+      "content": "(** For example, here is a derivation of the type [X -> (Y -> X)] of a program:\n\n        ------------------------------------------------- (t-var)\n                         x:X, y:Y |- x : X\n        ------------------------------------------------- (t-abs)\n                  x:X |- fun (y:Y) => x : Y -> X\n        ------------------------------------------------- (t-abs)\n        |- fun (x:X) => (fun (y:Y) => x)) : X -> (Y -> X)\n\nAnd by erasing the code from that derivation we are left with a derivation\nof the provability of [X -> (Y -> X)]:\n\n        ---------------- (axiom)\n            X, Y |- X\n        ---------------- (implies introduction)\n          X |- Y -> X\n        ---------------- (implies introduction)\n        |- X -> (Y -> X)\n\n*)",
+      "type": "prose"
+    },
+    {
+      "start": 24163,
+      "end": 24165,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 24165,
+      "end": 24651,
+      "content": "(** Therefore, our logical proof system rules are in a correspondence with our\n    type system rules:\n\n    - [axiom] corresponds to [t_var].\n\n    - [implies_intro] corresponds to [t_abs].\n\n    - [implies_elim] corresponds to [t_app].\n\n    And therefore there is a correspondence between logical connectives and\n    programming language features:\n\n    - _Propositional variables_ correspond to _program variables_.\n\n    - _Implication_ corresponds to _functions and application_.\n\n    *)",
+      "type": "prose"
+    },
+    {
+      "start": 24651,
+      "end": 24653,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 24653,
+      "end": 24829,
+      "content": "(** There is a small mismatch, however, between our data structures for\n    types and propositions. We can use the following function to\n    convert a type to a proposition: *)",
+      "type": "prose"
+    },
+    {
+      "start": 24829,
+      "end": 25193,
+      "content": "\n\nFixpoint proposition_of_type (t : type) : proposition :=\n  match t with\n  | tvar x => atom x\n  | arrow t1 t2 =>\n    implies (proposition_of_type t1) (proposition_of_type t2)\n  end.\n\nExample pot_XY :\n  proposition_of_type\n    (arrow (tvar \"X\") (arrow (tvar \"Y\") (tvar \"X\")))\n  =\n    (implies (atom \"X\") (implies (atom \"Y\") (atom \"X\"))).\nProof. reflexivity. Qed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 25193,
+      "end": 25297,
+      "content": "(** With the help of that function, we can convert a type environment into a\n    list of assumptions: *)",
+      "type": "prose"
+    },
+    {
+      "start": 25297,
+      "end": 25551,
+      "content": "\n\nDefinition assumptions_of_tenv (E : tenv) : list proposition :=\n  map proposition_of_type (map snd E).\n\nExample aot_XY :\n  assumptions_of_tenv\n    [(\"x\"%string, tvar \"X\"); (\"y\"%string, tvar \"Y\")]\n  =\n    [atom \"X\"; atom \"Y\"].\nProof. reflexivity. Qed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 25551,
+      "end": 25599,
+      "content": "(** **** Exercise: 2 stars, standard (in_snd) *)",
+      "type": "exercise_start",
+      "name": "in_snd",
+      "stars": 2,
+      "category": "standard"
+    },
+    {
+      "start": 25599,
+      "end": 25601,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 25601,
+      "end": 25710,
+      "content": "(** The following lemma should be useful in the main theorem below. Hint: proceed by\n    induction on [l]. *)",
+      "type": "prose"
+    },
+    {
+      "start": 25710,
+      "end": 25850,
+      "content": "\n\nLemma in_snd : forall (X Y Z : Type) (x : X) (y : Y) (f : Y -> Z) (l : list (X*Y)),\n  In (x, y) l -> In (f y) (map f (map snd l)).\nProof. ",
+      "type": "code",
+      "declarations": [
+        "in_snd"
+      ]
+    },
+    {
+      "start": 25850,
+      "end": 25868,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 25868,
+      "end": 25880,
+      "content": " Admitted.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 25880,
+      "end": 25889,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 25889,
+      "end": 25891,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 25891,
+      "end": 25945,
+      "content": "(** **** Exercise: 3 stars, standard (curry_howard) *)",
+      "type": "exercise_start",
+      "name": "curry_howard",
+      "stars": 3,
+      "category": "standard"
+    },
+    {
+      "start": 25945,
+      "end": 25947,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 25947,
+      "end": 26401,
+      "content": "(** At last we can state the first of two main theorems of the Curry-Howard\n    correspondence: if [E |- e : t] then [E |- t] after applying appropriate\n    conversion functions to [E] and [t]. That is, a derivation of typability for a\n    program also yields a derivation of provability for a proposition.\n    (We return to the second of the two main theorems at the end of the chapter.)\n\n    Hint: proceed by induction on the evidence for [hastype]. *)",
+      "type": "prose"
+    },
+    {
+      "start": 26401,
+      "end": 26526,
+      "content": "\n\nTheorem curry_howard : forall E e t,\n  hastype E e t ->\n  provable (assumptions_of_tenv E) (proposition_of_type t).\nProof. ",
+      "type": "code",
+      "declarations": [
+        "curry_howard"
+      ]
+    },
+    {
+      "start": 26526,
+      "end": 26544,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 26544,
+      "end": 26556,
+      "content": " Admitted.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 26556,
+      "end": 26565,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 26565,
+      "end": 26587,
+      "content": "\n\nEnd Implicational.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 26587,
+      "end": 26658,
+      "content": "(* ################################################################# *)",
+      "type": "comment"
+    },
+    {
+      "start": 26658,
+      "end": 26659,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 26659,
+      "end": 26714,
+      "content": "(** * Extending the Correspondence to Larger Systems *)",
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "start": 26714,
+      "end": 26739,
+      "content": "\n\nModule Propositional.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 26739,
+      "end": 26810,
+      "content": "(* ================================================================= *)",
+      "type": "comment"
+    },
+    {
+      "start": 26810,
+      "end": 26811,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 26811,
+      "end": 26862,
+      "content": "(** ** Logic: Adding Conjunction and Disjunction *)",
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "start": 26862,
+      "end": 26864,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 26864,
+      "end": 26968,
+      "content": "(** Now we extend the development to a full propositional logic with conjunction\n    and disjunction. *)",
+      "type": "prose"
+    },
+    {
+      "start": 26968,
+      "end": 27318,
+      "content": "\n\nInductive proposition :=\n  | atom (id : string)\n  | implies (p q : proposition)\n  | and (p q : proposition)\n  | or (p q : proposition)\n  | false.\n\nDefinition not (f : proposition) : proposition :=\n  implies f false.\n\nDefinition true : proposition :=\n  implies false false.\n\nDefinition iff (p q : proposition) :=\n  and (implies p q) (implies q p).\n\n",
+      "type": "code"
+    },
+    {
+      "start": 27318,
+      "end": 27367,
+      "content": "(** The new proof system rules are as follows: *)",
+      "type": "prose"
+    },
+    {
+      "start": 27367,
+      "end": 27369,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 27369,
+      "end": 27875,
+      "content": "(**\n\n        A |- p   A |- q\n        --------------- (and intro)\n          A |- p /\\ q\n\n        A |- p /\\ q\n        ----------- (and elim L)\n          A |- p\n\n        A |- p /\\ q\n        ----------- (and elim R)\n          A |- q\n\n          A |- p\n        ----------- (or intro L)\n        A |- p \\/ q\n\n          A |- q\n        ----------- (or intro R)\n        A |- p \\/ q\n\n        A, p |- r    A, q |- r    A |- p \\/ q\n        ------------------------------------- (or elim)\n                      A |- r\n\n*)",
+      "type": "prose"
+    },
+    {
+      "start": 27875,
+      "end": 27877,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 27877,
+      "end": 29288,
+      "content": "(** The new rules can be interpreted as follows:\n\n    - And introduction: if it is possible to prove both [p] and [q] from\n      [A], then it follows that [p /\\ q] is provable from [A]. That is,\n      a proof of a conjunction consists of a proof of each component.\n\n    - And elimination (left): if it is possible to prove [p /\\ q] from [A],\n      then it follows that [p] is provable from [A]. That is, from a proof\n      of a conjunction, we can extract its first component.\n\n    - And elimination (right): if it is possible to prove [p /\\ q] from [A],\n      then it follows that [q] is provable from [A].\n\n    - Or introduction (left): if it is possible to prove [p] from [A], then\n      it follows that [p \\/ q] is provable from [A]. That is, to prove a\n      disjunction, it suffices to prove one of its components and identify\n      which component we proved (by choosing the left vs. right rule).\n\n    - Or introduction (right): if it is possible to prove [q] from [A], then\n      it follows that [p \\/ q] is provable from [A].\n\n    - Or elimination: if from [A, p] we can prove [r], and from [A, q] we can\n      prove [r], and we also have a proof of [p \\/ q] from [A], then it follows\n      that [r] is provable from [A]. That is, to use a proof of a disjunction,\n      we must consider both cases -- assuming [p] and assuming [q] -- and show\n      that the same conclusion [r] follows in each case. *)",
+      "type": "prose"
+    },
+    {
+      "start": 29288,
+      "end": 29290,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 29290,
+      "end": 29327,
+      "content": "(** We formalize those as follows. *)",
+      "type": "prose"
+    },
+    {
+      "start": 29327,
+      "end": 29395,
+      "content": "\n\nInductive provable : list proposition -> proposition -> Prop :=\n  ",
+      "type": "code"
+    },
+    {
+      "start": 29395,
+      "end": 29460,
+      "content": "(* The first four rules were part of our previous development. *)",
+      "type": "comment"
+    },
+    {
+      "start": 29460,
+      "end": 29798,
+      "content": "\n  | axiom : forall A p,\n      In p A ->\n      provable A p\n  | implies_intro : forall A p q,\n      provable (p :: A) q ->\n      provable A (implies p q)\n  | implies_elim : forall A p q,\n      provable A (implies p q) ->\n      provable A p ->\n      provable A q\n  | false_elim : forall A p,\n      provable A false ->\n      provable A p\n  ",
+      "type": "code"
+    },
+    {
+      "start": 29798,
+      "end": 29831,
+      "content": "(* The next six rules are new. *)",
+      "type": "comment"
+    },
+    {
+      "start": 29831,
+      "end": 30623,
+      "content": "\n  | and_intro : forall A p q,\n      provable A p ->\n      provable A q ->\n      provable A (and p q)\n  | and_elim_L : forall A p q,\n      provable A (and p q) ->\n      provable A p\n  | and_elim_R : forall A p q,\n      provable A (and p q) ->\n      provable A q\n  | or_intro_L : forall A p q,\n      provable A p ->\n      provable A (or p q)\n  | or_intro_R : forall A p q,\n      provable A q ->\n      provable A (or p q)\n  | or_elim : forall A p q r,\n      provable (p :: A) r ->\n      provable (q :: A) r ->\n      provable A (or p q) ->\n      provable A r.\n\nLtac by_assumption :=\n  constructor;\n  repeat match goal with\n  | |- In ?p (?h :: ?t) => simpl\n  | |- (?x = ?y) \\/ ?p => first [left; reflexivity | right]\n  | |- False => idtac \"by_assumption failed: not in assumptions\"; fail\n  end.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 30623,
+      "end": 30688,
+      "content": "(** **** Exercise: 2 stars, standard (false_iff_inconsistency) *)",
+      "type": "exercise_start",
+      "name": "false_iff_inconsistency",
+      "stars": 2,
+      "category": "standard"
+    },
+    {
+      "start": 30688,
+      "end": 30690,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 30690,
+      "end": 30750,
+      "content": "(** Prove that [false] is equivalent to an inconsistency. *)",
+      "type": "prose"
+    },
+    {
+      "start": 30750,
+      "end": 30864,
+      "content": "\n\nTheorem false_iff_inconsistency : forall (p : proposition),\n  provable [] (iff false (and p (not p))).\nProof.\n  ",
+      "type": "code",
+      "declarations": [
+        "false_iff_inconsistency"
+      ]
+    },
+    {
+      "start": 30864,
+      "end": 30882,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 30882,
+      "end": 30894,
+      "content": " Admitted.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 30894,
+      "end": 30903,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 30903,
+      "end": 30905,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 30905,
+      "end": 30955,
+      "content": "(** **** Exercise: 2 stars, standard (and_comm) *)",
+      "type": "exercise_start",
+      "name": "and_comm",
+      "stars": 2,
+      "category": "standard"
+    },
+    {
+      "start": 30955,
+      "end": 30957,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 30957,
+      "end": 30996,
+      "content": "(** Prove that [and] is commutative. *)",
+      "type": "prose"
+    },
+    {
+      "start": 30996,
+      "end": 31095,
+      "content": "\n\nTheorem and_comm : forall (p q : proposition),\n  provable [] (iff (and p q) (and q p)).\nProof.\n  ",
+      "type": "code",
+      "declarations": [
+        "and_comm"
+      ]
+    },
+    {
+      "start": 31095,
+      "end": 31113,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 31113,
+      "end": 31125,
+      "content": " Admitted.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 31125,
+      "end": 31134,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 31134,
+      "end": 31136,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 31136,
+      "end": 31185,
+      "content": "(** **** Exercise: 2 stars, standard (or_comm) *)",
+      "type": "exercise_start",
+      "name": "or_comm",
+      "stars": 2,
+      "category": "standard"
+    },
+    {
+      "start": 31185,
+      "end": 31187,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 31187,
+      "end": 31225,
+      "content": "(** Prove that [or] is commutative. *)",
+      "type": "prose"
+    },
+    {
+      "start": 31225,
+      "end": 31321,
+      "content": "\n\nTheorem or_comm : forall (p q : proposition),\n  provable [] (iff (or p q) (or q p)).\nProof.\n  ",
+      "type": "code",
+      "declarations": [
+        "or_comm"
+      ]
+    },
+    {
+      "start": 31321,
+      "end": 31339,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 31339,
+      "end": 31351,
+      "content": " Admitted.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 31351,
+      "end": 31360,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 31360,
+      "end": 31362,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 31362,
+      "end": 31416,
+      "content": "(** **** Exercise: 3 stars, standard (and_distr_or) *)",
+      "type": "exercise_start",
+      "name": "and_distr_or",
+      "stars": 3,
+      "category": "standard"
+    },
+    {
+      "start": 31416,
+      "end": 31418,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 31418,
+      "end": 31464,
+      "content": "(** Prove that [and] distributes over [or]. *)",
+      "type": "prose"
+    },
+    {
+      "start": 31464,
+      "end": 31591,
+      "content": "\n\nTheorem and_distr_or : forall (p q r : proposition),\n  provable [] (iff (and p (or q r)) (or (and p q) (and p r))).\nProof.\n  ",
+      "type": "code",
+      "declarations": [
+        "and_distr_or"
+      ]
+    },
+    {
+      "start": 31591,
+      "end": 31609,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 31609,
+      "end": 31621,
+      "content": " Admitted.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 31621,
+      "end": 31630,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 31630,
+      "end": 31632,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 31632,
+      "end": 31696,
+      "content": "(** **** Exercise: 3 stars, standard, optional (or_distr_and) *)",
+      "type": "exercise_start",
+      "name": "or_distr_and",
+      "stars": 3,
+      "category": "optional"
+    },
+    {
+      "start": 31696,
+      "end": 31698,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 31698,
+      "end": 31744,
+      "content": "(** Prove that [or] distributes over [and]. *)",
+      "type": "prose"
+    },
+    {
+      "start": 31744,
+      "end": 31870,
+      "content": "\n\nTheorem or_distr_and : forall (p q r : proposition),\n  provable [] (iff (or p (and q r)) (and (or p q) (or p r))).\nProof.\n  ",
+      "type": "code",
+      "declarations": [
+        "or_distr_and"
+      ]
+    },
+    {
+      "start": 31870,
+      "end": 31888,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 31888,
+      "end": 31900,
+      "content": " Admitted.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 31900,
+      "end": 31909,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 31909,
+      "end": 31911,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 31911,
+      "end": 31982,
+      "content": "(* ================================================================= *)",
+      "type": "comment"
+    },
+    {
+      "start": 31982,
+      "end": 31983,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 31983,
+      "end": 32044,
+      "content": "(** ** Programs: Adding Products, Sums, and the Empty Type *)",
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "start": 32044,
+      "end": 32046,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 32046,
+      "end": 34465,
+      "content": "(** Next we extend our programming language to have pairs and variants.\n\n    A _pair_ is just like the two-element pairs we've previously used in Rocq,\n    e.g., [(1, true)]. Each component of the pair has a potentially different\n    type. The type of a pair is a [product]. Informally, we write a product\n    type as [t1 * t2]. We introduce _projection_ functions [fst] and [snd] to\n    return the first and second components of pairs.\n\n    A _variant_ is like the following Rocq type:\n\n        Inductive sum (T1 T2 : Type) :=\n        | inl : T1 -> sum T1 T2\n        | inr : T2 -> sum T1 T2.\n\n    That is, it has two constructors named [inl] and [inr]. These are so-called\n    _injection_ functions that take a single value and inject it into the [sum]\n    type. The [l] and [r] stand for \"left\" and \"right\", i.e., whether the type\n    is [T1] on the left of the sum, or [T2] on the right. A value of a sum type\n    is thus a value of either type [T1] or [T2], along with a tag (the\n    constructor) to say which type it came from. Informally we write a sum type\n    as [T1 + T2].\n\n    To make use of a [sum], we add a [case] expression, which says how to\n    compute a result based on whether the value being examined is tagged with\n    [inl] or [inr]. Informally, we notate it as\n\n        case e of (x1 : t1) => e1 | (x2 : t2) => e2 end\n\n    That is much like the following Rocq expression:\n\n        match e with (x1 : t1) => e1 | (x2 : t2) => e2 end\n\n    In fact we would happily use \"match\" as the name for it, but that word is\n    reserved by Rocq. The type annotations are required for our [case]\n    expression so that we can avoid any worries about type inference or\n    reconstruction.\n\n    We also take this opportunity to introduce a new type and expression that\n    we will need much later on to complete the second of the main Curry-Howard\n    theorems. We introduce the _empty_ type, which has no values. It\n    corresponds to the [false] proposition.\n\n    And, we introduce the [magic] program, where [magic t e] is \"magically\" an\n    expression of type [t] as long as [e : empty] -- which of course is\n    impossible, since there are no values of the [empty] type. The [magic]\n    program somewhat resembles a type cast, except that type casts in some\n    languages allow arbitrary casting without justification, whereas [magic] is\n    justified by an impossible premise (a value of the empty type). *)",
+      "type": "prose"
+    },
+    {
+      "start": 34465,
+      "end": 34956,
+      "content": "\n\nInductive type :=\n  | tvar (id : string)\n  | arrow (t1 t2 : type)\n  | product (t1 t2 : type)\n  | sum (t1 t2 : type)\n  | empty.\n\nInductive expr :=\n  | var (id : string)\n  | abs (id : string) (t : type) (e : expr)\n  | app (e1 e2 : expr)\n  | magic (t : type) (e : expr)\n  | pair (e1 e2 : expr)\n  | fst (e : expr)\n  | snd (e : expr)\n  | inl (e1 : expr)\n  | inr (e2 : expr)\n  | case (e : expr) (id1 : string) (t1 : type) (e1 : expr)\n                    (id2 : string) (t2 : type) (e2 : expr).\n\n",
+      "type": "code"
+    },
+    {
+      "start": 34956,
+      "end": 35004,
+      "content": "(** The new type system rules are as follows: *)",
+      "type": "prose"
+    },
+    {
+      "start": 35004,
+      "end": 35006,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 35006,
+      "end": 35782,
+      "content": "(**\n\n          E |- e : empty\n        ------------------ (t-magic)\n        E |- magic t e : t\n\n        E |- e1 : t1    E |- e2 : t2\n        ---------------------------- (t-pair)\n        E |- pair e1 e2 : t1 * t2\n\n        E |- e : t1 * t2\n        ---------------- (t-fst)\n        E |- fst e : t1\n\n        E |- e : t1 * t2\n        ---------------- (t-snd)\n        E |- snd e : t2\n\n              E |- e : t1\n        -------------------- (t-inl)\n        E |- inl e : t1 + t2\n\n              E |- e : t2\n        -------------------- (t-inr)\n        E |- inr e : t1 + t2\n\n        E |- e : t1 + t2   E, x1:t1 |- e1 : t   E, x2:t2 |- e2 : t\n        ---------------------------------------------------------- (t-case)\n        E |- case e of (x1 : t1) => e1 | (x2 : t2) => e2 end : t\n\n*)",
+      "type": "prose"
+    },
+    {
+      "start": 35782,
+      "end": 35784,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 35784,
+      "end": 37197,
+      "content": "(** The new rules can be interpreted as follows:\n\n    - T-Magic: if [e] has type [empty], then [magic t e] has type [t] for\n      any [t]. That is, from an impossible value (one of type [empty]),\n      we can produce a value of any type.\n\n    - T-Pair: if [e1] has type [t1] and [e2] has type [t2], then the pair\n      [pair e1 e2] has type [t1 * t2]. That is, a pair packages together\n      two values, one of each type.\n\n    - T-Fst: if [e] has type [t1 * t2], then [fst e] has type [t1].\n      That is, from a pair, we can extract its first component.\n\n    - T-Snd: if [e] has type [t1 * t2], then [snd e] has type [t2].\n      That is, from a pair, we can extract its second component.\n\n    - T-Inl: if [e] has type [t1], then [inl e] has type [t1 + t2] for\n      any type [t2]. That is, we can inject a value into the left side\n      of a sum type.\n\n    - T-Inr: if [e] has type [t2], then [inr e] has type [t1 + t2] for\n      any type [t1]. That is, we can inject a value into the right side\n      of a sum type.\n\n    - T-Case: if [e] has type [t1 + t2], and if assuming [x1 : t1] we can\n      show that [e1] has type [t], and assuming [x2 : t2] we can show that\n      [e2] has type [t], then the case expression has type [t]. That is,\n      to use a value of sum type, we must consider both possibilities, one\n      for each injection, and ensure that both branches produce the same\n      type of result. *)",
+      "type": "prose"
+    },
+    {
+      "start": 37197,
+      "end": 37199,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 37199,
+      "end": 37236,
+      "content": "(** We formalize those as follows. *)",
+      "type": "prose"
+    },
+    {
+      "start": 37236,
+      "end": 37334,
+      "content": "\n\nDefinition tenv := list (string * type).\n\nInductive hastype : tenv -> expr -> type -> Prop :=\n  ",
+      "type": "code"
+    },
+    {
+      "start": 37334,
+      "end": 37400,
+      "content": "(* The first three rules were part of our previous development. *)",
+      "type": "comment"
+    },
+    {
+      "start": 37400,
+      "end": 37714,
+      "content": "\n  | t_var : forall E x t,\n      In (x, t) E ->\n      hastype E (var x) t\n  | t_abs : forall E x t1 e t2,\n      hastype ((x, t1) :: E) e t2 ->\n      hastype E (abs x t1 e) (arrow t1 t2)\n  | t_app : forall E e1 t1 t2 e2,\n      hastype E e1 (arrow t1 t2) ->\n      hastype E e2 t1 ->\n      hastype E (app e1 e2) t2\n  ",
+      "type": "code"
+    },
+    {
+      "start": 37714,
+      "end": 37749,
+      "content": "(* The next seven rules are new. *)",
+      "type": "comment"
+    },
+    {
+      "start": 37749,
+      "end": 38534,
+      "content": "\n  | t_magic : forall E e t,\n      hastype E e empty ->\n      hastype E (magic t e) t\n  | t_pair : forall E e1 e2 t1 t2,\n      hastype E e1 t1 ->\n      hastype E e2 t2 ->\n      hastype E (pair e1 e2) (product t1 t2)\n  | t_fst : forall E e t1 t2,\n      hastype E e (product t1 t2) ->\n      hastype E (fst e) t1\n  | t_snd : forall E e t1 t2,\n      hastype E e (product t1 t2) ->\n      hastype E (snd e) t2\n  | t_inl : forall E e t1 t2,\n      hastype E e t1 ->\n      hastype E (inl e) (sum t1 t2)\n  | t_inr : forall E e t1 t2,\n      hastype E e t2 ->\n      hastype E (inr e) (sum t1 t2)\n  | t_case : forall E e x1 t1 e1 x2 t2 e2 t,\n      hastype E e (sum t1 t2) ->\n      hastype ((x1, t1) :: E) e1 t ->\n      hastype ((x2, t2) :: E) e2 t ->\n      hastype E (case e x1 t1 e1 x2 t2 e2) t.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 38534,
+      "end": 38588,
+      "content": "(** **** Exercise: 2 stars, standard (swap_product) *)",
+      "type": "exercise_start",
+      "name": "swap_product",
+      "stars": 2,
+      "category": "standard"
+    },
+    {
+      "start": 38588,
+      "end": 38590,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 38590,
+      "end": 38653,
+      "content": "(** Show that there exists a program that can swap products. *)",
+      "type": "prose"
+    },
+    {
+      "start": 38653,
+      "end": 38789,
+      "content": "\n\nTheorem swap_product :\n  forall (t1 t2 : type), exists (e : expr),\n    hastype [] e (arrow (product t1 t2) (product t2 t1)).\nProof.\n  ",
+      "type": "code",
+      "declarations": [
+        "swap_product"
+      ]
+    },
+    {
+      "start": 38789,
+      "end": 38807,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 38807,
+      "end": 38819,
+      "content": " Admitted.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 38819,
+      "end": 38828,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 38828,
+      "end": 38830,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 38830,
+      "end": 38880,
+      "content": "(** **** Exercise: 2 stars, standard (swap_sum) *)",
+      "type": "exercise_start",
+      "name": "swap_sum",
+      "stars": 2,
+      "category": "standard"
+    },
+    {
+      "start": 38880,
+      "end": 38882,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 38882,
+      "end": 38941,
+      "content": "(** Show that there exists a program that can swap sums. *)",
+      "type": "prose"
+    },
+    {
+      "start": 38941,
+      "end": 39065,
+      "content": "\n\nTheorem swap_sum :\n  forall (t1 t2 : type), exists (e : expr),\n    hastype [] e (arrow (sum t1 t2) (sum t2 t1)).\nProof.\n  ",
+      "type": "code",
+      "declarations": [
+        "swap_sum"
+      ]
+    },
+    {
+      "start": 39065,
+      "end": 39083,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 39083,
+      "end": 39095,
+      "content": " Admitted.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 39095,
+      "end": 39104,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 39104,
+      "end": 39106,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 39106,
+      "end": 39178,
+      "content": "(** **** Exercise: 3 stars, standard (product_of_sum__sum_of_product) *)",
+      "type": "exercise_start",
+      "name": "product_of_sum__sum_of_product",
+      "stars": 3,
+      "category": "standard"
+    },
+    {
+      "start": 39178,
+      "end": 39180,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 39180,
+      "end": 39265,
+      "content": "(** Show that there exists a program that can distribute a product over\n    a sum. *)",
+      "type": "prose"
+    },
+    {
+      "start": 39265,
+      "end": 39475,
+      "content": "\n\nTheorem product_of_sum__sum_of_product :\n  forall (t1 t2 t3 : type), exists (e : expr),\n    hastype [] e (arrow (product t1 (sum t2 t3))\n                        (sum (product t1 t2) (product t1 t3))).\nProof. ",
+      "type": "code",
+      "declarations": [
+        "product_of_sum__sum_of_product"
+      ]
+    },
+    {
+      "start": 39475,
+      "end": 39493,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 39493,
+      "end": 39505,
+      "content": " Admitted.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 39505,
+      "end": 39514,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 39514,
+      "end": 39517,
+      "content": "\n\n\n",
+      "type": "code"
+    },
+    {
+      "start": 39517,
+      "end": 39588,
+      "content": "(* ================================================================= *)",
+      "type": "comment"
+    },
+    {
+      "start": 39588,
+      "end": 39589,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 39589,
+      "end": 39634,
+      "content": "(** ** Proving the Extended Correspondence *)",
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "start": 39634,
+      "end": 39636,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 39636,
+      "end": 40401,
+      "content": "(** The new rules we've added are also in a correspondence:\n\n    - [false_elim] corresponds to [t_magic].\n    - [and_intro] corresponds to [t_pair].\n    - [and_elim_L] corresponds to [t_fst].\n    - [and_elim_R] corresponds to [t_snd].\n    - [or_intro_L] corresponds to [t_inl].\n    - [or_intro_R] corresponds to [t_inr].\n    - [or_elim] corresponds to [t_case].\n\n    And therefore there is an extended correspondence between logical connectives\n    and programming language features:\n\n    - (_Propositional variables_ correspond to _program variables_.)\n    - (_Implication_ corresponds to _functions and application_.)\n    - _False_ corresponds to the _empty type_.\n    - _Conjunction_ corresponds to _pairs_.\n    - _Disjunction_ corresponds to _variants_.\n\n    *)",
+      "type": "prose"
+    },
+    {
+      "start": 40401,
+      "end": 40403,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 40403,
+      "end": 40637,
+      "content": "(** Now we can re-prove the first of the two main Curry-Howard theorems for our\n    extended logic and programming language. First, we extend our conversion\n    function to change products to conjunctions, and sums to disjunctions. *)",
+      "type": "prose"
+    },
+    {
+      "start": 40637,
+      "end": 41107,
+      "content": "\n\nFixpoint proposition_of_type (t : type) : proposition :=\n  match t with\n  | tvar x => atom x\n  | arrow t1 t2 =>\n    implies (proposition_of_type t1) (proposition_of_type t2)\n  | product t1 t2 =>\n    and (proposition_of_type t1) (proposition_of_type t2)\n  | sum t1 t2 =>\n    or (proposition_of_type t1) (proposition_of_type t2)\n  | empty => false\n  end.\n\nDefinition assumptions_of_tenv (E : tenv) : list proposition :=\n  map proposition_of_type (map Datatypes.snd E).\n\n",
+      "type": "code"
+    },
+    {
+      "start": 41107,
+      "end": 41170,
+      "content": "(** **** Exercise: 3 stars, standard (curry_howard_extended) *)",
+      "type": "exercise_start",
+      "name": "curry_howard_extended",
+      "stars": 3,
+      "category": "standard"
+    },
+    {
+      "start": 41170,
+      "end": 41172,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 41172,
+      "end": 41281,
+      "content": "(** Derivation of typability for a program still yields a derivation of\n    provability for a proposition. *)",
+      "type": "prose"
+    },
+    {
+      "start": 41281,
+      "end": 41283,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 41283,
+      "end": 41474,
+      "content": "(** Hint: the first three cases of the proof should go through with minimal\n    changes from your previous version. The new cases should be similar in\n    difficulty to the previous cases. *)",
+      "type": "prose"
+    },
+    {
+      "start": 41474,
+      "end": 41608,
+      "content": "\n\nTheorem curry_howard_extended : forall E e t,\n  hastype E e t ->\n  provable (assumptions_of_tenv E) (proposition_of_type t).\nProof. ",
+      "type": "code",
+      "declarations": [
+        "curry_howard_extended"
+      ]
+    },
+    {
+      "start": 41608,
+      "end": 41626,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 41626,
+      "end": 41638,
+      "content": " Admitted.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 41638,
+      "end": 41647,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 41647,
+      "end": 41649,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 41649,
+      "end": 41720,
+      "content": "(* ################################################################# *)",
+      "type": "comment"
+    },
+    {
+      "start": 41720,
+      "end": 41721,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 41721,
+      "end": 41786,
+      "content": "(** * The Second Main Theorem of the Correspondence (Advanced) *)",
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "start": 41786,
+      "end": 41788,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 41788,
+      "end": 42423,
+      "content": "(** So far, we have shown that if [E |- e : t] then [E |- t] after applying\n    appropriate conversion functions to [E] and [t]. That is, a derivation of\n    typability for a program also yields a derivation of provability for a\n    proposition.\n\n    What about the converse direction? Could we get a derivation of\n    typability from a derivation of provability? The answer is yes -- but it\n    takes more work. The reason for that is that in the original direction we\n    could erase information (the programs) from the derivations to do the\n    conversion. In this new direction, we have to _synthesize_ the missing\n    programs. *)",
+      "type": "prose"
+    },
+    {
+      "start": 42423,
+      "end": 42425,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 42425,
+      "end": 42519,
+      "content": "(** First, we define a function that converts a proposition to a string\n    representation. *)",
+      "type": "prose"
+    },
+    {
+      "start": 42519,
+      "end": 43002,
+      "content": "\n\nFixpoint string_of_proposition (p : proposition) : string :=\n  match p with\n  | atom id => \"(\" ++ id ++ \")\"\n  | implies p q =>\n    \"(implies \" ++ (string_of_proposition p) ++ \" \"\n                ++ (string_of_proposition q) ++ \")\"\n  | and p q =>\n    \"(and \" ++ (string_of_proposition p) ++ \" \"\n            ++ (string_of_proposition q) ++ \")\"\n  | or p q =>\n    \"(or \" ++ (string_of_proposition p) ++ \" \"\n           ++ (string_of_proposition q) ++ \")\"\n  | false => \"(false)\"\n  end.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 43002,
+      "end": 43093,
+      "content": "(** Second, we define a function that converts a proposition to\n    its equivalent type. *)",
+      "type": "prose"
+    },
+    {
+      "start": 43093,
+      "end": 43427,
+      "content": "\n\nFixpoint type_of_proposition (p : proposition) : type :=\n  match p with\n  | atom id => tvar id\n  | implies p q => arrow (type_of_proposition p) (type_of_proposition q)\n  | and p q => product (type_of_proposition p) (type_of_proposition q)\n  | or p q => sum (type_of_proposition p) (type_of_proposition q)\n  | false => empty\n  end.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 43427,
+      "end": 43581,
+      "content": "(** Third, we define a function to convert assumptions to a type\n    environment. Each assumption gets a name, which is its conversion\n    to a string. *)",
+      "type": "prose"
+    },
+    {
+      "start": 43581,
+      "end": 43717,
+      "content": "\n\nDefinition tenv_of_assumptions (A : list proposition) : tenv :=\n  map (fun p => (string_of_proposition p, type_of_proposition p)) A.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 43717,
+      "end": 43789,
+      "content": "(** Now we're ready for the second of the main Curry-Howard theorems. *)",
+      "type": "prose"
+    },
+    {
+      "start": 43789,
+      "end": 43791,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 43791,
+      "end": 43854,
+      "content": "(** **** Exercise: 4 stars, advanced (curry_howard_converse) *)",
+      "type": "exercise_start",
+      "name": "curry_howard_converse",
+      "stars": 4,
+      "category": "advanced"
+    },
+    {
+      "start": 43854,
+      "end": 43856,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 43856,
+      "end": 43986,
+      "content": "(** Prove that if a proposition is provable, then there is a well-typed\n    program whose type corresponds to that proposition. *)",
+      "type": "prose"
+    },
+    {
+      "start": 43986,
+      "end": 43988,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 43988,
+      "end": 44242,
+      "content": "(** Hint: proceed by induction on the evidence that [p] is provable.\n    In the (many) inductive cases, use the inductive hypotheses to\n    derive the existence of some subexpressions, then assemble those\n    into an expression with the required type. *)",
+      "type": "prose"
+    },
+    {
+      "start": 44242,
+      "end": 44384,
+      "content": "\n\nTheorem curry_howard_converse : forall A p,\n  provable A p ->\n  exists e, hastype (tenv_of_assumptions A) e (type_of_proposition p).\nProof. ",
+      "type": "code",
+      "declarations": [
+        "curry_howard_converse"
+      ]
+    },
+    {
+      "start": 44384,
+      "end": 44402,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 44402,
+      "end": 44414,
+      "content": " Admitted.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 44414,
+      "end": 44423,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 44423,
+      "end": 44445,
+      "content": "\n\nEnd Propositional.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 44445,
+      "end": 44516,
+      "content": "(* ################################################################# *)",
+      "type": "comment"
+    },
+    {
+      "start": 44516,
+      "end": 44517,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 44517,
+      "end": 44544,
+      "content": "(** * Further Extensions *)",
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "start": 44544,
+      "end": 44546,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 44546,
+      "end": 45851,
+      "content": "(** The Curry–Howard correspondence extends far beyond the systems we have\n    studied in this chapter. What we have seen here is just the beginning of a\n    much richer connection between logic and programming.\n\n    Many other logical constructs correspond to programming language features,\n    including:\n\n    - _Classical axioms_, which correspond to _control flow operators_\n      (e.g., mechanisms related to exceptions and non-local jumps).\n\n    - _First-order universal quantification_, which corresponds to\n      _dependent types_, where types may depend on values.\n\n    - _First-order existential quantification_, which corresponds to\n      _abstract types_, which hide implementation details.\n\n    - _Second-order propositional quantification_, which corresponds to\n      _polymorphism_, where programs can be written generically over types.\n\n    These correspondences are not just curiosities: they form the foundation\n    of modern type systems, proof assistants, and techniques for building\n    reliable software. The same ideas you have seen here reappear in the\n    design of programming languages, in the verification of critical systems,\n    and in ongoing research at the boundary of logic and computation.\n\n    See [Sørensen and Urzyczyn 2006] (in Bib.v) for a deeper exploration. *)",
+      "type": "prose"
+    },
+    {
+      "start": 45851,
+      "end": 45853,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 45853,
+      "end": 45875,
+      "content": "(* 2026-08-24 09:55 *)",
+      "type": "comment"
+    },
+    {
+      "start": 45875,
+      "end": 45876,
+      "content": "\n",
+      "type": "code"
+    }
+  ]
+}

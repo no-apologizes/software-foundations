@@ -1,0 +1,1246 @@
+{
+  "volume": "lf",
+  "chapter": "Rel",
+  "title": "Rel: Properties of Relations",
+  "order": 12,
+  "imports": "Set Warnings \"-notation-overridden\".\nFrom LF Require Export IndProp.",
+  "blocks": [
+    {
+      "start": 0,
+      "end": 37,
+      "content": "(** * Rel: Properties of Relations *)",
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "start": 37,
+      "end": 39,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 39,
+      "end": 618,
+      "content": "(** This short (and optional) chapter develops some basic definitions\n    and a few theorems about binary relations in Rocq.  The key\n    definitions are repeated where they are actually used (in the\n    [Smallstep] chapter of _Programming Language Foundations_),\n    so readers who are already comfortable with these ideas can safely\n    skim or skip this chapter.  However, relations are also a good\n    source of exercises for developing facility with Rocq's basic\n    reasoning facilities, so it may be useful to look at this material\n    just after the [IndProp] chapter. *)",
+      "type": "prose"
+    },
+    {
+      "start": 618,
+      "end": 690,
+      "content": "\n\nSet Warnings \"-notation-overridden\".\nFrom LF Require Export IndProp.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 690,
+      "end": 761,
+      "content": "(* ################################################################# *)",
+      "type": "comment"
+    },
+    {
+      "start": 761,
+      "end": 762,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 762,
+      "end": 780,
+      "content": "(** * Relations *)",
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "start": 780,
+      "end": 782,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 782,
+      "end": 950,
+      "content": "(** A binary _relation_ on a set [X] is a family of propositions\n    parameterized by two elements of [X] -- i.e., a proposition about\n    pairs of elements of [X].  *)",
+      "type": "prose"
+    },
+    {
+      "start": 950,
+      "end": 1002,
+      "content": "\n\nDefinition relation (X: Type) := X -> X -> Prop.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 1002,
+      "end": 1626,
+      "content": "(** Somewhat confusingly, the Rocq standard library hijacks the generic\n    term \"relation\" for this specific instance of the idea. To\n    maintain consistency with the library, we will do the same.  So,\n    henceforth, the Rocq identifier [relation] will always refer to a\n    binary relation _on_ some set (between the set and itself),\n    whereas in ordinary mathematical English the word \"relation\" can\n    refer either to this specific concept or the more general concept\n    of a relation between any number of possibly different sets.  The\n    context of the discussion should always make clear which is\n    meant. *)",
+      "type": "prose"
+    },
+    {
+      "start": 1626,
+      "end": 1628,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 1628,
+      "end": 1747,
+      "content": "(** An example relation on [nat] is [le], the less-than-or-equal-to\n    relation, which we usually write [n1 <= n2]. *)",
+      "type": "prose"
+    },
+    {
+      "start": 1747,
+      "end": 1759,
+      "content": "\n\nPrint le.\n",
+      "type": "code"
+    },
+    {
+      "start": 1759,
+      "end": 1892,
+      "content": "(* ====> Inductive le (n : nat) : nat -> Prop :=\n             le_n : n <= n\n           | le_S : forall m : nat, n <= m -> n <= S m *)",
+      "type": "comment"
+    },
+    {
+      "start": 1892,
+      "end": 1949,
+      "content": "\nCheck le : nat -> nat -> Prop.\nCheck le : relation nat.\n",
+      "type": "code"
+    },
+    {
+      "start": 1949,
+      "end": 2212,
+      "content": "(** (Why did we write it this way instead of starting with [Inductive\n    le : relation nat...]?  Because we wanted to put the first [nat]\n    to the left of the [:], which makes Rocq generate a somewhat nicer\n    induction principle for reasoning about [<=].) *)",
+      "type": "prose"
+    },
+    {
+      "start": 2212,
+      "end": 2214,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 2214,
+      "end": 2285,
+      "content": "(* ################################################################# *)",
+      "type": "comment"
+    },
+    {
+      "start": 2285,
+      "end": 2286,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 2286,
+      "end": 2311,
+      "content": "(** * Basic Properties *)",
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "start": 2311,
+      "end": 2313,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 2313,
+      "end": 2683,
+      "content": "(** As anyone knows who has taken an undergraduate discrete math\n    course, there is a lot to be said about relations in general,\n    including ways of classifying relations (as reflexive, transitive,\n    etc.), theorems that can be proved generically about certain sorts\n    of relations, constructions that build one relation from another,\n    etc.  For example... *)",
+      "type": "prose"
+    },
+    {
+      "start": 2683,
+      "end": 2685,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 2685,
+      "end": 2756,
+      "content": "(* ----------------------------------------------------------------- *)",
+      "type": "comment"
+    },
+    {
+      "start": 2756,
+      "end": 2757,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 2757,
+      "end": 2785,
+      "content": "(** *** Partial Functions *)",
+      "type": "heading",
+      "level": 3
+    },
+    {
+      "start": 2785,
+      "end": 2787,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 2787,
+      "end": 2972,
+      "content": "(** A relation [R] on a set [X] is a _partial function_ if, for every\n    [x], there is at most one [y] such that [R x y] -- i.e., [R x y1]\n    and [R x y2] together imply [y1 = y2]. *)",
+      "type": "prose"
+    },
+    {
+      "start": 2972,
+      "end": 3083,
+      "content": "\n\nDefinition partial_function {X: Type} (R: relation X) :=\n  forall x y1 y2 : X, R x y1 -> R x y2 -> y1 = y2.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 3083,
+      "end": 3149,
+      "content": "(** For example, the [next_nat] relation is a partial function. *)",
+      "type": "prose"
+    },
+    {
+      "start": 3149,
+      "end": 3430,
+      "content": "\nInductive next_nat : nat -> nat -> Prop :=\n  | nn n : next_nat n (S n).\n\nCheck next_nat : relation nat.\n\nTheorem next_nat_partial_function :\n  partial_function next_nat.\nProof.\n  unfold partial_function.\n  intros x y1 y2 H1 H2.\n  inversion H1. inversion H2.\n  reflexivity.  Qed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 3430,
+      "end": 3703,
+      "content": "(** However, the [<=] relation on numbers is not a partial\n    function.  (Assume, for a contradiction, that [<=] is a partial\n    function.  But then, since [0 <= 0] and [0 <= 1], it follows that\n    [0 = 1].  This is nonsense, so our assumption was\n    contradictory.) *)",
+      "type": "prose"
+    },
+    {
+      "start": 3703,
+      "end": 3968,
+      "content": "\n\nTheorem le_not_a_partial_function :\n  ~ (partial_function le).\nProof.\n  unfold not. unfold partial_function. intros Hc.\n  assert (0 = 1) as Nonsense. {\n    apply Hc with (x := 0).\n    - apply le_n.\n    - apply le_S. apply le_n. }\n  discriminate Nonsense.   Qed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 3968,
+      "end": 4160,
+      "content": "(** **** Exercise: 2 stars, standard, optional (total_relation_not_partial_function)\n\n    Show that the [total_relation] defined in (an exercise in)\n    [IndProp] is not a partial function. *)",
+      "type": "exercise_start",
+      "name": "total_relation_not_partial_function",
+      "stars": 2,
+      "category": "optional"
+    },
+    {
+      "start": 4160,
+      "end": 4162,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 4162,
+      "end": 4282,
+      "content": "(** Copy the definition of [total_relation] from your [IndProp]\n    here so that this file can be graded on its own.  *)",
+      "type": "prose"
+    },
+    {
+      "start": 4282,
+      "end": 4334,
+      "content": "\nInductive total_relation : nat -> nat -> Prop :=\n  ",
+      "type": "code",
+      "declarations": [
+        "total_relation"
+      ]
+    },
+    {
+      "start": 4334,
+      "end": 4352,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 4352,
+      "end": 4450,
+      "content": "\n.\n\nTheorem total_relation_not_partial_function :\n  ~ (partial_function total_relation).\nProof.\n  ",
+      "type": "code",
+      "declarations": [
+        "total_relation_not_partial_function"
+      ]
+    },
+    {
+      "start": 4450,
+      "end": 4468,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 4468,
+      "end": 4479,
+      "content": " Admitted.\n",
+      "type": "code"
+    },
+    {
+      "start": 4479,
+      "end": 4488,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 4488,
+      "end": 4490,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 4490,
+      "end": 4674,
+      "content": "(** **** Exercise: 2 stars, standard, optional (empty_relation_partial_function)\n\n    Show that the [empty_relation] defined in (an exercise in)\n    [IndProp] is a partial function. *)",
+      "type": "exercise_start",
+      "name": "empty_relation_partial_function",
+      "stars": 2,
+      "category": "optional"
+    },
+    {
+      "start": 4674,
+      "end": 4676,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 4676,
+      "end": 4796,
+      "content": "(** Copy the definition of [empty_relation] from your [IndProp]\n    here so that this file can be graded on its own.  *)",
+      "type": "prose"
+    },
+    {
+      "start": 4796,
+      "end": 4848,
+      "content": "\nInductive empty_relation : nat -> nat -> Prop :=\n  ",
+      "type": "code",
+      "declarations": [
+        "empty_relation"
+      ]
+    },
+    {
+      "start": 4848,
+      "end": 4866,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 4866,
+      "end": 4956,
+      "content": "\n.\n\nTheorem empty_relation_partial_function :\n  partial_function empty_relation.\nProof.\n  ",
+      "type": "code",
+      "declarations": [
+        "empty_relation_partial_function"
+      ]
+    },
+    {
+      "start": 4956,
+      "end": 4974,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 4974,
+      "end": 4985,
+      "content": " Admitted.\n",
+      "type": "code"
+    },
+    {
+      "start": 4985,
+      "end": 4994,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 4994,
+      "end": 4996,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 4996,
+      "end": 5067,
+      "content": "(* ----------------------------------------------------------------- *)",
+      "type": "comment"
+    },
+    {
+      "start": 5067,
+      "end": 5068,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 5068,
+      "end": 5098,
+      "content": "(** *** Reflexive Relations *)",
+      "type": "heading",
+      "level": 3
+    },
+    {
+      "start": 5098,
+      "end": 5100,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 5100,
+      "end": 5206,
+      "content": "(** A _reflexive_ relation on a set [X] is one for which every element\n    of [X] is related to itself. *)",
+      "type": "prose"
+    },
+    {
+      "start": 5206,
+      "end": 5377,
+      "content": "\n\nDefinition reflexive {X: Type} (R: relation X) :=\n  forall a : X, R a a.\n\nTheorem le_reflexive :\n  reflexive le.\nProof.\n  unfold reflexive. intros n. apply le_n.  Qed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 5377,
+      "end": 5448,
+      "content": "(* ----------------------------------------------------------------- *)",
+      "type": "comment"
+    },
+    {
+      "start": 5448,
+      "end": 5449,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 5449,
+      "end": 5480,
+      "content": "(** *** Transitive Relations *)",
+      "type": "heading",
+      "level": 3
+    },
+    {
+      "start": 5480,
+      "end": 5482,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 5482,
+      "end": 5573,
+      "content": "(** A relation [R] is _transitive_ if [R a c] holds whenever [R a b]\n    and [R b c] do. *)",
+      "type": "prose"
+    },
+    {
+      "start": 5573,
+      "end": 5766,
+      "content": "\n\nDefinition transitive {X: Type} (R: relation X) :=\n  forall a b c : X, (R a b) -> (R b c) -> (R a c).\n\nTheorem le_trans :\n  transitive le.\nProof.\n  intros n m o Hnm Hmo.\n  induction Hmo.\n  - ",
+      "type": "code"
+    },
+    {
+      "start": 5766,
+      "end": 5776,
+      "content": "(* le_n *)",
+      "type": "comment"
+    },
+    {
+      "start": 5776,
+      "end": 5792,
+      "content": " apply Hnm.\n  - ",
+      "type": "code"
+    },
+    {
+      "start": 5792,
+      "end": 5802,
+      "content": "(* le_S *)",
+      "type": "comment"
+    },
+    {
+      "start": 5802,
+      "end": 6044,
+      "content": " apply le_S. apply IHHmo.  Qed.\n\nTheorem lt_trans:\n  transitive lt.\nProof.\n  unfold lt. unfold transitive.\n  intros n m o Hnm Hmo.\n  apply le_S in Hnm.\n  apply le_trans with (a := (S n)) (b := (S m)) (c := o).\n  apply Hnm.\n  apply Hmo. Qed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 6044,
+      "end": 6218,
+      "content": "(** **** Exercise: 2 stars, standard, optional (le_trans_hard_way)\n\n    We can also prove [lt_trans] more laboriously by induction,\n    without using [le_trans].  Do this. *)",
+      "type": "exercise_start",
+      "name": "le_trans_hard_way",
+      "stars": 2,
+      "category": "optional"
+    },
+    {
+      "start": 6218,
+      "end": 6266,
+      "content": "\n\nTheorem lt_trans' :\n  transitive lt.\nProof.\n  ",
+      "type": "code",
+      "declarations": [
+        "lt_trans'"
+      ]
+    },
+    {
+      "start": 6266,
+      "end": 6334,
+      "content": "(* Prove this by induction on evidence that [m] is less than [o]. *)",
+      "type": "comment"
+    },
+    {
+      "start": 6334,
+      "end": 6427,
+      "content": "\n  unfold lt. unfold transitive.\n  intros n m o Hnm Hmo.\n  induction Hmo as [| m' Hm'o].\n    ",
+      "type": "code"
+    },
+    {
+      "start": 6427,
+      "end": 6445,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 6445,
+      "end": 6456,
+      "content": " Admitted.\n",
+      "type": "code"
+    },
+    {
+      "start": 6456,
+      "end": 6465,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 6465,
+      "end": 6467,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 6467,
+      "end": 6582,
+      "content": "(** **** Exercise: 2 stars, standard, optional (lt_trans'')\n\n    Prove the same thing again by induction on [o]. *)",
+      "type": "exercise_start",
+      "name": "lt_trans''",
+      "stars": 2,
+      "category": "optional"
+    },
+    {
+      "start": 6582,
+      "end": 6712,
+      "content": "\n\nTheorem lt_trans'' :\n  transitive lt.\nProof.\n  unfold lt. unfold transitive.\n  intros n m o Hnm Hmo.\n  induction o as [| o'].\n  ",
+      "type": "code",
+      "declarations": [
+        "lt_trans''"
+      ]
+    },
+    {
+      "start": 6712,
+      "end": 6730,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 6730,
+      "end": 6741,
+      "content": " Admitted.\n",
+      "type": "code"
+    },
+    {
+      "start": 6741,
+      "end": 6750,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 6750,
+      "end": 6752,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 6752,
+      "end": 6906,
+      "content": "(** The transitivity of [le], in turn, can be used to prove some facts\n    that will be useful later (e.g., for the proof of antisymmetry\n    below)... *)",
+      "type": "prose"
+    },
+    {
+      "start": 6906,
+      "end": 7056,
+      "content": "\n\nTheorem le_Sn_le : forall n m, S n <= m -> n <= m.\nProof.\n  intros n m H. apply le_trans with (S n).\n  - apply le_S. apply le_n.\n  - apply H.\nQed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 7056,
+      "end": 7113,
+      "content": "(** **** Exercise: 1 star, standard, optional (le_S_n) *)",
+      "type": "exercise_start",
+      "name": "le_S_n",
+      "stars": 1,
+      "category": "optional"
+    },
+    {
+      "start": 7113,
+      "end": 7180,
+      "content": "\nTheorem le_S_n : forall n m,\n  (S n <= S m) -> (n <= m).\nProof.\n  ",
+      "type": "code",
+      "declarations": [
+        "le_S_n"
+      ]
+    },
+    {
+      "start": 7180,
+      "end": 7198,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 7198,
+      "end": 7209,
+      "content": " Admitted.\n",
+      "type": "code"
+    },
+    {
+      "start": 7209,
+      "end": 7218,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 7218,
+      "end": 7220,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 7220,
+      "end": 7531,
+      "content": "(** **** Exercise: 2 stars, standard, optional (le_Sn_n_inf)\n\n    Provide an informal proof of the following theorem:\n\n    Theorem: For every [n], [~ (S n <= n)]\n\n    A formal proof of this is an optional exercise below, but try\n    writing an informal proof without doing the formal proof first.\n\n    Proof: *)",
+      "type": "exercise_start",
+      "name": "le_Sn_n_inf",
+      "stars": 2,
+      "category": "optional"
+    },
+    {
+      "start": 7531,
+      "end": 7536,
+      "content": "\n    ",
+      "type": "code"
+    },
+    {
+      "start": 7536,
+      "end": 7562,
+      "content": "(* FILL IN HERE\n\n    [] *)",
+      "type": "comment"
+    },
+    {
+      "start": 7562,
+      "end": 7564,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 7564,
+      "end": 7622,
+      "content": "(** **** Exercise: 1 star, standard, optional (le_Sn_n) *)",
+      "type": "exercise_start",
+      "name": "le_Sn_n",
+      "stars": 1,
+      "category": "optional"
+    },
+    {
+      "start": 7622,
+      "end": 7676,
+      "content": "\nTheorem le_Sn_n : forall n,\n  ~ (S n <= n).\nProof.\n  ",
+      "type": "code",
+      "declarations": [
+        "le_Sn_n"
+      ]
+    },
+    {
+      "start": 7676,
+      "end": 7694,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 7694,
+      "end": 7705,
+      "content": " Admitted.\n",
+      "type": "code"
+    },
+    {
+      "start": 7705,
+      "end": 7714,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 7714,
+      "end": 7716,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 7716,
+      "end": 7923,
+      "content": "(** Reflexivity and transitivity are the main concepts we'll need for\n    later chapters, but, for a bit of additional practice working with\n    relations in Rocq, let's look at a few other common ones... *)",
+      "type": "prose"
+    },
+    {
+      "start": 7923,
+      "end": 7925,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 7925,
+      "end": 7996,
+      "content": "(* ----------------------------------------------------------------- *)",
+      "type": "comment"
+    },
+    {
+      "start": 7996,
+      "end": 7997,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 7997,
+      "end": 8045,
+      "content": "(** *** Symmetric and Antisymmetric Relations *)",
+      "type": "heading",
+      "level": 3
+    },
+    {
+      "start": 8045,
+      "end": 8047,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 8047,
+      "end": 8111,
+      "content": "(** A relation [R] is _symmetric_ if [R a b] implies [R b a]. *)",
+      "type": "prose"
+    },
+    {
+      "start": 8111,
+      "end": 8202,
+      "content": "\n\nDefinition symmetric {X: Type} (R: relation X) :=\n  forall a b : X, (R a b) -> (R b a).\n\n",
+      "type": "code"
+    },
+    {
+      "start": 8202,
+      "end": 8270,
+      "content": "(** **** Exercise: 2 stars, standard, optional (le_not_symmetric) *)",
+      "type": "exercise_start",
+      "name": "le_not_symmetric",
+      "stars": 2,
+      "category": "optional"
+    },
+    {
+      "start": 8270,
+      "end": 8327,
+      "content": "\nTheorem le_not_symmetric :\n  ~ (symmetric le).\nProof.\n  ",
+      "type": "code",
+      "declarations": [
+        "le_not_symmetric"
+      ]
+    },
+    {
+      "start": 8327,
+      "end": 8345,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 8345,
+      "end": 8356,
+      "content": " Admitted.\n",
+      "type": "code"
+    },
+    {
+      "start": 8356,
+      "end": 8365,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 8365,
+      "end": 8367,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 8367,
+      "end": 8519,
+      "content": "(** A relation [R] is _antisymmetric_ if [R a b] and [R b a] together\n    imply [a = b] -- that is, if the only \"cycles\" in [R] are trivial\n    ones. *)",
+      "type": "prose"
+    },
+    {
+      "start": 8519,
+      "end": 8623,
+      "content": "\n\nDefinition antisymmetric {X: Type} (R: relation X) :=\n  forall a b : X, (R a b) -> (R b a) -> a = b.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 8623,
+      "end": 8691,
+      "content": "(** **** Exercise: 2 stars, standard, optional (le_antisymmetric) *)",
+      "type": "exercise_start",
+      "name": "le_antisymmetric",
+      "stars": 2,
+      "category": "optional"
+    },
+    {
+      "start": 8691,
+      "end": 8748,
+      "content": "\nTheorem le_antisymmetric :\n  antisymmetric le.\nProof.\n  ",
+      "type": "code",
+      "declarations": [
+        "le_antisymmetric"
+      ]
+    },
+    {
+      "start": 8748,
+      "end": 8766,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 8766,
+      "end": 8777,
+      "content": " Admitted.\n",
+      "type": "code"
+    },
+    {
+      "start": 8777,
+      "end": 8786,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 8786,
+      "end": 8788,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 8788,
+      "end": 8847,
+      "content": "(** **** Exercise: 2 stars, standard, optional (le_step) *)",
+      "type": "exercise_start",
+      "name": "le_step",
+      "stars": 2,
+      "category": "optional"
+    },
+    {
+      "start": 8847,
+      "end": 8924,
+      "content": "\nTheorem le_step : forall n m p,\n  n < m ->\n  m <= S p ->\n  n <= p.\nProof.\n  ",
+      "type": "code",
+      "declarations": [
+        "le_step"
+      ]
+    },
+    {
+      "start": 8924,
+      "end": 8942,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 8942,
+      "end": 8953,
+      "content": " Admitted.\n",
+      "type": "code"
+    },
+    {
+      "start": 8953,
+      "end": 8962,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 8962,
+      "end": 8964,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 8964,
+      "end": 9035,
+      "content": "(* ----------------------------------------------------------------- *)",
+      "type": "comment"
+    },
+    {
+      "start": 9035,
+      "end": 9036,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 9036,
+      "end": 9068,
+      "content": "(** *** Equivalence Relations *)",
+      "type": "heading",
+      "level": 3
+    },
+    {
+      "start": 9068,
+      "end": 9070,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 9070,
+      "end": 9158,
+      "content": "(** A relation is an _equivalence_ if it's reflexive, symmetric, and\n    transitive.  *)",
+      "type": "prose"
+    },
+    {
+      "start": 9158,
+      "end": 9264,
+      "content": "\n\nDefinition equivalence {X:Type} (R: relation X) :=\n  (reflexive R) /\\ (symmetric R) /\\ (transitive R).\n\n",
+      "type": "code"
+    },
+    {
+      "start": 9264,
+      "end": 9335,
+      "content": "(* ----------------------------------------------------------------- *)",
+      "type": "comment"
+    },
+    {
+      "start": 9335,
+      "end": 9336,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 9336,
+      "end": 9375,
+      "content": "(** *** Partial Orders and Preorders *)",
+      "type": "heading",
+      "level": 3
+    },
+    {
+      "start": 9375,
+      "end": 9377,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 9377,
+      "end": 9544,
+      "content": "(** A relation is a _partial order_ when it's reflexive,\n    _anti_-symmetric, and transitive.  In the Rocq standard library\n    it's called just \"order\" for short. *)",
+      "type": "prose"
+    },
+    {
+      "start": 9544,
+      "end": 9648,
+      "content": "\n\nDefinition order {X:Type} (R: relation X) :=\n  (reflexive R) /\\ (antisymmetric R) /\\ (transitive R).\n\n",
+      "type": "code"
+    },
+    {
+      "start": 9648,
+      "end": 9739,
+      "content": "(** A preorder is almost like a partial order, but doesn't have to be\n    antisymmetric. *)",
+      "type": "prose"
+    },
+    {
+      "start": 9739,
+      "end": 9892,
+      "content": "\n\nDefinition preorder {X:Type} (R: relation X) :=\n  (reflexive R) /\\ (transitive R).\n\nTheorem le_order :\n  order le.\nProof.\n  unfold order. split.\n    - ",
+      "type": "code"
+    },
+    {
+      "start": 9892,
+      "end": 9902,
+      "content": "(* refl *)",
+      "type": "comment"
+    },
+    {
+      "start": 9902,
+      "end": 9944,
+      "content": " apply le_reflexive.\n    - split.\n      + ",
+      "type": "code"
+    },
+    {
+      "start": 9944,
+      "end": 9957,
+      "content": "(* antisym *)",
+      "type": "comment"
+    },
+    {
+      "start": 9957,
+      "end": 9990,
+      "content": " apply le_antisymmetric.\n      + ",
+      "type": "code"
+    },
+    {
+      "start": 9990,
+      "end": 10007,
+      "content": "(* transitive. *)",
+      "type": "comment"
+    },
+    {
+      "start": 10007,
+      "end": 10031,
+      "content": " apply le_trans.  Qed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 10031,
+      "end": 10102,
+      "content": "(* ################################################################# *)",
+      "type": "comment"
+    },
+    {
+      "start": 10102,
+      "end": 10103,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 10103,
+      "end": 10141,
+      "content": "(** * Reflexive, Transitive Closure *)",
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "start": 10141,
+      "end": 10143,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 10143,
+      "end": 10390,
+      "content": "(** The _reflexive, transitive closure_ of a relation [R] is the\n    smallest relation that contains [R] and that is both reflexive and\n    transitive.  Formally, it is defined like this in the Relations\n    module of the Rocq standard library: *)",
+      "type": "prose"
+    },
+    {
+      "start": 10390,
+      "end": 10679,
+      "content": "\n\nInductive clos_refl_trans {A: Type} (R: relation A) : relation A :=\n  | rt_step x y (H : R x y) : clos_refl_trans R x y\n  | rt_refl x : clos_refl_trans R x x\n  | rt_trans x y z\n        (Hxy : clos_refl_trans R x y)\n        (Hyz : clos_refl_trans R y z) :\n        clos_refl_trans R x z.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 10679,
+      "end": 10800,
+      "content": "(** For example, the reflexive and transitive closure of the\n    [next_nat] relation coincides with the [le] relation. *)",
+      "type": "prose"
+    },
+    {
+      "start": 10800,
+      "end": 10928,
+      "content": "\n\nTheorem next_nat_closure_is_le : forall n m,\n  (n <= m) <-> ((clos_refl_trans next_nat) n m).\nProof.\n  intros n m. split.\n  - ",
+      "type": "code"
+    },
+    {
+      "start": 10928,
+      "end": 10936,
+      "content": "(* -> *)",
+      "type": "comment"
+    },
+    {
+      "start": 10936,
+      "end": 10969,
+      "content": "\n    intro H. induction H.\n    + ",
+      "type": "code"
+    },
+    {
+      "start": 10969,
+      "end": 10979,
+      "content": "(* le_n *)",
+      "type": "comment"
+    },
+    {
+      "start": 10979,
+      "end": 11001,
+      "content": " apply rt_refl.\n    + ",
+      "type": "code"
+    },
+    {
+      "start": 11001,
+      "end": 11011,
+      "content": "(* le_S *)",
+      "type": "comment"
+    },
+    {
+      "start": 11011,
+      "end": 11088,
+      "content": "\n      apply rt_trans with m. apply IHle. apply rt_step.\n      apply nn.\n  - ",
+      "type": "code"
+    },
+    {
+      "start": 11088,
+      "end": 11096,
+      "content": "(* <- *)",
+      "type": "comment"
+    },
+    {
+      "start": 11096,
+      "end": 11129,
+      "content": "\n    intro H. induction H.\n    + ",
+      "type": "code"
+    },
+    {
+      "start": 11129,
+      "end": 11142,
+      "content": "(* rt_step *)",
+      "type": "comment"
+    },
+    {
+      "start": 11142,
+      "end": 11186,
+      "content": " inversion H. apply le_S. apply le_n.\n    + ",
+      "type": "code"
+    },
+    {
+      "start": 11186,
+      "end": 11199,
+      "content": "(* rt_refl *)",
+      "type": "comment"
+    },
+    {
+      "start": 11199,
+      "end": 11218,
+      "content": " apply le_n.\n    + ",
+      "type": "code"
+    },
+    {
+      "start": 11218,
+      "end": 11232,
+      "content": "(* rt_trans *)",
+      "type": "comment"
+    },
+    {
+      "start": 11232,
+      "end": 11332,
+      "content": "\n      apply le_trans with y.\n      apply IHclos_refl_trans1.\n      apply IHclos_refl_trans2. Qed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 11332,
+      "end": 11808,
+      "content": "(** The above definition of reflexive, transitive closure is natural:\n    it says, explicitly, that the reflexive and transitive closure of\n    [R] is the least relation that includes [R] and that is closed\n    under rules of reflexivity and transitivity.  But it turns out\n    that this definition is not very convenient for doing proofs,\n    since the \"nondeterminism\" of the [rt_trans] rule can sometimes\n    lead to tricky inductions.  Here is a more useful definition: *)",
+      "type": "prose"
+    },
+    {
+      "start": 11808,
+      "end": 12104,
+      "content": "\n\nInductive clos_refl_trans_1n {A : Type}\n                             (R : relation A) (x : A)\n                             : A -> Prop :=\n  | rt1n_refl : clos_refl_trans_1n R x x\n  | rt1n_trans (y z : A)\n      (Hxy : R x y) (Hrest : clos_refl_trans_1n R y z) :\n      clos_refl_trans_1n R x z.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 12104,
+      "end": 12605,
+      "content": "(** Our new definition of reflexive, transitive closure \"bundles\"\n    the [rt_step] and [rt_trans] rules into the single rule step.\n    The left-hand premise of this step is a single use of [R],\n    leading to a much simpler induction principle.\n\n    Before we go on, we should check that the two definitions do\n    indeed define the same relation...\n\n    First, we prove two lemmas showing that [clos_refl_trans_1n] mimics\n    the behavior of the two \"missing\" [clos_refl_trans]\n    constructors.  *)",
+      "type": "prose"
+    },
+    {
+      "start": 12605,
+      "end": 12788,
+      "content": "\n\nLemma rsc_R : forall (X:Type) (R:relation X) (x y : X),\n  R x y -> clos_refl_trans_1n R x y.\nProof.\n  intros X R x y H.\n  apply rt1n_trans with y. apply H. apply rt1n_refl.   Qed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 12788,
+      "end": 12849,
+      "content": "(** **** Exercise: 2 stars, standard, optional (rsc_trans) *)",
+      "type": "exercise_start",
+      "name": "rsc_trans",
+      "stars": 2,
+      "category": "optional"
+    },
+    {
+      "start": 12849,
+      "end": 13025,
+      "content": "\nLemma rsc_trans :\n  forall (X:Type) (R: relation X) (x y z : X),\n      clos_refl_trans_1n R x y  ->\n      clos_refl_trans_1n R y z ->\n      clos_refl_trans_1n R x z.\nProof.\n  ",
+      "type": "code",
+      "declarations": [
+        "rsc_trans"
+      ]
+    },
+    {
+      "start": 13025,
+      "end": 13043,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 13043,
+      "end": 13054,
+      "content": " Admitted.\n",
+      "type": "code"
+    },
+    {
+      "start": 13054,
+      "end": 13063,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 13063,
+      "end": 13065,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 13065,
+      "end": 13206,
+      "content": "(** Then we use these facts to prove that the two definitions of\n    reflexive, transitive closure do indeed define the same\n    relation. *)",
+      "type": "prose"
+    },
+    {
+      "start": 13206,
+      "end": 13208,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 13208,
+      "end": 13276,
+      "content": "(** **** Exercise: 3 stars, standard, optional (rtc_rsc_coincide) *)",
+      "type": "exercise_start",
+      "name": "rtc_rsc_coincide",
+      "stars": 3,
+      "category": "optional"
+    },
+    {
+      "start": 13276,
+      "end": 13414,
+      "content": "\nTheorem rtc_rsc_coincide :\n  forall (X:Type) (R: relation X) (x y : X),\n    clos_refl_trans R x y <-> clos_refl_trans_1n R x y.\nProof.\n  ",
+      "type": "code",
+      "declarations": [
+        "rtc_rsc_coincide"
+      ]
+    },
+    {
+      "start": 13414,
+      "end": 13432,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 13432,
+      "end": 13443,
+      "content": " Admitted.\n",
+      "type": "code"
+    },
+    {
+      "start": 13443,
+      "end": 13452,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 13452,
+      "end": 13454,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 13454,
+      "end": 13476,
+      "content": "(* 2026-08-24 09:55 *)",
+      "type": "comment"
+    },
+    {
+      "start": 13476,
+      "end": 13477,
+      "content": "\n",
+      "type": "code"
+    }
+  ]
+}

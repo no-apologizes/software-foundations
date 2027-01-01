@@ -1,0 +1,1605 @@
+{
+  "volume": "lf",
+  "chapter": "IndPrinciples",
+  "title": "IndPrinciples: Induction Principles",
+  "order": 10,
+  "imports": "Set Warnings \"-notation-overridden\".\nFrom LF Require Export ProofObjects.",
+  "blocks": [
+    {
+      "start": 0,
+      "end": 44,
+      "content": "(** * IndPrinciples: Induction Principles *)",
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "start": 44,
+      "end": 46,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 46,
+      "end": 329,
+      "content": "(** Every time we declare a new [Inductive] datatype, Rocq\n    automatically generates an _induction principle_ for this type.\n    This induction principle is a theorem like any other: If [t] is\n    defined inductively, the corresponding induction principle is\n    called [t_ind]. *)",
+      "type": "prose"
+    },
+    {
+      "start": 329,
+      "end": 406,
+      "content": "\n\nSet Warnings \"-notation-overridden\".\nFrom LF Require Export ProofObjects.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 406,
+      "end": 477,
+      "content": "(* ################################################################# *)",
+      "type": "comment"
+    },
+    {
+      "start": 477,
+      "end": 478,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 478,
+      "end": 493,
+      "content": "(** * Basics *)",
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "start": 493,
+      "end": 495,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 495,
+      "end": 554,
+      "content": "(** Here is the induction principle for natural numbers: *)",
+      "type": "prose"
+    },
+    {
+      "start": 554,
+      "end": 675,
+      "content": "\n\nCheck nat_ind :\n  forall P : nat -> Prop,\n    P 0 ->\n    (forall n : nat, P n -> P (S n)) ->\n    forall n : nat, P n.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 675,
+      "end": 945,
+      "content": "(** In English: Suppose [P] is a property of natural numbers (that is,\n      [P n] is a [Prop] for every [n]). To show that [P n] holds of all\n      [n], it suffices to show:\n\n      - [P] holds of [0]\n      - for any [n], if [P] holds of [n], then [P] holds of [S n]. *)",
+      "type": "prose"
+    },
+    {
+      "start": 945,
+      "end": 947,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 947,
+      "end": 1312,
+      "content": "(** The [induction] tactic is a straightforward wrapper that, at its\n    core, simply performs [apply t_ind].  To see this more clearly,\n    let's experiment with directly using [apply nat_ind], instead of\n    the [induction] tactic, to carry out some proofs.  Here, for\n    example, is an alternate proof of a theorem that we saw in the\n    [Induction] chapter. *)",
+      "type": "prose"
+    },
+    {
+      "start": 1312,
+      "end": 1388,
+      "content": "\n\nTheorem mul_0_r' : forall n:nat,\n  n * 0 = 0.\nProof.\n  apply nat_ind.\n  - ",
+      "type": "code"
+    },
+    {
+      "start": 1388,
+      "end": 1399,
+      "content": "(* n = O *)",
+      "type": "comment"
+    },
+    {
+      "start": 1399,
+      "end": 1417,
+      "content": " reflexivity.\n  - ",
+      "type": "code"
+    },
+    {
+      "start": 1417,
+      "end": 1431,
+      "content": "(* n = S n' *)",
+      "type": "comment"
+    },
+    {
+      "start": 1431,
+      "end": 1496,
+      "content": " simpl. intros n' IHn'. rewrite -> IHn'.\n    reflexivity.  Qed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 1496,
+      "end": 2544,
+      "content": "(** This proof is basically the same as the earlier one, but a\n    few minor differences are worth noting.\n\n    First, in the induction step of the proof (the [S] case), we\n    have to do a little bookkeeping manually (the [intros]) that\n    [induction] does automatically.\n\n    Second, we do not introduce [n] into the context before applying\n    [nat_ind] -- the conclusion of [nat_ind] is a quantified formula,\n    and [apply] needs this conclusion to exactly match the shape of\n    the goal state, including the quantifier.  By contrast, the\n    [induction] tactic works either with a variable in the context or\n    a quantified variable in the goal.\n\n    Third, we had to manually supply the name of the induction principle\n    with [apply], but [induction] figures that out itself.\n\n    These conveniences make [induction] nicer to use in practice than\n    applying induction principles like [nat_ind] directly.  But it is\n    important to realize that, modulo these bits of bookkeeping,\n    applying [nat_ind] is what we are really doing. *)",
+      "type": "prose"
+    },
+    {
+      "start": 2544,
+      "end": 2546,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 2546,
+      "end": 2662,
+      "content": "(** **** Exercise: 2 stars, standard (plus_one_r')\n\n    Complete this proof without using the [induction] tactic. *)",
+      "type": "exercise_start",
+      "name": "plus_one_r'",
+      "stars": 2,
+      "category": "standard"
+    },
+    {
+      "start": 2662,
+      "end": 2724,
+      "content": "\n\nTheorem plus_one_r' : forall n:nat,\n  n + 1 = S n.\nProof.\n  ",
+      "type": "code",
+      "declarations": [
+        "plus_one_r'"
+      ]
+    },
+    {
+      "start": 2724,
+      "end": 2742,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 2742,
+      "end": 2753,
+      "content": " Admitted.\n",
+      "type": "code"
+    },
+    {
+      "start": 2753,
+      "end": 2762,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 2762,
+      "end": 2764,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 2764,
+      "end": 3161,
+      "content": "(** Rocq generates induction principles for every datatype\n    defined with [Inductive], including those that aren't recursive.\n    Although of course we don't need the proof technique of induction\n    to prove properties of non-recursive datatypes, the idea of an\n    induction principle still makes sense for them: it gives a way to\n    prove that a property holds for all values of the type. *)",
+      "type": "prose"
+    },
+    {
+      "start": 3161,
+      "end": 3163,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 3163,
+      "end": 3611,
+      "content": "(** These generated principles follow a similar pattern. If we\n    define a type [t] with constructors [c1] ... [cn], Rocq generates a\n    theorem with this shape:\n\n    t_ind : forall P : t -> Prop,\n              ... case for c1 ... ->\n              ... case for c2 ... -> ...\n              ... case for cn ... ->\n              forall n : t, P n\n\n    The specific shape of each case depends on the arguments to the\n    corresponding constructor. *)",
+      "type": "prose"
+    },
+    {
+      "start": 3611,
+      "end": 3613,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 3613,
+      "end": 3765,
+      "content": "(** Before trying to write down a general rule, let's look at\n    some more examples. First, an example where the constructors take\n    no arguments: *)",
+      "type": "prose"
+    },
+    {
+      "start": 3765,
+      "end": 3911,
+      "content": "\n\nInductive time : Type :=\n  | day\n  | night.\n\nCheck time_ind :\n  forall P : time -> Prop,\n    P day ->\n    P night ->\n    forall t : time, P t.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 3911,
+      "end": 4167,
+      "content": "(** **** Exercise: 1 star, standard, optional (rgb)\n\n    Write out the induction principle that Rocq will generate for the\n    following datatype.  Write down your answer on paper or type it\n    into a comment, and then compare it with what Rocq prints. *)",
+      "type": "exercise_start",
+      "name": "rgb",
+      "stars": 1,
+      "category": "optional"
+    },
+    {
+      "start": 4167,
+      "end": 4236,
+      "content": "\n\nInductive rgb : Type :=\n  | red\n  | green\n  | blue.\nCheck rgb_ind.\n",
+      "type": "code",
+      "declarations": [
+        "rgb"
+      ]
+    },
+    {
+      "start": 4236,
+      "end": 4245,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 4245,
+      "end": 4247,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 4247,
+      "end": 4343,
+      "content": "(** Here's another example, this time with one of the constructors\n    taking some arguments. *)",
+      "type": "prose"
+    },
+    {
+      "start": 4343,
+      "end": 4583,
+      "content": "\n\nInductive natlist : Type :=\n  | nnil\n  | ncons (n : nat) (l : natlist).\n\nCheck natlist_ind :\n  forall P : natlist -> Prop,\n    P nnil  ->\n    (forall (n : nat) (l : natlist),\n        P l -> P (ncons n l)) ->\n    forall l : natlist, P l.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 4583,
+      "end": 5212,
+      "content": "(** In general, the automatically generated induction principle for\n    inductive type [t] is formed as follows:\n\n    - Each constructor [c] generates one case of the principle.\n    - If [c] takes no arguments, that case is:\n\n      \"P holds of c\"\n\n    - If [c] takes arguments [x1:a1] ... [xn:an], that case is:\n\n      \"For all x1:a1 ... xn:an,\n          if [P] holds of each of the arguments of type [t],\n          then [P] holds of [c x1 ... xn]\"\n\n      But that oversimplifies a little.  An assumption about [P]\n      holding of an argument [x] of type [t] actually occurs\n      immediately after the quantification of [x].\n*)",
+      "type": "prose"
+    },
+    {
+      "start": 5212,
+      "end": 5214,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 5214,
+      "end": 5310,
+      "content": "(** For example, suppose we had written the definition of [natlist] a little\n    differently: *)",
+      "type": "prose"
+    },
+    {
+      "start": 5310,
+      "end": 5388,
+      "content": "\n\nInductive natlist' : Type :=\n  | nnil'\n  | nsnoc (l : natlist') (n : nat).\n\n",
+      "type": "code"
+    },
+    {
+      "start": 5388,
+      "end": 5497,
+      "content": "(** Now the induction principle case for [nsnoc] is a bit different\n    than the earlier case for [ncons]: *)",
+      "type": "prose"
+    },
+    {
+      "start": 5497,
+      "end": 5664,
+      "content": "\n\nCheck natlist'_ind :\n  forall P : natlist' -> Prop,\n    P nnil' ->\n    (forall l : natlist', P l -> forall n : nat, P (nsnoc l n)) ->\n    forall n : natlist', P n.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 5664,
+      "end": 5806,
+      "content": "(** **** Exercise: 2 stars, standard (booltree_ind)\n\n    Here is a type for trees that contain a boolean value at each leaf\n    and branch. *)",
+      "type": "exercise_start",
+      "name": "booltree_ind",
+      "stars": 2,
+      "category": "standard"
+    },
+    {
+      "start": 5806,
+      "end": 5919,
+      "content": "\n\nInductive booltree : Type :=\n  | bt_empty\n  | bt_leaf (b : bool)\n  | bt_branch (b : bool) (t1 t2 : booltree).\n\n",
+      "type": "code",
+      "declarations": [
+        "booltree"
+      ]
+    },
+    {
+      "start": 5919,
+      "end": 6297,
+      "content": "(** What is the induction principle for [booltree]? Of course you could\n   ask Rocq, but try not to do that. Instead, write it down yourself on\n   paper. Then look at the definition of [booltree_ind_type], below.\n   It has three missing pieces, which are provided by the definitions\n   in between here and there. Fill in those definitions based on what\n   you wrote on paper. *)",
+      "type": "prose"
+    },
+    {
+      "start": 6297,
+      "end": 6421,
+      "content": "\n\nDefinition booltree_property_type : Type := booltree -> Prop.\n\nDefinition base_case (P : booltree_property_type) : Prop\n  ",
+      "type": "code",
+      "declarations": [
+        "booltree_property_type",
+        "base_case"
+      ]
+    },
+    {
+      "start": 6421,
+      "end": 6474,
+      "content": "(* REPLACE THIS LINE WITH \":= _your_definition_ .\" *)",
+      "type": "comment"
+    },
+    {
+      "start": 6474,
+      "end": 6546,
+      "content": ". Admitted.\n\nDefinition leaf_case (P : booltree_property_type) : Prop\n  ",
+      "type": "code",
+      "declarations": [
+        "leaf_case"
+      ]
+    },
+    {
+      "start": 6546,
+      "end": 6599,
+      "content": "(* REPLACE THIS LINE WITH \":= _your_definition_ .\" *)",
+      "type": "comment"
+    },
+    {
+      "start": 6599,
+      "end": 6673,
+      "content": ". Admitted.\n\nDefinition branch_case (P : booltree_property_type) : Prop\n  ",
+      "type": "code",
+      "declarations": [
+        "branch_case"
+      ]
+    },
+    {
+      "start": 6673,
+      "end": 6726,
+      "content": "(* REPLACE THIS LINE WITH \":= _your_definition_ .\" *)",
+      "type": "comment"
+    },
+    {
+      "start": 6726,
+      "end": 6902,
+      "content": ". Admitted.\n\nDefinition booltree_ind_type :=\n  forall (P : booltree_property_type),\n    base_case P ->\n    leaf_case P ->\n    branch_case P ->\n    forall (b : booltree), P b.\n\n",
+      "type": "code",
+      "declarations": [
+        "booltree_ind_type"
+      ]
+    },
+    {
+      "start": 6902,
+      "end": 7225,
+      "content": "(** Now check the correctness of your answers by proving the following\n    theorem. If you have them right, you can complete the proof with\n    just one tactic: [exact booltree_ind]. That will work because the\n    automatically generated induction principle [booltree_ind] has the\n    same type as what you just defined. *)",
+      "type": "prose"
+    },
+    {
+      "start": 7225,
+      "end": 7289,
+      "content": "\n\nTheorem booltree_ind_type_correct : booltree_ind_type.\nProof. ",
+      "type": "code",
+      "declarations": [
+        "booltree_ind_type_correct"
+      ]
+    },
+    {
+      "start": 7289,
+      "end": 7307,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 7307,
+      "end": 7319,
+      "content": " Admitted.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 7319,
+      "end": 7328,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 7328,
+      "end": 7330,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 7330,
+      "end": 7696,
+      "content": "(** **** Exercise: 2 stars, standard (toy_ind)\n\n    Here is an induction principle for a toy type:\n\n  forall P : Toy -> Prop,\n    (forall b : bool, P (con1 b)) ->\n    (forall (n : nat) (t : Toy), P t -> P (con2 n t)) ->\n    forall t : Toy, P t\n\n    Give an [Inductive] definition of [Toy], such that the induction\n    principle Rocq generates is that given above: *)",
+      "type": "exercise_start",
+      "name": "toy_ind",
+      "stars": 2,
+      "category": "standard"
+    },
+    {
+      "start": 7696,
+      "end": 7724,
+      "content": "\n\nInductive Toy : Type :=\n  ",
+      "type": "code",
+      "declarations": [
+        "Toy"
+      ]
+    },
+    {
+      "start": 7724,
+      "end": 7742,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 7742,
+      "end": 7746,
+      "content": "\n.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 7746,
+      "end": 8104,
+      "content": "(** Show that your definition is correct by proving the following theorem.\n    You should be able to instantiate [f] and [g] with your two constructors,\n    then immediately finish the proof with [exact Toy_ind]. As in the previous\n    exercise, that will work because the automatically generated induction\n    principle [Toy_ind] will have the same type. *)",
+      "type": "prose"
+    },
+    {
+      "start": 8104,
+      "end": 8286,
+      "content": "\n\nTheorem Toy_correct : exists f g,\n  forall P : Toy -> Prop,\n    (forall b : bool, P (f b)) ->\n    (forall (n : nat) (t : Toy), P t -> P (g n t)) ->\n    forall t : Toy, P t.\nProof. ",
+      "type": "code",
+      "declarations": [
+        "Toy_correct"
+      ]
+    },
+    {
+      "start": 8286,
+      "end": 8304,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 8304,
+      "end": 8316,
+      "content": " Admitted.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 8316,
+      "end": 8325,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 8325,
+      "end": 8327,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 8327,
+      "end": 8398,
+      "content": "(* ################################################################# *)",
+      "type": "comment"
+    },
+    {
+      "start": 8398,
+      "end": 8399,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 8399,
+      "end": 8420,
+      "content": "(** * Polymorphism *)",
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "start": 8420,
+      "end": 8422,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 8422,
+      "end": 8962,
+      "content": "(** What about polymorphic datatypes?\n\n    The inductive definition of polymorphic lists\n\n      Inductive list (X:Type) : Type :=\n        | nil : list X\n        | cons : X -> list X -> list X.\n\n    is very similar to that of [natlist].  The main difference is\n    that, here, the whole definition is _parameterized_ on a set [X]:\n    that is, we are defining a _family_ of inductive types [list X],\n    one for each [X].  (Note that, wherever [list] appears in the body\n    of the declaration, it is always applied to the parameter [X].)\n*)",
+      "type": "prose"
+    },
+    {
+      "start": 8962,
+      "end": 8964,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 8964,
+      "end": 9465,
+      "content": "(**  The induction principle is likewise parameterized on [X]:\n\n      list_ind :\n        forall (X : Type) (P : list X -> Prop),\n           P [] ->\n           (forall (x : X) (l : list X), P l -> P (x :: l)) ->\n           forall l : list X, P l\n\n    Note that the _whole_ induction principle is parameterized on\n    [X].  That is, [list_ind] can be thought of as a polymorphic\n    function that, when applied to a type [X], gives us back an\n    induction principle specialized to the type [list X]. *)",
+      "type": "prose"
+    },
+    {
+      "start": 9465,
+      "end": 9467,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 9467,
+      "end": 9663,
+      "content": "(** **** Exercise: 1 star, standard, optional (tree)\n\n    Write out the induction principle that Rocq will generate for\n   the following datatype.  Compare your answer with what Rocq\n   prints. *)",
+      "type": "exercise_start",
+      "name": "tree",
+      "stars": 1,
+      "category": "optional"
+    },
+    {
+      "start": 9663,
+      "end": 9759,
+      "content": "\n\nInductive tree (X:Type) : Type :=\n  | leaf (x : X)\n  | node (t1 t2 : tree X).\nCheck tree_ind.\n",
+      "type": "code",
+      "declarations": [
+        "tree"
+      ]
+    },
+    {
+      "start": 9759,
+      "end": 9768,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 9768,
+      "end": 9770,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 9770,
+      "end": 10216,
+      "content": "(** **** Exercise: 1 star, standard, optional (mytype)\n\n    Find an inductive definition that gives rise to the\n    following induction principle:\n\n      mytype_ind :\n        forall (X : Type) (P : mytype X -> Prop),\n            (forall x : X, P (constr1 X x)) ->\n            (forall n : nat, P (constr2 X n)) ->\n            (forall m : mytype X, P m ->\n               forall n : nat, P (constr3 X m n)) ->\n            forall m : mytype X, P m\n*)",
+      "type": "exercise_start",
+      "name": "mytype",
+      "stars": 1,
+      "category": "optional"
+    },
+    {
+      "start": 10216,
+      "end": 10217,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 10217,
+      "end": 10226,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 10226,
+      "end": 10228,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 10228,
+      "end": 10680,
+      "content": "(** **** Exercise: 1 star, standard, optional (foo)\n\n    Find an inductive definition that gives rise to the\n    following induction principle:\n\n      foo_ind :\n        forall (X Y : Type) (P : foo X Y -> Prop),\n             (forall x : X, P (bar X Y x)) ->\n             (forall y : Y, P (baz X Y y)) ->\n             (forall f1 : nat -> foo X Y,\n               (forall n : nat, P (f1 n)) -> P (quux X Y f1)) ->\n             forall f2 : foo X Y, P f2\n*)",
+      "type": "exercise_start",
+      "name": "foo",
+      "stars": 1,
+      "category": "optional"
+    },
+    {
+      "start": 10680,
+      "end": 10681,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 10681,
+      "end": 10690,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 10690,
+      "end": 10692,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 10692,
+      "end": 10797,
+      "content": "(** **** Exercise: 1 star, standard, optional (foo')\n\n    Consider the following inductive definition: *)",
+      "type": "exercise_start",
+      "name": "foo'",
+      "stars": 1,
+      "category": "optional"
+    },
+    {
+      "start": 10797,
+      "end": 10875,
+      "content": "\n\nInductive foo' (X:Type) : Type :=\n  | C1 (l : list X) (f : foo' X)\n  | C2.\n\n",
+      "type": "code",
+      "declarations": [
+        "foo'"
+      ]
+    },
+    {
+      "start": 10875,
+      "end": 11326,
+      "content": "(** What induction principle will Rocq generate for [foo']?  (Fill\n   in the blanks, then check your answer with Rocq.)\n\n     foo'_ind :\n        forall (X : Type) (P : foo' X -> Prop),\n              (forall (l : list X) (f : foo' X),\n                    _______________________ ->\n                    _______________________   ) ->\n             ___________________________________________ ->\n             forall f : foo' X, ________________________\n*)",
+      "type": "prose"
+    },
+    {
+      "start": 11326,
+      "end": 11328,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 11328,
+      "end": 11337,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 11337,
+      "end": 11339,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 11339,
+      "end": 11410,
+      "content": "(* ################################################################# *)",
+      "type": "comment"
+    },
+    {
+      "start": 11410,
+      "end": 11411,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 11411,
+      "end": 11440,
+      "content": "(** * Induction Hypotheses *)",
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "start": 11440,
+      "end": 11442,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 11442,
+      "end": 12216,
+      "content": "(** Where does the phrase \"induction hypothesis\" fit into this story?\n\n    The induction principle for numbers\n\n       forall P : nat -> Prop,\n            P 0  ->\n            (forall n : nat, P n -> P (S n))  ->\n            forall n : nat, P n\n\n   is a generic statement that holds for all propositions\n   [P] (or rather, strictly speaking, for all families of\n   propositions [P] indexed by a number [n]).  Each time we\n   use this principle, we are choosing [P] to be a particular\n   expression of type [nat -> Prop].\n\n   We can make proofs by induction more explicit by giving\n   this expression a name.  For example, instead of stating\n   the theorem [mul_0_r] as \"[forall n, n * 0 = 0],\" we can\n   write it as \"[forall n, P_m0r n]\", where [P_m0r] is defined\n   as... *)",
+      "type": "prose"
+    },
+    {
+      "start": 12216,
+      "end": 12267,
+      "content": "\n\nDefinition P_m0r (n:nat) : Prop :=\n  n * 0 = 0.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 12267,
+      "end": 12294,
+      "content": "(** ... or equivalently: *)",
+      "type": "prose"
+    },
+    {
+      "start": 12294,
+      "end": 12354,
+      "content": "\n\nDefinition P_m0r' : nat -> Prop :=\n  fun n => n * 0 = 0.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 12354,
+      "end": 12420,
+      "content": "(** Now it is easier to see where [P_m0r] appears in the proof. *)",
+      "type": "prose"
+    },
+    {
+      "start": 12420,
+      "end": 12495,
+      "content": "\n\nTheorem mul_0_r'' : forall n:nat,\n  P_m0r n.\nProof.\n  apply nat_ind.\n  - ",
+      "type": "code"
+    },
+    {
+      "start": 12495,
+      "end": 12506,
+      "content": "(* n = O *)",
+      "type": "comment"
+    },
+    {
+      "start": 12506,
+      "end": 12524,
+      "content": " reflexivity.\n  - ",
+      "type": "code"
+    },
+    {
+      "start": 12524,
+      "end": 12538,
+      "content": "(* n = S n' *)",
+      "type": "comment"
+    },
+    {
+      "start": 12538,
+      "end": 12543,
+      "content": "\n    ",
+      "type": "code"
+    },
+    {
+      "start": 12543,
+      "end": 12584,
+      "content": "(* Note the proof state at this point! *)",
+      "type": "comment"
+    },
+    {
+      "start": 12584,
+      "end": 12666,
+      "content": "\n    intros n IHn.\n    unfold P_m0r in IHn. unfold P_m0r. simpl. apply IHn. Qed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 12666,
+      "end": 13459,
+      "content": "(** This extra naming step isn't something that we do in\n    normal proofs, but it is useful to do it explicitly for an example\n    or two, because it allows us to see exactly what the induction\n    hypothesis is.  If we prove [forall n, P_m0r n] by induction on\n    [n] (using either [induction] or [apply nat_ind]), we see that the\n    first subgoal requires us to prove [P_m0r 0] (\"[P] holds for\n    zero\"), while the second subgoal requires us to prove [forall n',\n    P_m0r n' -> P_m0r (S n')] (that is \"[P] holds of [S n'] if it\n    holds of [n']\" or, more elegantly, \"[P] is preserved by [S]\").\n    The _induction hypothesis_ is the premise of this latter\n    implication -- the assumption that [P] holds of [n'], which we are\n    allowed to use in proving that [P] holds for [S n']. *)",
+      "type": "prose"
+    },
+    {
+      "start": 13459,
+      "end": 13461,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 13461,
+      "end": 13532,
+      "content": "(* ################################################################# *)",
+      "type": "comment"
+    },
+    {
+      "start": 13532,
+      "end": 13533,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 13533,
+      "end": 13572,
+      "content": "(** * More on the [induction] Tactic *)",
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "start": 13572,
+      "end": 13574,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 13574,
+      "end": 14338,
+      "content": "(** The [induction] tactic actually does even more low-level\n    bookkeeping for us than we discussed above.\n\n    Recall the informal statement of the induction principle for\n    natural numbers:\n      - If [P n] is some proposition involving a natural number n, and\n        we want to show that P holds for _all_ numbers n, we can\n        reason like this:\n          - show that [P O] holds\n          - show that, if [P n'] holds, then so does [P (S n')]\n          - conclude that [P n] holds for all n.\n    So, when we begin a proof with [intros n] and then [induction n],\n    we are first telling Rocq to consider a _particular_ [n] (by\n    introducing it into the context) and then telling it to prove\n    something about _all_ numbers (by using induction).\n*)",
+      "type": "prose"
+    },
+    {
+      "start": 14338,
+      "end": 14340,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 14340,
+      "end": 14537,
+      "content": "(**  What Rocq actually does in this situation, internally, is it\n    \"re-generalizes\" the variable we perform induction on.  For\n    example, in our original proof that [plus] is associative... *)",
+      "type": "prose"
+    },
+    {
+      "start": 14537,
+      "end": 14618,
+      "content": "\n\nTheorem add_assoc' : forall n m p : nat,\n  n + (m + p) = (n + m) + p.\nProof.\n  ",
+      "type": "code"
+    },
+    {
+      "start": 14618,
+      "end": 14758,
+      "content": "(* ...we first introduce all 3 variables into the context,\n     which amounts to saying \"Consider an arbitrary [n], [m], and\n     [p]...\" *)",
+      "type": "comment"
+    },
+    {
+      "start": 14758,
+      "end": 14777,
+      "content": "\n  intros n m p.\n  ",
+      "type": "code"
+    },
+    {
+      "start": 14777,
+      "end": 14979,
+      "content": "(* ...We now use the [induction] tactic to prove [P n] (that\n     is, [n + (m + p) = (n + m) + p]) for _all_ [n],\n     and hence also for the particular [n] that is in the context\n     at the moment. *)",
+      "type": "comment"
+    },
+    {
+      "start": 14979,
+      "end": 15009,
+      "content": "\n  induction n as [| n'].\n  - ",
+      "type": "code"
+    },
+    {
+      "start": 15009,
+      "end": 15020,
+      "content": "(* n = O *)",
+      "type": "comment"
+    },
+    {
+      "start": 15020,
+      "end": 15038,
+      "content": " reflexivity.\n  - ",
+      "type": "code"
+    },
+    {
+      "start": 15038,
+      "end": 15052,
+      "content": "(* n = S n' *)",
+      "type": "comment"
+    },
+    {
+      "start": 15052,
+      "end": 15101,
+      "content": "\n    simpl. rewrite -> IHn'. reflexivity.  Qed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 15101,
+      "end": 15192,
+      "content": "(** It also works to apply [induction] to a variable that is\n    quantified in the goal. *)",
+      "type": "prose"
+    },
+    {
+      "start": 15192,
+      "end": 15285,
+      "content": "\n\nTheorem add_comm' : forall n m : nat,\n  n + m = m + n.\nProof.\n  induction n as [| n'].\n  - ",
+      "type": "code"
+    },
+    {
+      "start": 15285,
+      "end": 15296,
+      "content": "(* n = O *)",
+      "type": "comment"
+    },
+    {
+      "start": 15296,
+      "end": 15344,
+      "content": " intros m. rewrite -> add_0_r. reflexivity.\n  - ",
+      "type": "code"
+    },
+    {
+      "start": 15344,
+      "end": 15358,
+      "content": "(* n = S n' *)",
+      "type": "comment"
+    },
+    {
+      "start": 15358,
+      "end": 15439,
+      "content": " intros m. simpl. rewrite -> IHn'.\n    rewrite <- plus_n_Sm. reflexivity.  Qed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 15439,
+      "end": 15821,
+      "content": "(** Note that [induction n] leaves [m] still bound in the goal --\n    i.e., what we are proving inductively is a statement beginning\n    with [forall m].\n\n    If we do [induction] on a variable that is quantified in the goal\n    _after_ some other quantifiers, the [induction] tactic will\n    automatically introduce the variables bound by these quantifiers\n    into the context. *)",
+      "type": "prose"
+    },
+    {
+      "start": 15821,
+      "end": 15888,
+      "content": "\n\nTheorem add_comm'' : forall n m : nat,\n  n + m = m + n.\nProof.\n  ",
+      "type": "code"
+    },
+    {
+      "start": 15888,
+      "end": 15948,
+      "content": "(* Let's do induction on [m] this time, instead of [n]... *)",
+      "type": "comment"
+    },
+    {
+      "start": 15948,
+      "end": 15974,
+      "content": "\n  induction m as [| m']. ",
+      "type": "code"
+    },
+    {
+      "start": 15974,
+      "end": 16022,
+      "content": "(* [n] is already introduced into the context *)",
+      "type": "comment"
+    },
+    {
+      "start": 16022,
+      "end": 16027,
+      "content": "\n  - ",
+      "type": "code"
+    },
+    {
+      "start": 16027,
+      "end": 16038,
+      "content": "(* m = O *)",
+      "type": "comment"
+    },
+    {
+      "start": 16038,
+      "end": 16083,
+      "content": " simpl. rewrite -> add_0_r. reflexivity.\n  - ",
+      "type": "code"
+    },
+    {
+      "start": 16083,
+      "end": 16097,
+      "content": "(* m = S m' *)",
+      "type": "comment"
+    },
+    {
+      "start": 16097,
+      "end": 16168,
+      "content": " simpl. rewrite <- IHm'.\n    rewrite <- plus_n_Sm. reflexivity.  Qed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 16168,
+      "end": 16533,
+      "content": "(** **** Exercise: 1 star, standard, optional (plus_explicit_prop)\n\n    Rewrite both [add_assoc'] and [add_comm'] and their proofs in\n    the same style as [mul_0_r''] above -- that is, for each theorem,\n    give an explicit [Definition] of the proposition being proved by\n    induction, and state the theorem and proof in terms of this\n    defined proposition.  *)",
+      "type": "exercise_start",
+      "name": "plus_explicit_prop",
+      "stars": 1,
+      "category": "optional"
+    },
+    {
+      "start": 16533,
+      "end": 16535,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 16535,
+      "end": 16561,
+      "content": "(* FILL IN HERE\n\n    [] *)",
+      "type": "comment"
+    },
+    {
+      "start": 16561,
+      "end": 16563,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 16563,
+      "end": 16634,
+      "content": "(* ################################################################# *)",
+      "type": "comment"
+    },
+    {
+      "start": 16634,
+      "end": 16635,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 16635,
+      "end": 16681,
+      "content": "(** * Induction Principles for Propositions *)",
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "start": 16681,
+      "end": 16683,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 16683,
+      "end": 16844,
+      "content": "(** Inductive definitions of propositions also cause Rocq to generate\n    induction priniciples.  For example, recall our proposition [ev]\n    from [IndProp]: *)",
+      "type": "prose"
+    },
+    {
+      "start": 16844,
+      "end": 16857,
+      "content": "\n\nPrint ev.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 16857,
+      "end": 16967,
+      "content": "(* ===>\n\n  Inductive ev : nat -> Prop :=\n  | ev_0 : ev 0\n  | ev_SS : forall n : nat, ev n -> ev (S (S n)))\n\n*)",
+      "type": "comment"
+    },
+    {
+      "start": 16967,
+      "end": 17107,
+      "content": "\n\nCheck ev_ind :\n  forall P : nat -> Prop,\n    P 0 ->\n    (forall n : nat, ev n -> P n -> P (S (S n))) ->\n    forall n : nat, ev n -> P n.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 17107,
+      "end": 17389,
+      "content": "(** In English, [ev_ind] says: Suppose [P] is a property of natural\n    numbers.  To show that [P n] holds whenever [n] is even, it suffices\n    to show:\n\n      - [P] holds for [0],\n\n      - for any [n], if [n] is even and [P] holds for [n], then [P]\n        holds for [S (S n)]. *)",
+      "type": "prose"
+    },
+    {
+      "start": 17389,
+      "end": 17391,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 17391,
+      "end": 17698,
+      "content": "(** As expected, we can apply [ev_ind] directly instead of using\n    [induction].  For example, we can use it to show that [ev'] (the\n    slightly awkward alternate definition of evenness that we saw in\n    an exercise in the [IndProp] chapter) is equivalent to the\n    cleaner inductive definition [ev]: *)",
+      "type": "prose"
+    },
+    {
+      "start": 17698,
+      "end": 17894,
+      "content": "\n\nInductive ev' : nat -> Prop :=\n  | ev'_0 : ev' 0\n  | ev'_2 : ev' 2\n  | ev'_sum n m (Hn : ev' n) (Hm : ev' m) : ev' (n + m).\n\nTheorem ev_ev' : forall n, ev n -> ev' n.\nProof.\n  apply ev_ind.\n  - ",
+      "type": "code",
+      "declarations": [
+        "ev'",
+        "ev_ev'"
+      ]
+    },
+    {
+      "start": 17894,
+      "end": 17904,
+      "content": "(* ev_0 *)",
+      "type": "comment"
+    },
+    {
+      "start": 17904,
+      "end": 17926,
+      "content": "\n    apply ev'_0.\n  - ",
+      "type": "code"
+    },
+    {
+      "start": 17926,
+      "end": 17937,
+      "content": "(* ev_SS *)",
+      "type": "comment"
+    },
+    {
+      "start": 17937,
+      "end": 18024,
+      "content": "\n    intros m Hm IH.\n    apply (ev'_sum 2 m).\n    + apply ev'_2.\n    + apply IH.\nQed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 18024,
+      "end": 18131,
+      "content": "(** The precise form of an [Inductive] definition can affect the\n    induction principle Rocq generates. *)",
+      "type": "prose"
+    },
+    {
+      "start": 18131,
+      "end": 18302,
+      "content": "\n\nInductive le1 : nat -> nat -> Prop :=\n  | le1_n : forall n, le1 n n\n  | le1_S : forall n m, (le1 n m) -> (le1 n (S m)).\n\nNotation \"m <=1 n\" := (le1 m n) (at level 70).\n\n",
+      "type": "code",
+      "declarations": [
+        "le1"
+      ]
+    },
+    {
+      "start": 18302,
+      "end": 18570,
+      "content": "(** This definition can be streamlined a little by observing that the\n    left-hand argument [n] is the same everywhere in the definition,\n    so we can actually make it a \"general parameter\" to the whole\n    definition, rather than an argument to each constructor. *)",
+      "type": "prose"
+    },
+    {
+      "start": 18570,
+      "end": 18721,
+      "content": "\n\nInductive le2 (n:nat) : nat -> Prop :=\n  | le2_n : le2 n n\n  | le2_S m (H : le2 n m) : le2 n (S m).\n\nNotation \"m <=2 n\" := (le2 m n) (at level 70).\n\n",
+      "type": "code",
+      "declarations": [
+        "le2"
+      ]
+    },
+    {
+      "start": 18721,
+      "end": 18851,
+      "content": "(** The second one is better, even though it looks less symmetric.\n    Why?  Because it gives us a simpler induction principle. *)",
+      "type": "prose"
+    },
+    {
+      "start": 18851,
+      "end": 19190,
+      "content": "\n\nCheck le1_ind :\n  forall P : nat -> nat -> Prop,\n    (forall n : nat, P n n) ->\n    (forall n m : nat, n <=1 m -> P n m -> P n (S m)) ->\n    forall n n0 : nat, n <=1 n0 -> P n n0.\n\nCheck le2_ind :\n  forall (n : nat) (P : nat -> Prop),\n    P n ->\n    (forall m : nat, n <=2 m -> P m -> P (S m)) ->\n    forall n0 : nat, n <=2 n0 -> P n0.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 19190,
+      "end": 19261,
+      "content": "(* ################################################################# *)",
+      "type": "comment"
+    },
+    {
+      "start": 19261,
+      "end": 19262,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 19262,
+      "end": 19334,
+      "content": "(** * Another Form of Induction Principles on Propositions (Optional) *)",
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "start": 19334,
+      "end": 19336,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 19336,
+      "end": 19776,
+      "content": "(** The induction principle that Rocq generated for [ev] was parameterized\n    on a natural number [n].  It could have additionally been parameterized\n    on the evidence that [n] was even, which would have led to this\n    induction principle:\n\n    forall P : (forall n : nat, ev'' n -> Prop),\n      P O ev_0 ->\n      (forall (m : nat) (E : ev'' m),\n        P m E -> P (S (S m)) (ev_SS m E)) ->\n      forall (n : nat) (E : ev'' n), P n E\n*)",
+      "type": "prose"
+    },
+    {
+      "start": 19776,
+      "end": 19778,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 19778,
+      "end": 21523,
+      "content": "(**   ... because:\n\n     - Since [ev] is indexed by a number [n] (every [ev] object [E] is\n       a piece of evidence that some particular number [n] is even),\n       the proposition [P] is parameterized by both [n] and [E] --\n       that is, the induction principle can be used to prove\n       assertions involving both an even number and the evidence that\n       it is even.\n\n     - Since there are two ways of giving evidence of evenness ([even]\n       has two constructors), applying the induction principle\n       generates two subgoals:\n\n         - We must prove that [P] holds for [O] and [ev_0].\n\n         - We must prove that, whenever [m] is an even number and [E]\n           is an evidence of its evenness, if [P] holds of [m] and\n           [E], then it also holds of [S (S m)] and [ev_SS m E].\n\n     - If these subgoals can be proved, then the induction principle\n       tells us that [P] is true for _all_ even numbers [n] and\n       evidence [E] of their evenness.\n\n    This is more flexibility than we normally need or want: it is\n    giving us a way to prove logical assertions where the assertion\n    involves properties of some piece of _evidence_ of evenness, while\n    all we really care about is proving properties of _numbers_ that\n    are even -- we are interested in assertions about numbers, not\n    about evidence.  It would therefore be more convenient to have an\n    induction principle for proving propositions [P] that are\n    parameterized just by [n] and whose conclusion establishes [P] for\n    all even numbers [n]:\n\n       forall P : nat -> Prop,\n         ... ->\n       forall n : nat,\n         even n -> P n\n\n    That is why Rocq actually generates the induction principle\n    [ev_ind] that we saw before. *)",
+      "type": "prose"
+    },
+    {
+      "start": 21523,
+      "end": 21525,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 21525,
+      "end": 21596,
+      "content": "(* ################################################################# *)",
+      "type": "comment"
+    },
+    {
+      "start": 21596,
+      "end": 21597,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 21597,
+      "end": 21645,
+      "content": "(** * Formal vs. Informal Proofs by Induction *)",
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "start": 21645,
+      "end": 21647,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 21647,
+      "end": 24097,
+      "content": "(** Question: What is the relation between a formal proof of a\n    proposition [P] and an informal proof of the same proposition [P]?\n\n    Answer: The latter should _teach_ the reader everything they would\n    need to understand to be able to produce the former.\n\n    Question: How much detail does that require?\n\n    Unfortunately, there is no single right answer; rather, there is a\n    range of choices.\n\n    At one end of the spectrum, we can essentially give the reader the\n    whole formal proof (i.e., the \"informal\" proof will amount to just\n    transcribing the formal one into words).  This may give the reader\n    the ability to reproduce the formal one for themselves, but it\n    probably doesn't _teach_ them anything much.\n\n   At the other end of the spectrum, we can say \"The theorem is true\n   and you can figure out why for yourself if you think about it hard\n   enough.\"  This is also not a good teaching strategy, because often\n   writing the proof requires one or more significant insights into\n   the thing we're proving, and most readers will give up before they\n   rediscover all the same insights as we did.\n\n   In the middle is the golden mean -- a proof that includes all of\n   the essential insights (saving the reader the hard work that we\n   went through to find the proof in the first place) plus high-level\n   suggestions for the more routine parts to save the reader from\n   spending too much time reconstructing these (e.g., what the IH says\n   and what must be shown in each case of an inductive proof), but not\n   so much detail that the main ideas are obscured.\n\n   Since we've spent much of this chapter looking \"under the hood\" at\n   formal proofs by induction, now is a good moment to talk a little\n   about _informal_ proofs by induction.\n\n   In the real world of mathematical communication, written proofs\n   range from extremely longwinded and pedantic to extremely brief and\n   telegraphic.  Although the ideal is somewhere in between, while one\n   is getting used to the style it is better to start out at the\n   pedantic end.  Also, during the learning phase, it is probably\n   helpful to have a clear standard to compare against.  With this in\n   mind, we offer two templates -- one for proofs by induction over\n   _data_ (i.e., where the thing we're doing induction on lives in\n   [Type]) and one for proofs by induction over _evidence_ (i.e.,\n   where the inductively defined thing lives in [Prop]). *)",
+      "type": "prose"
+    },
+    {
+      "start": 24097,
+      "end": 24099,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 24099,
+      "end": 24170,
+      "content": "(* ================================================================= *)",
+      "type": "comment"
+    },
+    {
+      "start": 24170,
+      "end": 24171,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 24171,
+      "end": 24222,
+      "content": "(** ** Induction Over an Inductively Defined Set *)",
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "start": 24222,
+      "end": 24224,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 24224,
+      "end": 25804,
+      "content": "(** _Template_:\n\n       - _Theorem_: <Universally quantified proposition of the form\n         \"For all [n:S], [P(n)],\" where [S] is some inductively defined\n         set.>\n\n         _Proof_: By induction on [n].\n\n           <one case for each constructor [c] of [S]...>\n\n           - Suppose [n = c a1 ... ak], where <...and here we state\n             the IH for each of the [a]'s that has type [S], if any>.\n             We must show <...and here we restate [P(c a1 ... ak)]>.\n\n             <go on and prove [P(n)] to finish the case...>\n\n           - <other cases similarly...>                        []\n\n    _Example_:\n\n      - _Theorem_: For all sets [X], lists [l : list X], and numbers\n        [n], if [length l = n] then [index (S n) l = None].\n\n        _Proof_: By induction on [l].\n\n        - Suppose [l = []].  We must show, for all numbers [n],\n          that, if [length [] = n], then [index (S n) [] =\n          None].\n\n          This follows immediately from the definition of [index].\n\n        - Suppose [l = x :: l'] for some [x] and [l'], where\n          [length l' = n'] implies [index (S n') l' = None], for\n          any number [n'].  We must show, for all [n], that, if\n          [length (x::l') = n] then [index (S n) (x::l') =\n          None].\n\n          Let [n] be a number with [length l = n].  Since\n\n            length l = length (x::l') = S (length l'),\n\n          it suffices to show that\n\n            index (S (length l')) l' = None.\n\n          But this follows directly from the induction hypothesis,\n          picking [n'] to be [length l'].  [] *)",
+      "type": "prose"
+    },
+    {
+      "start": 25804,
+      "end": 25806,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 25806,
+      "end": 25877,
+      "content": "(* ================================================================= *)",
+      "type": "comment"
+    },
+    {
+      "start": 25877,
+      "end": 25878,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 25878,
+      "end": 25937,
+      "content": "(** ** Induction Over an Inductively Defined Proposition *)",
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "start": 25937,
+      "end": 25939,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 25939,
+      "end": 27781,
+      "content": "(** Since inductively defined proof objects are often called\n    \"derivation trees,\" this form of proof is also known as _induction\n    on derivations_.\n\n    _Template_:\n\n       - _Theorem_: <Proposition of the form \"[Q -> P],\" where [Q] is\n         some inductively defined proposition (more generally,\n         \"For all [x] [y] [z], [Q x y z -> P x y z]\")>\n\n         _Proof_: By induction on a derivation of [Q].  <Or, more\n         generally, \"Suppose we are given [x], [y], and [z].  We\n         show that [Q x y z] implies [P x y z], by induction on a\n         derivation of [Q x y z]\"...>\n\n           <one case for each constructor [c] of [Q]...>\n\n           - Suppose the final rule used to show [Q] is [c].  Then\n             <...and here we state the types of all of the [a]'s\n             together with any equalities that follow from the\n             definition of the constructor and the IH for each of\n             the [a]'s that has type [Q], if there are any>.  We must\n             show <...and here we restate [P]>.\n\n             <go on and prove [P] to finish the case...>\n\n           - <other cases similarly...>                        []\n\n    _Example_\n\n       - _Theorem_: The [<=] relation is transitive -- i.e., for all\n         numbers [n], [m], and [o], if [n <= m] and [m <= o], then\n         [n <= o].\n\n         _Proof_: By induction on a derivation of [m <= o].\n\n           - Suppose the final rule used to show [m <= o] is\n             [le_n]. Then [m = o] and we must show that [n <= m],\n             which is immediate by hypothesis.\n\n           - Suppose the final rule used to show [m <= o] is\n             [le_S].  Then [o = S o'] for some [o'] with [m <= o'].\n             We must show that [n <= S o'].\n             By induction hypothesis, [n <= o'].\n\n             But then, by [le_S], [n <= S o'].  [] *)",
+      "type": "prose"
+    },
+    {
+      "start": 27781,
+      "end": 27783,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 27783,
+      "end": 27854,
+      "content": "(* ################################################################# *)",
+      "type": "comment"
+    },
+    {
+      "start": 27854,
+      "end": 27855,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 27855,
+      "end": 27900,
+      "content": "(** * Explicit Proof Objects for Induction *)",
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "start": 27900,
+      "end": 27902,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 27902,
+      "end": 28127,
+      "content": "(** Although tactic-based proofs are normally much easier to\n    work with, the ability to write a proof term directly is sometimes\n    very handy, particularly when we want Rocq to do something slightly\n    non-standard.  *)",
+      "type": "prose"
+    },
+    {
+      "start": 28127,
+      "end": 28129,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 28129,
+      "end": 28271,
+      "content": "(** Recall again the induction principle on naturals that Rocq generates for\n    us automatically from the Inductive declaration for [nat]. *)",
+      "type": "prose"
+    },
+    {
+      "start": 28271,
+      "end": 28392,
+      "content": "\n\nCheck nat_ind :\n  forall P : nat -> Prop,\n    P 0 ->\n    (forall n : nat, P n -> P (S n)) ->\n    forall n : nat, P n.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 28392,
+      "end": 28554,
+      "content": "(** There's nothing magic about this induction lemma: it's just\n   another Rocq lemma that requires a proof.  Rocq generates the proof\n   automatically too...  *)",
+      "type": "prose"
+    },
+    {
+      "start": 28554,
+      "end": 28572,
+      "content": "\n\nPrint nat_ind.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 28572,
+      "end": 28622,
+      "content": "(** We can rewrite that more tidily as follows: *)",
+      "type": "prose"
+    },
+    {
+      "start": 28622,
+      "end": 28894,
+      "content": "\nFixpoint build_proof\n         (P : nat -> Prop)\n         (evPO : P 0)\n         (evPS : forall n : nat, P n -> P (S n))\n         (n : nat) : P n :=\n  match n with\n  | 0 => evPO\n  | S k => evPS k (build_proof P evPO evPS k)\n  end.\n\nDefinition nat_ind_tidy := build_proof.\n\n",
+      "type": "code",
+      "declarations": [
+        "build_proof",
+        "nat_ind_tidy"
+      ]
+    },
+    {
+      "start": 28894,
+      "end": 29474,
+      "content": "(** We can read [build_proof] as follows: Suppose we have\n    evidence [evPO] that [P] holds on 0, and evidence [evPS] that [forall\n    n:nat, P n -> P (S n)].  Then we can prove that [P] holds of an\n    arbitrary nat [n] using recursive function [build_proof], which\n    pattern matches on [n]:\n\n      - If [n] is 0, [build_proof] returns [evPO] to show that [P n]\n        holds.\n\n      - If [n] is [S k], [build_proof] applies itself recursively on\n        [k] to obtain evidence that [P k] holds; then it applies\n        [evPS] on that evidence to show that [P (S n)] holds. *)",
+      "type": "prose"
+    },
+    {
+      "start": 29474,
+      "end": 29476,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 29476,
+      "end": 29629,
+      "content": "(** Recursive function [build_proof] thus pattern matches against\n    [n], recursing all the way down to 0, and building up a proof\n    as it returns. *)",
+      "type": "prose"
+    },
+    {
+      "start": 29629,
+      "end": 29631,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 29631,
+      "end": 29754,
+      "content": "(** The actual [nat_ind] that Rocq generates uses a recursive\n    function [F] defined with [fix] instead of [Fixpoint]. *)",
+      "type": "prose"
+    },
+    {
+      "start": 29754,
+      "end": 29756,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 29756,
+      "end": 29960,
+      "content": "(** We can use our own hand-coded induction principle in place\n    of the automatically-generated induction principle with the\n    [induction ... using ...] variant of the usual [induction]\n    tactic. *)",
+      "type": "prose"
+    },
+    {
+      "start": 29960,
+      "end": 30131,
+      "content": "\n\nTheorem mul_0_r''' : forall n:nat,\n  n * 0 = 0.\nProof.\n  induction n as [ | n' IHn'] using nat_ind_tidy.\n  - reflexivity.\n  - simpl. rewrite -> IHn'. reflexivity.\nQed.\n\n",
+      "type": "code",
+      "declarations": [
+        "mul_0_r'''"
+      ]
+    },
+    {
+      "start": 30131,
+      "end": 30438,
+      "content": "(** We can adapt this approach to proving [nat_ind] to help prove\n    _non-standard_ induction principles too.  As a motivating example,\n    suppose that we want to prove the following lemma, directly\n    relating the [ev] predicate we defined in [IndProp]\n    to the [even] function defined in [Basics]. *)",
+      "type": "prose"
+    },
+    {
+      "start": 30438,
+      "end": 30632,
+      "content": "\n\nLemma even_ev : forall n: nat, even n = true -> ev n.\nProof.\n  induction n; intros.\n  - apply ev_0.\n  - destruct n.\n    + simpl in H. inversion H.\n    + simpl in H.\n      apply ev_SS.\nAbort.\n\n",
+      "type": "code",
+      "declarations": [
+        "even_ev"
+      ]
+    },
+    {
+      "start": 30632,
+      "end": 31182,
+      "content": "(** Attempts to prove this by standard induction on [n] fail in the case for\n    [S (S n)], because the induction hypothesis only tells us something about\n    [S n], which is useless. There are various ways to hack around this problem;\n    for example, we _can_ use ordinary induction on [n] to prove this (try it!):\n\n    [Lemma even_ev' : forall n : nat,\n     (even n = true -> ev n) /\\ (even (S n) = true -> ev (S n))].\n\n    But we can make a much better proof by defining and proving a\n    non-standard induction principle that goes \"by twos\":\n *)",
+      "type": "prose"
+    },
+    {
+      "start": 31182,
+      "end": 31546,
+      "content": "\n\nDefinition nat_ind2 :\n  forall (P : nat -> Prop),\n  P 0 ->\n  P 1 ->\n  (forall n : nat, P n -> P (S(S n))) ->\n  forall n : nat , P n :=\n    fun P => fun P0 => fun P1 => fun PSS =>\n      fix f (n:nat) := match n with\n                         0 => P0\n                       | 1 => P1\n                       | S (S n') => PSS n' (f n')\n                       end.\n\n ",
+      "type": "code",
+      "declarations": [
+        "nat_ind2"
+      ]
+    },
+    {
+      "start": 31546,
+      "end": 31883,
+      "content": "(** Once you get the hang of it, it is entirely straightforward to\n     give an explicit proof term for induction principles like this.\n     Proving this as a lemma using tactics is much less intuitive.\n\n     The [induction ... using] tactic variant gives a convenient way to\n     utilize a non-standard induction principle like this. *)",
+      "type": "prose"
+    },
+    {
+      "start": 31883,
+      "end": 32112,
+      "content": "\n\nLemma even_ev : forall n, even n = true -> ev n.\nProof.\n  intros.\n  induction n as [ | |n'] using nat_ind2.\n  - apply ev_0.\n  - simpl in H.\n    inversion H.\n  - simpl in H.\n    apply ev_SS.\n    apply IHn'.\n    apply H.\nQed.\n\n\n\n",
+      "type": "code",
+      "declarations": [
+        "even_ev"
+      ]
+    },
+    {
+      "start": 32112,
+      "end": 32306,
+      "content": "(** **** Exercise: 4 stars, standard (t_tree)\n\n    What if we wanted to define binary trees as follows, using a\n    constructor that bundles the children and value at a node into a\n    tuple? *)",
+      "type": "exercise_start",
+      "name": "t_tree",
+      "stars": 4,
+      "category": "standard"
+    },
+    {
+      "start": 32306,
+      "end": 32529,
+      "content": "\n\nNotation \"( x , y , .. , z )\" := (pair .. (pair x y) .. z) : core_scope.\n\nInductive t_tree (X : Type) : Type :=\n| t_leaf\n| t_branch : (t_tree X * X * t_tree X) -> t_tree X.\n\nArguments t_leaf {X}.\nArguments t_branch {X}.\n\n",
+      "type": "code",
+      "declarations": [
+        "t_tree"
+      ]
+    },
+    {
+      "start": 32529,
+      "end": 32695,
+      "content": "(** Unfortunately, the automatically-generated induction principle is\n    not as strong as we need. It doesn't introduce induction hypotheses\n    for the subtrees. *)",
+      "type": "prose"
+    },
+    {
+      "start": 32695,
+      "end": 32716,
+      "content": "\n\nCheck t_tree_ind.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 32716,
+      "end": 32839,
+      "content": "(** That will get us in trouble if we want to prove something by\n    induction, such as that [reflect] is an involution. *)",
+      "type": "prose"
+    },
+    {
+      "start": 32839,
+      "end": 33190,
+      "content": "\n\nFixpoint reflect {X : Type} (t : t_tree X) : t_tree X :=\n  match t with\n  | t_leaf => t_leaf\n  | t_branch (l, v, r) => t_branch (reflect r, v, reflect l)\n  end.\n\nTheorem reflect_involution : forall (X : Type) (t : t_tree X),\n    reflect (reflect t) = t.\nProof.\n  intros X t. induction t.\n  - reflexivity.\n  - destruct p as [[l v] r]. simpl. Abort.\n\n",
+      "type": "code",
+      "declarations": [
+        "reflect",
+        "reflect_involution"
+      ]
+    },
+    {
+      "start": 33190,
+      "end": 33543,
+      "content": "(** We get stuck, because we have no inductive hypothesis for [l] or\n    [r]. So, we need to define our own custom induction principle, and\n    use it to complete the proof.\n\n    First, define the type of the induction principle that you want to\n    use. There are many possible answers. Recall that you can use\n    [match] as part of the definition. *)",
+      "type": "prose"
+    },
+    {
+      "start": 33543,
+      "end": 33588,
+      "content": "\n\nDefinition better_t_tree_ind_type : Prop\n  ",
+      "type": "code",
+      "declarations": [
+        "better_t_tree_ind_type"
+      ]
+    },
+    {
+      "start": 33588,
+      "end": 33641,
+      "content": "(* REPLACE THIS LINE WITH \":= _your_definition_ .\" *)",
+      "type": "comment"
+    },
+    {
+      "start": 33641,
+      "end": 33654,
+      "content": ". Admitted.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 33654,
+      "end": 33782,
+      "content": "(** Second, define the induction principle by giving a term of that\n    type. Use the examples about [nat], above, as models. *)",
+      "type": "prose"
+    },
+    {
+      "start": 33782,
+      "end": 33840,
+      "content": "\n\nDefinition better_t_tree_ind : better_t_tree_ind_type\n  ",
+      "type": "code",
+      "declarations": [
+        "better_t_tree_ind"
+      ]
+    },
+    {
+      "start": 33840,
+      "end": 33893,
+      "content": "(* REPLACE THIS LINE WITH \":= _your_definition_ .\" *)",
+      "type": "comment"
+    },
+    {
+      "start": 33893,
+      "end": 33906,
+      "content": ". Admitted.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 33906,
+      "end": 34302,
+      "content": "(** Finally, prove the theorem. If [induction...using] gives you an\n    error about \"Cannot recognize an induction scheme\", don't worry\n    about it. The [induction] tactic is picky about the shape of the\n    theorem you pass to it, but it doesn't give you much information\n    to debug what is wrong about that shape.  You can use [apply]\n    instead, as we saw at the beginning of this file. *)",
+      "type": "prose"
+    },
+    {
+      "start": 34302,
+      "end": 34403,
+      "content": "\n\nTheorem reflect_involution : forall (X : Type) (t : t_tree X),\n    reflect (reflect t) = t.\nProof. ",
+      "type": "code",
+      "declarations": [
+        "reflect_involution"
+      ]
+    },
+    {
+      "start": 34403,
+      "end": 34421,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 34421,
+      "end": 34433,
+      "content": " Admitted.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 34433,
+      "end": 34442,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 34442,
+      "end": 34445,
+      "content": "\n\n\n",
+      "type": "code"
+    },
+    {
+      "start": 34445,
+      "end": 34467,
+      "content": "(* 2026-08-24 10:03 *)",
+      "type": "comment"
+    },
+    {
+      "start": 34467,
+      "end": 34468,
+      "content": "\n",
+      "type": "code"
+    }
+  ]
+}

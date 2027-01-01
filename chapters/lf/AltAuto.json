@@ -1,0 +1,3353 @@
+{
+  "volume": "lf",
+  "chapter": "AltAuto",
+  "title": "AltAuto: A Streamlined Treatment of Automation",
+  "order": 18,
+  "imports": "Set Warnings \"-notation-overridden,-notation-incompatible-prefix\".\nFrom Stdlib Require Import Arith List.\nFrom LF Require Import IndProp.",
+  "blocks": [
+    {
+      "start": 0,
+      "end": 55,
+      "content": "(** * AltAuto: A Streamlined Treatment of Automation *)",
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "start": 55,
+      "end": 57,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 57,
+      "end": 1403,
+      "content": "(** So far, we've been doing all our proofs using just a small\n    handful of Rocq's tactics and completely ignoring its powerful\n    facilities for constructing parts of proofs automatically. Getting\n    used to them will take some work -- Rocq's automation is a power\n    tool -- but it will allow us to scale up our efforts to more\n    complex definitions and more interesting properties without\n    becoming overwhelmed by boring, repetitive, low-level details.\n\n    In this chapter, we'll learn about\n\n    - _tacticals_, which allow tactics to be combined;\n\n    - new tactics that make dealing with hypothesis names less fussy\n      and more maintainable;\n\n    - _automatic solvers_ that can prove limited classes of theorems\n      without any human assistance;\n\n    - _proof search_ with the [auto] tactic; and\n\n    - the _Ltac_ language for writing tactics.\n\n    These features enable startlingly short proofs. Used properly,\n    they can also make proofs more maintainable and robust to changes\n    in underlying definitions.\n\n    This chapter is an alternative to the combination of [Imp]\n    and [Auto], which cover roughly the same material about\n    automation, but in the context of programming language metatheory.\n    A deeper treatment of [auto] can be found in the [UseAuto]\n    chapter in _Programming Language Foundations_.  *)",
+      "type": "prose"
+    },
+    {
+      "start": 1403,
+      "end": 1544,
+      "content": "\n\nSet Warnings \"-notation-overridden,-notation-incompatible-prefix\".\nFrom Stdlib Require Import Arith List.\nFrom LF Require Import IndProp.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 1544,
+      "end": 2141,
+      "content": "(** As a simple illustration of the benefits of automation,\n    let's consider another problem on regular expressions, which we\n    formalized in [IndProp].  A given set of strings can be\n    denoted by many different regular expressions.  For example, [App\n    EmptyString re] matches exactly the same strings as [re].  We can\n    write a function that \"optimizes\" any regular expression into a\n    potentially simpler one by applying this fact throughout the r.e.\n    (Note that, for simplicity, the function does not optimize\n    expressions that arise as the result of other optimizations.) *)",
+      "type": "prose"
+    },
+    {
+      "start": 2141,
+      "end": 2418,
+      "content": "\n\nFixpoint re_opt_e {T:Type} (re: reg_exp T) : reg_exp T :=\n  match re with\n  | App EmptyStr re2 => re_opt_e re2\n  | App re1 re2 => App (re_opt_e re1) (re_opt_e re2)\n  | Union re1 re2 => Union (re_opt_e re1) (re_opt_e re2)\n  | Star re => Star (re_opt_e re)\n  | _ => re\n  end.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 2418,
+      "end": 2583,
+      "content": "(** We would like to show the equivalence of re's with their\n    \"optimized\" form.  One direction of this equivalence looks like\n    this (the other is similar).  *)",
+      "type": "prose"
+    },
+    {
+      "start": 2583,
+      "end": 2876,
+      "content": "\n\nLemma re_opt_e_match : forall T (re: reg_exp T) s,\n  s =~ re -> s =~ re_opt_e re.\nProof.\n  intros T re s M.\n  induction M\n    as [| x'\n        | s1 re1 s2 re2 Hmatch1 IH1 Hmatch2 IH2\n        | s1 re1 re2 Hmatch IH | s2 re1 re2 Hmatch IH\n        | re | s1 s2 re Hmatch1 IH1 Hmatch2 IH2].\n  - ",
+      "type": "code"
+    },
+    {
+      "start": 2876,
+      "end": 2888,
+      "content": "(* MEmpty *)",
+      "type": "comment"
+    },
+    {
+      "start": 2888,
+      "end": 2914,
+      "content": " simpl. apply MEmpty.\n  - ",
+      "type": "code"
+    },
+    {
+      "start": 2914,
+      "end": 2925,
+      "content": "(* MChar *)",
+      "type": "comment"
+    },
+    {
+      "start": 2925,
+      "end": 2950,
+      "content": " simpl. apply MChar.\n  - ",
+      "type": "code"
+    },
+    {
+      "start": 2950,
+      "end": 2960,
+      "content": "(* MApp *)",
+      "type": "comment"
+    },
+    {
+      "start": 2960,
+      "end": 3313,
+      "content": " simpl.\n    destruct re1.\n    + apply MApp.\n      * apply IH1.\n      * apply IH2.\n    + inversion Hmatch1. simpl. apply IH2.\n    + apply MApp.\n      * apply IH1.\n      * apply IH2.\n    + apply MApp.\n      * apply IH1.\n      * apply IH2.\n    + apply MApp.\n      * apply IH1.\n      * apply IH2.\n    + apply MApp.\n      * apply IH1.\n      * apply IH2.\n  - ",
+      "type": "code"
+    },
+    {
+      "start": 3313,
+      "end": 3326,
+      "content": "(* MUnionL *)",
+      "type": "comment"
+    },
+    {
+      "start": 3326,
+      "end": 3363,
+      "content": " simpl. apply MUnionL. apply IH.\n  - ",
+      "type": "code"
+    },
+    {
+      "start": 3363,
+      "end": 3376,
+      "content": "(* MUnionR *)",
+      "type": "comment"
+    },
+    {
+      "start": 3376,
+      "end": 3413,
+      "content": " simpl. apply MUnionR. apply IH.\n  - ",
+      "type": "code"
+    },
+    {
+      "start": 3413,
+      "end": 3425,
+      "content": "(* MStar0 *)",
+      "type": "comment"
+    },
+    {
+      "start": 3425,
+      "end": 3451,
+      "content": " simpl. apply MStar0.\n  - ",
+      "type": "code"
+    },
+    {
+      "start": 3451,
+      "end": 3465,
+      "content": "(* MStarApp *)",
+      "type": "comment"
+    },
+    {
+      "start": 3465,
+      "end": 3529,
+      "content": " simpl. apply MStarApp.\n    * apply IH1.\n    * apply IH2.\nQed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 3529,
+      "end": 3815,
+      "content": "(** The amount of repetition in that proof is annoying.  And if\n    we wanted to extend the optimization function to handle other,\n    similar, rewriting opportunities, it would start to be a real\n    problem. We can streamline the proof with _tacticals_, which we\n    turn to, next. *)",
+      "type": "prose"
+    },
+    {
+      "start": 3815,
+      "end": 3817,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 3817,
+      "end": 3888,
+      "content": "(* ################################################################# *)",
+      "type": "comment"
+    },
+    {
+      "start": 3888,
+      "end": 3889,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 3889,
+      "end": 3907,
+      "content": "(** * Tacticals *)",
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "start": 3907,
+      "end": 3909,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 3909,
+      "end": 4021,
+      "content": "(** _Tacticals_ are tactics that take other tactics as arguments --\n    \"higher-order tactics,\" if you will.  *)",
+      "type": "prose"
+    },
+    {
+      "start": 4021,
+      "end": 4023,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 4023,
+      "end": 4094,
+      "content": "(* ================================================================= *)",
+      "type": "comment"
+    },
+    {
+      "start": 4094,
+      "end": 4095,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 4095,
+      "end": 4123,
+      "content": "(** ** The [try] Tactical *)",
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "start": 4123,
+      "end": 4125,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 4125,
+      "end": 4296,
+      "content": "(** If [T] is a tactic, then [try T] is a tactic that is just like [T]\n    except that, if [T] fails, [try T] _successfully_ does nothing at\n    all instead of failing. *)",
+      "type": "prose"
+    },
+    {
+      "start": 4296,
+      "end": 4362,
+      "content": "\n\nTheorem silly1 : forall n, 1 + n = S n.\nProof. try reflexivity. ",
+      "type": "code"
+    },
+    {
+      "start": 4362,
+      "end": 4396,
+      "content": "(* this just does [reflexivity] *)",
+      "type": "comment"
+    },
+    {
+      "start": 4396,
+      "end": 4508,
+      "content": " Qed.\n\nTheorem silly2 : forall (P : Prop), P -> P.\nProof.\n  intros P HP.\n  Fail reflexivity.\n  try reflexivity. ",
+      "type": "code"
+    },
+    {
+      "start": 4508,
+      "end": 4538,
+      "content": "(* proof state is unchanged *)",
+      "type": "comment"
+    },
+    {
+      "start": 4538,
+      "end": 4557,
+      "content": "\n  apply HP.\nQed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 4557,
+      "end": 4759,
+      "content": "(** There is no real reason to use [try] in completely manual\n    proofs like these, but it is very useful for doing automated\n    proofs in conjunction with the [;] tactical, which we show\n    next. *)",
+      "type": "prose"
+    },
+    {
+      "start": 4759,
+      "end": 4761,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 4761,
+      "end": 4832,
+      "content": "(* ================================================================= *)",
+      "type": "comment"
+    },
+    {
+      "start": 4832,
+      "end": 4833,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 4833,
+      "end": 4882,
+      "content": "(** ** The Sequence Tactical [;] (Simple Form) *)",
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "start": 4882,
+      "end": 4884,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 4884,
+      "end": 5117,
+      "content": "(** In its most common form, the sequence tactical, written with\n    semicolon [;], takes two tactics as arguments.  The compound\n    tactic [T; T'] first performs [T] and then performs [T'] on _each\n    subgoal_ generated by [T]. *)",
+      "type": "prose"
+    },
+    {
+      "start": 5117,
+      "end": 5119,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 5119,
+      "end": 5176,
+      "content": "(** For example, consider the following trivial lemma: *)",
+      "type": "prose"
+    },
+    {
+      "start": 5176,
+      "end": 5273,
+      "content": "\n\nLemma simple_semi : forall n, (n + 1 =? 0) = false.\nProof.\n  intros n.\n  destruct n eqn:E.\n    ",
+      "type": "code"
+    },
+    {
+      "start": 5273,
+      "end": 5336,
+      "content": "(* Leaves two subgoals, which are discharged identically...  *)",
+      "type": "comment"
+    },
+    {
+      "start": 5336,
+      "end": 5343,
+      "content": "\n    - ",
+      "type": "code"
+    },
+    {
+      "start": 5343,
+      "end": 5352,
+      "content": "(* n=0 *)",
+      "type": "comment"
+    },
+    {
+      "start": 5352,
+      "end": 5379,
+      "content": " simpl. reflexivity.\n    - ",
+      "type": "code"
+    },
+    {
+      "start": 5379,
+      "end": 5390,
+      "content": "(* n=Sn' *)",
+      "type": "comment"
+    },
+    {
+      "start": 5390,
+      "end": 5417,
+      "content": " simpl. reflexivity.\nQed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 5417,
+      "end": 5474,
+      "content": "(** We can simplify this proof using the [;] tactical: *)",
+      "type": "prose"
+    },
+    {
+      "start": 5474,
+      "end": 5550,
+      "content": "\n\nLemma simple_semi' : forall n, (n + 1 =? 0) = false.\nProof.\n  intros n.\n  ",
+      "type": "code"
+    },
+    {
+      "start": 5550,
+      "end": 5583,
+      "content": "(* [destruct] the current goal *)",
+      "type": "comment"
+    },
+    {
+      "start": 5583,
+      "end": 5600,
+      "content": "\n  destruct n;\n  ",
+      "type": "code"
+    },
+    {
+      "start": 5600,
+      "end": 5641,
+      "content": "(* then [simpl] each resulting subgoal *)",
+      "type": "comment"
+    },
+    {
+      "start": 5641,
+      "end": 5653,
+      "content": "\n  simpl;\n  ",
+      "type": "code"
+    },
+    {
+      "start": 5653,
+      "end": 5705,
+      "content": "(* and do [reflexivity] on each resulting subgoal *)",
+      "type": "comment"
+    },
+    {
+      "start": 5705,
+      "end": 5727,
+      "content": "\n  reflexivity.\nQed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 5727,
+      "end": 5818,
+      "content": "(** Or even more tersely, [destruct] can do the [intro], and [simpl]\n    can be omitted: *)",
+      "type": "prose"
+    },
+    {
+      "start": 5818,
+      "end": 5914,
+      "content": "\n\nLemma simple_semi'' : forall n, (n + 1 =? 0) = false.\nProof.\n  destruct n; reflexivity.\nQed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 5914,
+      "end": 5968,
+      "content": "(** **** Exercise: 3 stars, standard (try_sequence) *)",
+      "type": "exercise_start",
+      "name": "try_sequence",
+      "stars": 3,
+      "category": "standard"
+    },
+    {
+      "start": 5968,
+      "end": 5970,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 5970,
+      "end": 6240,
+      "content": "(** Prove the following theorems using [try] and [;]. Like\n    [simple_semi''] above, each proof script should be a sequence [t1;\n    ...; tn.] of tactics, and there should be only one period in\n    between [Proof.] and [Qed.]. Let's call that a \"one shot\"\n    proof. *)",
+      "type": "prose"
+    },
+    {
+      "start": 6240,
+      "end": 6329,
+      "content": "\n\nTheorem andb_eq_orb :\n  forall (b c : bool),\n  (andb b c = orb b c) ->\n  b = c.\nProof. ",
+      "type": "code",
+      "declarations": [
+        "andb_eq_orb"
+      ]
+    },
+    {
+      "start": 6329,
+      "end": 6347,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 6347,
+      "end": 6437,
+      "content": " Admitted.\n\nTheorem add_assoc : forall n m p : nat,\n    n + (m + p) = (n + m) + p.\nProof. ",
+      "type": "code",
+      "declarations": [
+        "add_assoc"
+      ]
+    },
+    {
+      "start": 6437,
+      "end": 6455,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 6455,
+      "end": 6719,
+      "content": " Admitted.\n\nFixpoint nonzeros (lst : list nat) :=\n  match lst with\n  | [] => []\n  | 0 :: t => nonzeros t\n  | h :: t => h :: nonzeros t\n  end.\n\nLemma nonzeros_app : forall lst1 lst2 : list nat,\n  nonzeros (lst1 ++ lst2) = (nonzeros lst1) ++ (nonzeros lst2).\nProof. ",
+      "type": "code",
+      "declarations": [
+        "nonzeros",
+        "nonzeros_app"
+      ]
+    },
+    {
+      "start": 6719,
+      "end": 6737,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 6737,
+      "end": 6749,
+      "content": " Admitted.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 6749,
+      "end": 6758,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 6758,
+      "end": 6760,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 6760,
+      "end": 6864,
+      "content": "(** Using [try] and [;] together, we can improve the proof about\n    regular expression optimization. *)",
+      "type": "prose"
+    },
+    {
+      "start": 6864,
+      "end": 7158,
+      "content": "\n\nLemma re_opt_e_match' : forall T (re: reg_exp T) s,\n  s =~ re -> s =~ re_opt_e re.\nProof.\n  intros T re s M.\n  induction M\n    as [| x'\n        | s1 re1 s2 re2 Hmatch1 IH1 Hmatch2 IH2\n        | s1 re1 re2 Hmatch IH | s2 re1 re2 Hmatch IH\n        | re | s1 s2 re Hmatch1 IH1 Hmatch2 IH2];\n    ",
+      "type": "code"
+    },
+    {
+      "start": 7158,
+      "end": 7199,
+      "content": "(* Do the [simpl] for every case here: *)",
+      "type": "comment"
+    },
+    {
+      "start": 7199,
+      "end": 7215,
+      "content": "\n    simpl.\n  - ",
+      "type": "code"
+    },
+    {
+      "start": 7215,
+      "end": 7227,
+      "content": "(* MEmpty *)",
+      "type": "comment"
+    },
+    {
+      "start": 7227,
+      "end": 7246,
+      "content": " apply MEmpty.\n  - ",
+      "type": "code"
+    },
+    {
+      "start": 7246,
+      "end": 7257,
+      "content": "(* MChar *)",
+      "type": "comment"
+    },
+    {
+      "start": 7257,
+      "end": 7275,
+      "content": " apply MChar.\n  - ",
+      "type": "code"
+    },
+    {
+      "start": 7275,
+      "end": 7285,
+      "content": "(* MApp *)",
+      "type": "comment"
+    },
+    {
+      "start": 7285,
+      "end": 7308,
+      "content": "\n    destruct re1;\n    ",
+      "type": "code"
+    },
+    {
+      "start": 7308,
+      "end": 7554,
+      "content": "(* Most cases follow by the same formula.  Notice that [apply\n       MApp] gives two subgoals: [try apply IH1] is run on _both_ of\n       them and succeeds on the first but not the second; [apply IH2]\n       is then run on this remaining goal. *)",
+      "type": "comment"
+    },
+    {
+      "start": 7554,
+      "end": 7607,
+      "content": "\n    try (apply MApp; try apply IH1; apply IH2).\n    ",
+      "type": "code"
+    },
+    {
+      "start": 7607,
+      "end": 7792,
+      "content": "(* The interesting case, on which [try...] does nothing, is when\n       [re1 = EmptyStr]. In this case, we have to appeal to the fact\n       that [re1] matches only the empty string: *)",
+      "type": "comment"
+    },
+    {
+      "start": 7792,
+      "end": 7838,
+      "content": "\n    inversion Hmatch1. simpl. apply IH2.\n  - ",
+      "type": "code"
+    },
+    {
+      "start": 7838,
+      "end": 7851,
+      "content": "(* MUnionL *)",
+      "type": "comment"
+    },
+    {
+      "start": 7851,
+      "end": 7881,
+      "content": " apply MUnionL. apply IH.\n  - ",
+      "type": "code"
+    },
+    {
+      "start": 7881,
+      "end": 7894,
+      "content": "(* MUnionR *)",
+      "type": "comment"
+    },
+    {
+      "start": 7894,
+      "end": 7924,
+      "content": " apply MUnionR. apply IH.\n  - ",
+      "type": "code"
+    },
+    {
+      "start": 7924,
+      "end": 7936,
+      "content": "(* MStar0 *)",
+      "type": "comment"
+    },
+    {
+      "start": 7936,
+      "end": 7955,
+      "content": " apply MStar0.\n  - ",
+      "type": "code"
+    },
+    {
+      "start": 7955,
+      "end": 7969,
+      "content": "(* MStarApp *)",
+      "type": "comment"
+    },
+    {
+      "start": 7969,
+      "end": 8016,
+      "content": "  apply MStarApp. apply IH1.  apply IH2.\nQed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 8016,
+      "end": 8087,
+      "content": "(* ================================================================= *)",
+      "type": "comment"
+    },
+    {
+      "start": 8087,
+      "end": 8088,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 8088,
+      "end": 8136,
+      "content": "(** ** The Sequence Tactical [;] (Local Form) *)",
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "start": 8136,
+      "end": 8138,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 8138,
+      "end": 8724,
+      "content": "(** The sequence tactical [;] also has a more general form than the\n    simple [T; T'] we saw above.  If [T], [T1], ..., [Tn] are tactics,\n    then\n\n[[ T; [T1 | T2 | ... | Tn] ]]\n\n    is a tactic that first performs [T] and then locally performs [T1]\n    on the first subgoal generated by [T], locally performs [T2] on\n    the second subgoal, etc. So [T; T'] is equivalent to locally\n    performing [T'] on all the subgoals:\n\n      T; [T' | T' | ... | T']\n\n    For example, the following proof makes it clear which tactics are\n    used to solve the base case vs. the inductive case.\n *)",
+      "type": "prose"
+    },
+    {
+      "start": 8724,
+      "end": 8941,
+      "content": "\n\nTheorem app_length : forall (X : Type) (lst1 lst2 : list X),\n    length (lst1 ++ lst2) = (length lst1) + (length lst2).\nProof.\n  intros; induction lst1;\n    [reflexivity | simpl; rewrite IHlst1; reflexivity].\nQed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 8941,
+      "end": 9098,
+      "content": "(** The identity tactic [idtac] always succeeds without changing the\n    proof state. We can use it to factor out [reflexivity] in the\n    previous proof. *)",
+      "type": "prose"
+    },
+    {
+      "start": 9098,
+      "end": 9314,
+      "content": "\n\nTheorem app_length' : forall (X : Type) (lst1 lst2 : list X),\n    length (lst1 ++ lst2) = (length lst1) + (length lst2).\nProof.\n  intros; induction lst1;\n    [idtac | simpl; rewrite IHlst1];\n    reflexivity.\nQed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 9314,
+      "end": 9369,
+      "content": "(** **** Exercise: 1 star, standard (notry_sequence) *)",
+      "type": "exercise_start",
+      "name": "notry_sequence",
+      "stars": 1,
+      "category": "standard"
+    },
+    {
+      "start": 9369,
+      "end": 9371,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 9371,
+      "end": 9465,
+      "content": "(** Prove the following theorem with a one-shot proof, but this\n    time, do not use [try]. *)",
+      "type": "prose"
+    },
+    {
+      "start": 9465,
+      "end": 9546,
+      "content": "\n\nTheorem add_assoc' : forall n m p : nat,\n    n + (m + p) = (n + m) + p.\nProof. ",
+      "type": "code",
+      "declarations": [
+        "add_assoc'"
+      ]
+    },
+    {
+      "start": 9546,
+      "end": 9564,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 9564,
+      "end": 9576,
+      "content": " Admitted.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 9576,
+      "end": 9585,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 9585,
+      "end": 9587,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 9587,
+      "end": 9759,
+      "content": "(** We can use the local form of the sequence tactical to give a\n    slightly neater version of our optimization proof. Two lines\n    change, as shown below with [<===]. *)",
+      "type": "prose"
+    },
+    {
+      "start": 9759,
+      "end": 10054,
+      "content": "\n\nLemma re_opt_e_match'' : forall T (re: reg_exp T) s,\n  s =~ re -> s =~ re_opt_e re.\nProof.\n  intros T re s M.\n  induction M\n    as [| x'\n        | s1 re1 s2 re2 Hmatch1 IH1 Hmatch2 IH2\n        | s1 re1 re2 Hmatch IH | s2 re1 re2 Hmatch IH\n        | re | s1 s2 re Hmatch1 IH1 Hmatch2 IH2];\n    ",
+      "type": "code"
+    },
+    {
+      "start": 10054,
+      "end": 10095,
+      "content": "(* Do the [simpl] for every case here: *)",
+      "type": "comment"
+    },
+    {
+      "start": 10095,
+      "end": 10111,
+      "content": "\n    simpl.\n  - ",
+      "type": "code"
+    },
+    {
+      "start": 10111,
+      "end": 10123,
+      "content": "(* MEmpty *)",
+      "type": "comment"
+    },
+    {
+      "start": 10123,
+      "end": 10142,
+      "content": " apply MEmpty.\n  - ",
+      "type": "code"
+    },
+    {
+      "start": 10142,
+      "end": 10153,
+      "content": "(* MChar *)",
+      "type": "comment"
+    },
+    {
+      "start": 10153,
+      "end": 10171,
+      "content": " apply MChar.\n  - ",
+      "type": "code"
+    },
+    {
+      "start": 10171,
+      "end": 10181,
+      "content": "(* MApp *)",
+      "type": "comment"
+    },
+    {
+      "start": 10181,
+      "end": 10248,
+      "content": "\n    destruct re1;\n    try (apply MApp; [apply IH1 | apply IH2]).  ",
+      "type": "code"
+    },
+    {
+      "start": 10248,
+      "end": 10258,
+      "content": "(* <=== *)",
+      "type": "comment"
+    },
+    {
+      "start": 10258,
+      "end": 10304,
+      "content": "\n    inversion Hmatch1. simpl. apply IH2.\n  - ",
+      "type": "code"
+    },
+    {
+      "start": 10304,
+      "end": 10317,
+      "content": "(* MUnionL *)",
+      "type": "comment"
+    },
+    {
+      "start": 10317,
+      "end": 10347,
+      "content": " apply MUnionL. apply IH.\n  - ",
+      "type": "code"
+    },
+    {
+      "start": 10347,
+      "end": 10360,
+      "content": "(* MUnionR *)",
+      "type": "comment"
+    },
+    {
+      "start": 10360,
+      "end": 10390,
+      "content": " apply MUnionR. apply IH.\n  - ",
+      "type": "code"
+    },
+    {
+      "start": 10390,
+      "end": 10402,
+      "content": "(* MStar0 *)",
+      "type": "comment"
+    },
+    {
+      "start": 10402,
+      "end": 10421,
+      "content": " apply MStar0.\n  - ",
+      "type": "code"
+    },
+    {
+      "start": 10421,
+      "end": 10435,
+      "content": "(* MStarApp *)",
+      "type": "comment"
+    },
+    {
+      "start": 10435,
+      "end": 10479,
+      "content": "  apply MStarApp; [apply IH1 | apply IH2].  ",
+      "type": "code"
+    },
+    {
+      "start": 10479,
+      "end": 10489,
+      "content": "(* <=== *)",
+      "type": "comment"
+    },
+    {
+      "start": 10489,
+      "end": 10496,
+      "content": "\nQed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 10496,
+      "end": 10784,
+      "content": "(** The local form can also be used with a [..] in the middle of the list of\n    tactics:\n\n[[ T; [T1 .. | Tn] ]]\n\n    That causes [T1] to be applied to the first goal, [Tn] to be applied to the\n    last goal, and [T1] also to be applied to all the goals between the first\n    and last. *)",
+      "type": "prose"
+    },
+    {
+      "start": 10784,
+      "end": 10786,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 10786,
+      "end": 11280,
+      "content": "(** Note that there is no bar between [T1] and [..]. The bar can be supplied,\n    though:\n\n[[ T; [T1 | .. | Tn] ]]\n\n    Then no tactic is applied to the goals between the first and the last.\n\n    Other tactics can appear in the list before or after the [..], or can be\n    omitted:\n\n    - [T; [T1 | T2 .. | Tn' | Tn]]\n    - [T; [T1 ..]]\n    - [T; [.. | Tn]]\n\n    Of course only one [..] can appear in the list, becuase otherwise it would be\n    ambiguous how many times to repeat the tactic. *)",
+      "type": "prose"
+    },
+    {
+      "start": 11280,
+      "end": 11282,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 11282,
+      "end": 11343,
+      "content": "(** As an example, here is a lemma we proved in [IndProp]: *)",
+      "type": "prose"
+    },
+    {
+      "start": 11343,
+      "end": 11708,
+      "content": "\n\nLemma star_app': forall T (s1 s2 : list T) (re : reg_exp T),\n  s1 =~ Star re ->\n  s2 =~ Star re ->\n  s1 ++ s2 =~ Star re.\nProof.\n  intros T s1 s2 re H1.\n  remember (Star re) as re' eqn:Eq.\n  induction H1\n    as [|x'|s1 re1 s2' re2 Hmatch1 IH1 Hmatch2 IH2\n        |s1 re1 re2 Hmatch IH|re1 s2' re2 Hmatch IH\n        |re''|s1 s2' re'' Hmatch1 IH1 Hmatch2 IH2].\n  - ",
+      "type": "code"
+    },
+    {
+      "start": 11708,
+      "end": 11720,
+      "content": "(* MEmpty *)",
+      "type": "comment"
+    },
+    {
+      "start": 11720,
+      "end": 11740,
+      "content": "  discriminate.\n  - ",
+      "type": "code"
+    },
+    {
+      "start": 11740,
+      "end": 11751,
+      "content": "(* MChar *)",
+      "type": "comment"
+    },
+    {
+      "start": 11751,
+      "end": 11772,
+      "content": "   discriminate.\n  - ",
+      "type": "code"
+    },
+    {
+      "start": 11772,
+      "end": 11782,
+      "content": "(* MApp *)",
+      "type": "comment"
+    },
+    {
+      "start": 11782,
+      "end": 11804,
+      "content": "    discriminate.\n  - ",
+      "type": "code"
+    },
+    {
+      "start": 11804,
+      "end": 11817,
+      "content": "(* MUnionL *)",
+      "type": "comment"
+    },
+    {
+      "start": 11817,
+      "end": 11836,
+      "content": " discriminate.\n  - ",
+      "type": "code"
+    },
+    {
+      "start": 11836,
+      "end": 11849,
+      "content": "(* MUnionR *)",
+      "type": "comment"
+    },
+    {
+      "start": 11849,
+      "end": 11868,
+      "content": " discriminate.\n  - ",
+      "type": "code"
+    },
+    {
+      "start": 11868,
+      "end": 11880,
+      "content": "(* MStar0 *)",
+      "type": "comment"
+    },
+    {
+      "start": 11880,
+      "end": 11905,
+      "content": "  intros H. apply H.\n  - ",
+      "type": "code"
+    },
+    {
+      "start": 11905,
+      "end": 11919,
+      "content": "(* MStarApp *)",
+      "type": "comment"
+    },
+    {
+      "start": 11919,
+      "end": 12057,
+      "content": "\n    intros H1. rewrite <- app_assoc.\n    apply MStarApp.\n    + apply Hmatch1.\n    + apply IH2.\n      * apply Eq.\n      * apply H1.\nQed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 12057,
+      "end": 12105,
+      "content": "(** Using [..], we can shorten it as follows: *)",
+      "type": "prose"
+    },
+    {
+      "start": 12105,
+      "end": 12518,
+      "content": "\n\nLemma star_app'': forall T (s1 s2 : list T) (re : reg_exp T),\n  s1 =~ Star re ->\n  s2 =~ Star re ->\n  s1 ++ s2 =~ Star re.\nProof.\n  intros T s1 s2 re H1.\n  remember (Star re) as re' eqn:Eq.\n  induction H1\n    as [|x'|s1 re1 s2' re2 Hmatch1 IH1 Hmatch2 IH2\n        |s1 re1 re2 Hmatch IH|re1 s2' re2 Hmatch IH\n        |re''|s1 s2' re'' Hmatch1 IH1 Hmatch2 IH2];\n    [discriminate .. | intros H; apply H | idtac]. ",
+      "type": "code"
+    },
+    {
+      "start": 12518,
+      "end": 12528,
+      "content": "(* <=== *)",
+      "type": "comment"
+    },
+    {
+      "start": 12528,
+      "end": 12531,
+      "content": "\n  ",
+      "type": "code"
+    },
+    {
+      "start": 12531,
+      "end": 12545,
+      "content": "(* MStarApp *)",
+      "type": "comment"
+    },
+    {
+      "start": 12545,
+      "end": 12671,
+      "content": "\n  intros H1. rewrite <- app_assoc.\n  apply MStarApp.\n  + apply Hmatch1.\n  + apply IH2.\n    * apply Eq.\n    * apply H1.\nQed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 12671,
+      "end": 12742,
+      "content": "(* ================================================================= *)",
+      "type": "comment"
+    },
+    {
+      "start": 12742,
+      "end": 12743,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 12743,
+      "end": 12774,
+      "content": "(** ** The [repeat] Tactical *)",
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "start": 12774,
+      "end": 12776,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 12776,
+      "end": 12961,
+      "content": "(** The [repeat] tactical takes another tactic and keeps\n    applying this tactic until it fails or stops making progress. Here\n    is an example showing that [10] is in a long list: *)",
+      "type": "prose"
+    },
+    {
+      "start": 12961,
+      "end": 13064,
+      "content": "\n\nTheorem In10 : In 10 [1;2;3;4;5;6;7;8;9;10].\nProof.\n  repeat (try (left; reflexivity); right).\nQed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 13064,
+      "end": 13262,
+      "content": "(** The tactic [repeat T] never fails: if the tactic [T] doesn't apply\n    to the original goal, then [repeat] still succeeds without\n    changing the original goal (i.e., it repeats zero times). *)",
+      "type": "prose"
+    },
+    {
+      "start": 13262,
+      "end": 13396,
+      "content": "\n\nTheorem In10' : In 10 [1;2;3;4;5;6;7;8;9;10].\nProof.\n  repeat (left; reflexivity).\n  repeat (right; try (left; reflexivity)).\nQed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 13396,
+      "end": 14062,
+      "content": "(** The tactic [repeat T] also does not have any upper bound on the\n    number of times it applies [T].  If [T] is a tactic that always\n    succeeds, then repeat [T] will loop forever (e.g., [repeat simpl]\n    loops, since [simpl] always succeeds). Evaluation in Rocq's term\n    language, Gallina, is guaranteed to terminate, but tactic\n    evaluation is not. This does not affect Rocq's logical consistency,\n    however, since the job of [repeat] and other tactics is to guide\n    Rocq in constructing proofs. If the construction process diverges,\n    it simply means that we have failed to construct a proof, not that\n    we have constructed an incorrect proof. *)",
+      "type": "prose"
+    },
+    {
+      "start": 14062,
+      "end": 14064,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 14064,
+      "end": 14180,
+      "content": "(** **** Exercise: 1 star, standard (ev100)\n\n    Prove that 100 is even. Your proof script should be quite short. *)",
+      "type": "exercise_start",
+      "name": "ev100",
+      "stars": 1,
+      "category": "standard"
+    },
+    {
+      "start": 14180,
+      "end": 14212,
+      "content": "\n\nTheorem ev100: ev 100.\nProof. ",
+      "type": "code",
+      "declarations": [
+        "ev100"
+      ]
+    },
+    {
+      "start": 14212,
+      "end": 14230,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 14230,
+      "end": 14242,
+      "content": " Admitted.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 14242,
+      "end": 14251,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 14251,
+      "end": 14253,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 14253,
+      "end": 14324,
+      "content": "(* ================================================================= *)",
+      "type": "comment"
+    },
+    {
+      "start": 14324,
+      "end": 14325,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 14325,
+      "end": 14360,
+      "content": "(** ** An Optimization Exercise  *)",
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "start": 14360,
+      "end": 14361,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 14361,
+      "end": 14409,
+      "content": "(** **** Exercise: 4 stars, standard (re_opt) *)",
+      "type": "exercise_start",
+      "name": "re_opt",
+      "stars": 4,
+      "category": "standard"
+    },
+    {
+      "start": 14409,
+      "end": 14411,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 14411,
+      "end": 14494,
+      "content": "(** Consider this more powerful version of the regular expression\n    optimizer. *)",
+      "type": "prose"
+    },
+    {
+      "start": 14494,
+      "end": 15016,
+      "content": "\n\nFixpoint re_opt {T:Type} (re: reg_exp T) : reg_exp T :=\n  match re with\n  | App _ EmptySet => EmptySet\n  | App EmptyStr re2 => re_opt re2\n  | App re1 EmptyStr => re_opt re1\n  | App re1 re2 => App (re_opt re1) (re_opt re2)\n  | Union EmptySet re2 => re_opt re2\n  | Union re1 EmptySet => re_opt re1\n  | Union re1 re2 => Union (re_opt re1) (re_opt re2)\n  | Star EmptySet => EmptyStr\n  | Star EmptyStr => EmptyStr\n  | Star re => Star (re_opt re)\n  | EmptySet => EmptySet\n  | EmptyStr => EmptyStr\n  | Char x => Char x\n  end.\n\n",
+      "type": "code",
+      "declarations": [
+        "re_opt"
+      ]
+    },
+    {
+      "start": 15016,
+      "end": 15106,
+      "content": "(* Here is an incredibly tedious manual proof of (one direction of)\n   its correctness: *)",
+      "type": "comment"
+    },
+    {
+      "start": 15106,
+      "end": 15395,
+      "content": "\n\nLemma re_opt_match : forall T (re: reg_exp T) s,\n  s =~ re -> s =~ re_opt re.\nProof.\n  intros T re s M.\n  induction M\n    as [| x'\n        | s1 re1 s2 re2 Hmatch1 IH1 Hmatch2 IH2\n        | s1 re1 re2 Hmatch IH | s2 re1 re2 Hmatch IH\n        | re | s1 s2 re Hmatch1 IH1 Hmatch2 IH2].\n  - ",
+      "type": "code",
+      "declarations": [
+        "re_opt_match"
+      ]
+    },
+    {
+      "start": 15395,
+      "end": 15407,
+      "content": "(* MEmpty *)",
+      "type": "comment"
+    },
+    {
+      "start": 15407,
+      "end": 15433,
+      "content": " simpl. apply MEmpty.\n  - ",
+      "type": "code"
+    },
+    {
+      "start": 15433,
+      "end": 15444,
+      "content": "(* MChar *)",
+      "type": "comment"
+    },
+    {
+      "start": 15444,
+      "end": 15469,
+      "content": " simpl. apply MChar.\n  - ",
+      "type": "code"
+    },
+    {
+      "start": 15469,
+      "end": 15479,
+      "content": "(* MApp *)",
+      "type": "comment"
+    },
+    {
+      "start": 15479,
+      "end": 17095,
+      "content": " simpl.\n    destruct re1.\n    + inversion IH1.\n    + inversion IH1. simpl. destruct re2.\n      * apply IH2.\n      * apply IH2.\n      * apply IH2.\n      * apply IH2.\n      * apply IH2.\n      * apply IH2.\n    + destruct re2.\n      * inversion IH2.\n      * inversion IH2. rewrite app_nil_r. apply IH1.\n      * apply MApp.\n        -- apply IH1.\n        -- apply IH2.\n      * apply MApp.\n        -- apply IH1.\n        -- apply IH2.\n      * apply MApp.\n        -- apply IH1.\n        -- apply IH2.\n      * apply MApp.\n        -- apply IH1.\n        -- apply IH2.\n    + destruct re2.\n      * inversion IH2.\n      * inversion IH2. rewrite app_nil_r.  apply IH1.\n      * apply MApp.\n        -- apply IH1.\n        -- apply IH2.\n      * apply MApp.\n        -- apply IH1.\n        -- apply IH2.\n      * apply MApp.\n        -- apply IH1.\n        -- apply IH2.\n      * apply MApp.\n        -- apply IH1.\n        -- apply IH2.\n    + destruct re2.\n      * inversion IH2.\n      * inversion IH2. rewrite app_nil_r. apply IH1.\n      * apply MApp.\n        -- apply IH1.\n        -- apply IH2.\n      * apply MApp.\n        -- apply IH1.\n        -- apply IH2.\n      * apply MApp.\n        -- apply IH1.\n        -- apply IH2.\n      * apply MApp.\n        -- apply IH1.\n        -- apply IH2.\n    + destruct re2.\n      * inversion IH2.\n      * inversion IH2. rewrite app_nil_r. apply IH1.\n      * apply MApp.\n        -- apply IH1.\n        -- apply IH2.\n      * apply MApp.\n        -- apply IH1.\n        -- apply IH2.\n      * apply MApp.\n        -- apply IH1.\n        -- apply IH2.\n      * apply MApp.\n        -- apply IH1.\n        -- apply IH2.\n  - ",
+      "type": "code"
+    },
+    {
+      "start": 17095,
+      "end": 17108,
+      "content": "(* MUnionL *)",
+      "type": "comment"
+    },
+    {
+      "start": 17108,
+      "end": 18173,
+      "content": " simpl.\n    destruct re1.\n    + inversion IH.\n    + destruct re2.\n      * apply IH.\n      * apply MUnionL. apply IH.\n      * apply MUnionL. apply IH.\n      * apply MUnionL. apply IH.\n      * apply MUnionL. apply IH.\n      * apply MUnionL. apply IH.\n    + destruct re2.\n      * apply IH.\n      * apply MUnionL. apply IH.\n      * apply MUnionL. apply IH.\n      * apply MUnionL. apply IH.\n      * apply MUnionL. apply IH.\n      * apply MUnionL. apply IH.\n    + destruct re2.\n      * apply IH.\n      * apply MUnionL. apply IH.\n      * apply MUnionL. apply IH.\n      * apply MUnionL. apply IH.\n      * apply MUnionL. apply IH.\n      * apply MUnionL. apply IH.\n    + destruct re2.\n      * apply IH.\n      * apply MUnionL. apply IH.\n      * apply MUnionL. apply IH.\n      * apply MUnionL. apply IH.\n      * apply MUnionL. apply IH.\n      * apply MUnionL. apply IH.\n    + destruct re2.\n      * apply IH.\n      * apply MUnionL. apply IH.\n      * apply MUnionL. apply IH.\n      * apply MUnionL. apply IH.\n      * apply MUnionL. apply IH.\n      * apply MUnionL. apply IH.\n  - ",
+      "type": "code"
+    },
+    {
+      "start": 18173,
+      "end": 18186,
+      "content": "(* MUnionR *)",
+      "type": "comment"
+    },
+    {
+      "start": 18186,
+      "end": 19266,
+      "content": " simpl.\n    destruct re1.\n    + apply IH.\n    + destruct re2.\n      * inversion IH.\n      * apply MUnionR. apply IH.\n      * apply MUnionR. apply IH.\n      * apply MUnionR. apply IH.\n      * apply MUnionR. apply IH.\n      * apply MUnionR. apply IH.\n    + destruct re2.\n      * inversion IH.\n      * apply MUnionR. apply IH.\n      * apply MUnionR. apply IH.\n      * apply MUnionR. apply IH.\n      * apply MUnionR. apply IH.\n      * apply MUnionR. apply IH.\n    + destruct re2.\n      * inversion IH.\n      * apply MUnionR. apply IH.\n      * apply MUnionR. apply IH.\n      * apply MUnionR. apply IH.\n      * apply MUnionR. apply IH.\n      * apply MUnionR. apply IH.\n    + destruct re2.\n      * inversion IH.\n      * apply MUnionR. apply IH.\n      * apply MUnionR. apply IH.\n      * apply MUnionR. apply IH.\n      * apply MUnionR. apply IH.\n      * apply MUnionR. apply IH.\n    + destruct re2.\n      * inversion IH.\n      * apply MUnionR. apply IH.\n      * apply MUnionR. apply IH.\n      * apply MUnionR. apply IH.\n      * apply MUnionR. apply IH.\n      * apply MUnionR. apply IH.\n - ",
+      "type": "code"
+    },
+    {
+      "start": 19266,
+      "end": 19278,
+      "content": "(* MStar0 *)",
+      "type": "comment"
+    },
+    {
+      "start": 19278,
+      "end": 19570,
+      "content": " simpl.\n    destruct re.\n    + apply MEmpty.\n    + apply MEmpty.\n    + apply MStar0.\n    + apply MStar0.\n    + apply MStar0.\n    + simpl.\n      destruct re.\n      * apply MStar0.\n      * apply MStar0.\n      * apply MStar0.\n      * apply MStar0.\n      * apply MStar0.\n      * apply MStar0.\n - ",
+      "type": "code"
+    },
+    {
+      "start": 19570,
+      "end": 19584,
+      "content": "(* MStarApp *)",
+      "type": "comment"
+    },
+    {
+      "start": 19584,
+      "end": 19970,
+      "content": " simpl.\n   destruct re.\n   + inversion IH1.\n   + inversion IH1. inversion IH2. apply MEmpty.\n   + apply star_app.\n     * apply MStar1. apply IH1.\n     * apply IH2.\n   + apply star_app.\n     * apply MStar1.  apply IH1.\n     * apply IH2.\n   + apply star_app.\n     * apply MStar1.  apply IH1.\n     * apply IH2.\n   + apply star_app.\n     * apply MStar1.  apply IH1.\n     * apply IH2.\nQed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 19970,
+      "end": 20502,
+      "content": "(* Use the tacticals described so far to shorten the proof. The proof\n   above is about 200 lines. Reduce it to 50 or fewer lines of similar\n   density. Solve each of the seven top-level bullets with a one-shot\n   proof.\n\n   Hint: use a bottom-up approach. First copy-paste the entire proof\n   below. Then automate the innermost bullets first, proceeding\n   outwards. Frequently double-check that the entire proof still\n   compiles. If it doesn't, undo the most recent changes you made\n   until you get back to a compiling proof. *)",
+      "type": "comment"
+    },
+    {
+      "start": 20502,
+      "end": 20590,
+      "content": "\n\nLemma re_opt_match' : forall T (re: reg_exp T) s,\n  s =~ re -> s =~ re_opt re.\nProof.\n",
+      "type": "code",
+      "declarations": [
+        "re_opt_match'"
+      ]
+    },
+    {
+      "start": 20590,
+      "end": 20608,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 20608,
+      "end": 20619,
+      "content": " Admitted.\n",
+      "type": "code"
+    },
+    {
+      "start": 20619,
+      "end": 20658,
+      "content": "(* Do not modify the following line: *)",
+      "type": "comment"
+    },
+    {
+      "start": 20658,
+      "end": 20726,
+      "content": "\nDefinition manual_grade_for_re_opt : option (nat*string) := None.\n\n",
+      "type": "code",
+      "declarations": [
+        "manual_grade_for_re_opt"
+      ]
+    },
+    {
+      "start": 20726,
+      "end": 20735,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 20735,
+      "end": 20737,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 20737,
+      "end": 20808,
+      "content": "(* ################################################################# *)",
+      "type": "comment"
+    },
+    {
+      "start": 20808,
+      "end": 20809,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 20809,
+      "end": 20864,
+      "content": "(** * Tactics that Make Mentioning Names Unnecessary *)",
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "start": 20864,
+      "end": 20866,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 20866,
+      "end": 21026,
+      "content": "(** So far we have been dependent on knowing the names of\n    hypotheses.  For example, to prove the following simple theorem,\n    we hardcode the name [HP]: *)",
+      "type": "prose"
+    },
+    {
+      "start": 21026,
+      "end": 21112,
+      "content": "\n\nTheorem hyp_name : forall (P : Prop), P -> P.\nProof.\n  intros P HP. apply HP.\nQed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 21112,
+      "end": 21559,
+      "content": "(** We took the trouble to invent a name for [HP], then we had\n    to remember that name. If we later change the name in one place,\n    we have to change it everywhere. Likewise, if we were to add new\n    arguments to the theorem, we would have to adjust the [intros]\n    list. That makes it challenging to maintain large proofs. So, Rocq\n    provides several tactics that make it possible to write proof\n    scripts that do not hardcode names. *)",
+      "type": "prose"
+    },
+    {
+      "start": 21559,
+      "end": 21561,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 21561,
+      "end": 21632,
+      "content": "(* ================================================================= *)",
+      "type": "comment"
+    },
+    {
+      "start": 21632,
+      "end": 21633,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 21633,
+      "end": 21666,
+      "content": "(** ** The [assumption] tactic *)",
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "start": 21666,
+      "end": 21668,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 21668,
+      "end": 21852,
+      "content": "(** The [assumption] tactic is useful to streamline the proof\n    above. It looks through the hypotheses and, if it finds the goal\n    as one them, it uses that to finish the proof. *)",
+      "type": "prose"
+    },
+    {
+      "start": 21852,
+      "end": 21938,
+      "content": "\n\nTheorem no_hyp_name : forall (P : Prop), P -> P.\nProof.\n  intros. assumption.\nQed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 21938,
+      "end": 22479,
+      "content": "(** Some might argue to the contrary that hypothesis names\n    improve self-documention of proof scripts. Maybe they do,\n    sometimes. But in the case of the two proofs above, the first\n    mentions unnecessary detail, whereas the second could be\n    paraphrased simply as \"the conclusion follows from the\n    assumptions.\"\n\n    Anyway, unlike informal (good) mathematical proofs, Rocq proof\n    scripts are generally not that illuminating to readers. Worries\n    about rich, self-documenting names for hypotheses might be\n    misplaced. *)",
+      "type": "prose"
+    },
+    {
+      "start": 22479,
+      "end": 22481,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 22481,
+      "end": 22552,
+      "content": "(* ================================================================= *)",
+      "type": "comment"
+    },
+    {
+      "start": 22552,
+      "end": 22553,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 22553,
+      "end": 22589,
+      "content": "(** ** The [contradiction] tactic *)",
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "start": 22589,
+      "end": 22591,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 22591,
+      "end": 22730,
+      "content": "(** The [contradiction] tactic handles some ad hoc situations where a\n    hypothesis contains [False], or two hypotheses derive [False]. *)",
+      "type": "prose"
+    },
+    {
+      "start": 22730,
+      "end": 23099,
+      "content": "\n\nTheorem false_assumed : False -> 0 = 1.\nProof.\n  intros H. destruct H.\nQed.\n\nTheorem false_assumed' : False -> 0 = 1.\nProof.\n  intros. contradiction.\nQed.\n\nTheorem contras : forall (P : Prop), P -> ~P -> 0 = 1.\nProof.\n  intros P HP HNP. exfalso. apply HNP. apply HP.\nQed.\n\nTheorem contras' : forall (P : Prop), P -> ~P -> 0 = 1.\nProof.\n  intros. contradiction.\nQed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 23099,
+      "end": 23170,
+      "content": "(* ================================================================= *)",
+      "type": "comment"
+    },
+    {
+      "start": 23170,
+      "end": 23171,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 23171,
+      "end": 23199,
+      "content": "(** ** The [subst] tactic *)",
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "start": 23199,
+      "end": 23201,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 23201,
+      "end": 23383,
+      "content": "(** The [subst] tactic substitutes away an identifier, replacing\n    it everywhere and eliminating it from the context. That helps\n    us to avoid naming hypotheses in [rewrite]s. *)",
+      "type": "prose"
+    },
+    {
+      "start": 23383,
+      "end": 23673,
+      "content": "\n\nTheorem many_eq : forall (n m o p : nat),\n  n = m ->\n  o = p ->\n  [n; o] = [m; p].\nProof.\n  intros n m o p Hnm Hop. rewrite Hnm. rewrite Hop. reflexivity.\nQed.\n\nTheorem many_eq' : forall (n m o p : nat),\n  n = m ->\n  o = p ->\n  [n; o] = [m; p].\nProof.\n  intros. subst. reflexivity.\nQed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 23673,
+      "end": 24009,
+      "content": "(** Actually there are two forms of this tactic.\n\n     - [subst x] finds an assumption [x = e] or [e = x] in the\n       context, replaces [x] with [e] throughout the context and\n       current goal, and removes the assumption from the context.\n\n     - [subst] substitutes away _all_ assumptions of the form [x = e]\n       or [e = x]. *)",
+      "type": "prose"
+    },
+    {
+      "start": 24009,
+      "end": 24011,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 24011,
+      "end": 24082,
+      "content": "(* ================================================================= *)",
+      "type": "comment"
+    },
+    {
+      "start": 24082,
+      "end": 24083,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 24083,
+      "end": 24117,
+      "content": "(** ** The [constructor] tactic *)",
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "start": 24117,
+      "end": 24119,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 24119,
+      "end": 24310,
+      "content": "(** The [constructor] tactic tries to find a constructor [c] (from the\n    appropriate [Inductive] definition in the current environment)\n    that can be applied to solve the current goal. *)",
+      "type": "prose"
+    },
+    {
+      "start": 24310,
+      "end": 24491,
+      "content": "\n\nCheck ev_0 : ev 0.\nCheck ev_SS : forall n : nat, ev n -> ev (S (S n)).\n\nExample constructor_example: forall (n:nat),\n    ev (n + n).\nProof.\n  induction n; simpl.\n  - constructor. ",
+      "type": "code"
+    },
+    {
+      "start": 24491,
+      "end": 24509,
+      "content": "(* applies ev_0 *)",
+      "type": "comment"
+    },
+    {
+      "start": 24509,
+      "end": 24552,
+      "content": "\n  - rewrite add_comm. simpl. constructor. ",
+      "type": "code"
+    },
+    {
+      "start": 24552,
+      "end": 24571,
+      "content": "(* applies ev_SS *)",
+      "type": "comment"
+    },
+    {
+      "start": 24571,
+      "end": 24594,
+      "content": "\n    assumption.\nQed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 24594,
+      "end": 24803,
+      "content": "(** Warning: if more than one constructor can apply,\n    [constructor] picks the first one, in the order in which they were\n    defined in the [Inductive] definition. That might not be the one\n    you want. *)",
+      "type": "prose"
+    },
+    {
+      "start": 24803,
+      "end": 24805,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 24805,
+      "end": 24876,
+      "content": "(* ################################################################# *)",
+      "type": "comment"
+    },
+    {
+      "start": 24876,
+      "end": 24877,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 24877,
+      "end": 24903,
+      "content": "(** * Automatic Solvers *)",
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "start": 24903,
+      "end": 24905,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 24905,
+      "end": 25507,
+      "content": "(** Rocq has several special-purpose tactics that can solve\n    certain kinds of goals in a completely automated way. These\n    tactics are based on sophisticated algorithms developed for\n    verification in specific mathematical or logical domains.\n\n    Some automatic solvers are _decision procedures_, which are\n    algorithms that always terminate, and always give a correct\n    answer. Here, that means that they always find a correct proof, or\n    correctly determine that the goal is invalid.  Other automatic\n    solvers are _incomplete_: they might fail to find a proof of a\n    valid goal. *)",
+      "type": "prose"
+    },
+    {
+      "start": 25507,
+      "end": 25509,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 25509,
+      "end": 25580,
+      "content": "(* ================================================================= *)",
+      "type": "comment"
+    },
+    {
+      "start": 25580,
+      "end": 25581,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 25581,
+      "end": 25634,
+      "content": "(** ** Linear Integer Arithmetic: The [lia] Tactic *)",
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "start": 25634,
+      "end": 25636,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 25636,
+      "end": 26709,
+      "content": "(** The [lia] tactic implements a decision procedure for integer\n    linear arithmetic, a subset of propositional logic and arithmetic.\n    As input it accepts goals constructed as follows:\n\n      - variables and constants of type [nat], [Z], and other integer\n        types;\n\n      - arithmetic operators [+], [-], [*], and [^];\n\n      - equality [=] and ordering [<], [>], [<=], [>=]; and\n\n      - the logical connectives [/\\], [\\/], [~], [->], and [<->]; and\n        constants [True] and [False].\n\n    _Linear_ goals involve (in)equalities over expressions of the form\n    [c1 * x1 + ... + cn * xn], where [ci] are constants and [xi] are\n    variables.\n\n    - For linear goals, [lia] will either solve the goal or fail,\n      meaning that the goal is actually invalid.\n\n    - For non-linear goals, [lia] will also either solve the goal or\n      fail. But in this case, the failure does not necessarily mean\n      that the goal is invalid -- it might just be beyond [lia]'s\n      reach to prove because of non-linearity.\n\n    Also, [lia] will do [intros] as necessary. *)",
+      "type": "prose"
+    },
+    {
+      "start": 26709,
+      "end": 26901,
+      "content": "\n\nFrom Stdlib Require Import Lia.\n\nTheorem lia_succeed1 : forall (n : nat),\n  n > 0 -> n * 2 > n.\nProof. lia. Qed.\n\nTheorem lia_succeed2 : forall (n m : nat),\n    n * m = m * n.\nProof.\n  lia. ",
+      "type": "code"
+    },
+    {
+      "start": 26901,
+      "end": 26933,
+      "content": "(* solvable though non-linear *)",
+      "type": "comment"
+    },
+    {
+      "start": 26933,
+      "end": 26986,
+      "content": "\nQed.\n\nTheorem lia_fail1 : 0 = 1.\nProof.\n  Fail lia. ",
+      "type": "code"
+    },
+    {
+      "start": 26986,
+      "end": 27007,
+      "content": "(* goal is invalid *)",
+      "type": "comment"
+    },
+    {
+      "start": 27007,
+      "end": 27112,
+      "content": "\nAbort.\n\nTheorem lia_fail2 : forall (n : nat),\n    n >= 1 -> 2 ^ n = 2 * 2 ^ (n - 1).\nProof.\n  Fail lia. ",
+      "type": "code"
+    },
+    {
+      "start": 27112,
+      "end": 27165,
+      "content": "(*goal is non-linear, valid, but unsolvable by lia *)",
+      "type": "comment"
+    },
+    {
+      "start": 27165,
+      "end": 27174,
+      "content": "\nAbort.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 27174,
+      "end": 27444,
+      "content": "(** There are other tactics that can solve arithmetic goals.  The\n    [ring] and [field] tactics, for example, can solve equations over\n    the algebraic structures of _rings_ and _fields_, from which the\n    tactics get their names. These tactics do not do [intros]. *)",
+      "type": "prose"
+    },
+    {
+      "start": 27444,
+      "end": 27572,
+      "content": "\n\nFrom Stdlib Require Import Ring.\n\nTheorem mult_comm : forall (n m : nat),\n    n * m = m * n.\nProof.\n  intros n m. ring.\nQed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 27572,
+      "end": 27643,
+      "content": "(* ================================================================= *)",
+      "type": "comment"
+    },
+    {
+      "start": 27643,
+      "end": 27644,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 27644,
+      "end": 27689,
+      "content": "(** ** Equalities: The [congruence] Tactic *)",
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "start": 27689,
+      "end": 27691,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 27691,
+      "end": 28138,
+      "content": "(** The [lia] tactic makes use of facts about addition and\n    multiplication to prove equalities. A more basic way of treating\n    such formulas is to regard every function appearing in them as\n    a black box: nothing is known about the function's behavior.\n    Based on the properties of equality itself, it is still possible\n    to prove some formulas. For example, [y = f x -> g y = g (f x)],\n    even if we know nothing about [f] or [g]:\n *)",
+      "type": "prose"
+    },
+    {
+      "start": 28138,
+      "end": 28306,
+      "content": "\n\nTheorem eq_example1 :\n  forall (A B C : Type) (f : A -> B) (g : B -> C) (x : A) (y : B),\n    y = f x -> g y = g (f x).\nProof.\n  intros. rewrite H. reflexivity.\nQed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 28306,
+      "end": 28494,
+      "content": "(** The essential properties of equality are that it is:\n\n    - reflexive\n\n    - symmetric\n\n    - transitive\n\n    - a _congruence_: it respects function and predicate\n      application. *)",
+      "type": "prose"
+    },
+    {
+      "start": 28494,
+      "end": 28496,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 28496,
+      "end": 28721,
+      "content": "(** It is that congruence property that we're using when we\n    [rewrite] in the proof above: if [a = b] then [f a = f b].  (The\n    [ProofObjects] chapter explores this idea further under the\n    name \"Leibniz equality\".) *)",
+      "type": "prose"
+    },
+    {
+      "start": 28721,
+      "end": 28723,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 28723,
+      "end": 28843,
+      "content": "(** The [congruence] tactic is a decision procedure for equality with\n    uninterpreted functions and other symbols.  *)",
+      "type": "prose"
+    },
+    {
+      "start": 28843,
+      "end": 28992,
+      "content": "\n\nTheorem eq_example1' :\n  forall (A B C : Type) (f : A -> B) (g : B -> C) (x : A) (y : B),\n    y = f x -> g y = g (f x).\nProof.\n  congruence.\nQed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 28992,
+      "end": 29122,
+      "content": "(** The [congruence] tactic is able to work with constructors,\n    even taking advantage of their injectivity and distinctness. *)",
+      "type": "prose"
+    },
+    {
+      "start": 29122,
+      "end": 29351,
+      "content": "\n\nTheorem eq_example2 : forall (n m o p : nat),\n    n = m ->\n    o = p ->\n    (n, o) = (m, p).\nProof.\n  congruence.\nQed.\n\nTheorem eq_example3 : forall (X : Type) (h : X) (t : list X),\n    [] <> h :: t.\nProof.\n  congruence.\nQed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 29351,
+      "end": 29422,
+      "content": "(* ================================================================= *)",
+      "type": "comment"
+    },
+    {
+      "start": 29422,
+      "end": 29423,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 29423,
+      "end": 29469,
+      "content": "(** ** Propositions: The [intuition] Tactic *)",
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "start": 29469,
+      "end": 29471,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 29471,
+      "end": 29966,
+      "content": "(** A _tautology_ is a logical formula that is always\n    provable. A formula is _propositional_ if it does not use\n    quantifiers -- or at least, if quantifiers do not have to be\n    instantiated to carry out the proof. The [intuition] tactic\n    implements a decision procedure for propositional tautologies in\n    Rocq's constructive (that is, intuitionistic) logic. Even if a goal\n    is not a propositional tautology, [intuition] will still attempt\n    to reduce it to simpler subgoals. *)",
+      "type": "prose"
+    },
+    {
+      "start": 29966,
+      "end": 30237,
+      "content": "\n\nTheorem intuition_succeed1 : forall (P : Prop),\n    P -> P.\nProof. intuition. Qed.\n\nTheorem intuition_succeed2 : forall (P Q : Prop),\n    ~ (P \\/ Q) -> ~P /\\ ~Q.\nProof. intuition. Qed.\n\nTheorem intuition_simplify1 : forall (P : Prop),\n    ~~P -> P.\nProof.\n  intuition. ",
+      "type": "code"
+    },
+    {
+      "start": 30237,
+      "end": 30277,
+      "content": "(* not a constructively valid formula *)",
+      "type": "comment"
+    },
+    {
+      "start": 30277,
+      "end": 30421,
+      "content": "\nAbort.\n\nTheorem intuition_simplify2 : forall (x y : nat) (P Q : nat -> Prop),\n  x = y /\\ (P x -> Q x) /\\ P x -> Q y.\nProof.\n  Fail congruence. ",
+      "type": "code"
+    },
+    {
+      "start": 30421,
+      "end": 30452,
+      "content": "(* the propositions stump it *)",
+      "type": "comment"
+    },
+    {
+      "start": 30452,
+      "end": 30466,
+      "content": "\n  intuition. ",
+      "type": "code"
+    },
+    {
+      "start": 30466,
+      "end": 30525,
+      "content": "(* the [=] stumps it, but it simplifies the propositions *)",
+      "type": "comment"
+    },
+    {
+      "start": 30525,
+      "end": 30546,
+      "content": "\n  congruence.\nQed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 30546,
+      "end": 30950,
+      "content": "(** In the previous example, neither [congruence] nor\n    [intuition] alone can solve the goal. But after [intuition]\n    simplifies the propositions involved in the goal, [congruence] can\n    succeed. For situations like this, [intuition] takes an optional\n    argument, which is a tactic to apply to all the unsolved goals\n    that [intuition] generated. Using that we can offer a shorter\n    proof: *)",
+      "type": "prose"
+    },
+    {
+      "start": 30950,
+      "end": 31099,
+      "content": "\n\nTheorem intuition_simplify2' : forall (x y : nat) (P Q : nat -> Prop),\n  x = y /\\ (P x -> Q x) /\\ P x -> Q y.\nProof.\n  intuition congruence.\nQed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 31099,
+      "end": 31170,
+      "content": "(* ================================================================= *)",
+      "type": "comment"
+    },
+    {
+      "start": 31170,
+      "end": 31171,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 31171,
+      "end": 31213,
+      "content": "(** ** Exercises with Automatic Solvers *)",
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "start": 31213,
+      "end": 31215,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 31215,
+      "end": 31490,
+      "content": "(** **** Exercise: 2 stars, standard (automatic_solvers)\n\n    The exercises below are gleaned from previous chapters, where they\n    were proved with (relatively) long proof scripts. Each should now\n    be provable with just a single invocation of an automatic\n    solver. *)",
+      "type": "exercise_start",
+      "name": "automatic_solvers",
+      "stars": 2,
+      "category": "standard"
+    },
+    {
+      "start": 31490,
+      "end": 31593,
+      "content": "\n\nTheorem plus_id_exercise_from_basics : forall n m o : nat,\n  n = m -> m = o -> n + m = m + o.\nProof. ",
+      "type": "code",
+      "declarations": [
+        "plus_id_exercise_from_basics"
+      ]
+    },
+    {
+      "start": 31593,
+      "end": 31611,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 31611,
+      "end": 31716,
+      "content": " Admitted.\n\nTheorem add_assoc_from_induction : forall n m p : nat,\n    n + (m + p) = (n + m) + p.\nProof. ",
+      "type": "code",
+      "declarations": [
+        "add_assoc_from_induction"
+      ]
+    },
+    {
+      "start": 31716,
+      "end": 31734,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 31734,
+      "end": 31832,
+      "content": " Admitted.\n\nTheorem S_injective_from_tactics : forall (n m : nat),\n  S n = S m ->\n  n = m.\nProof. ",
+      "type": "code",
+      "declarations": [
+        "S_injective_from_tactics"
+      ]
+    },
+    {
+      "start": 31832,
+      "end": 31850,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 31850,
+      "end": 31979,
+      "content": " Admitted.\n\nTheorem or_distributes_over_and_from_logic : forall P Q R : Prop,\n    P \\/ (Q /\\ R) <-> (P \\/ Q) /\\ (P \\/ R).\nProof. ",
+      "type": "code",
+      "declarations": [
+        "or_distributes_over_and_from_logic"
+      ]
+    },
+    {
+      "start": 31979,
+      "end": 31997,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 31997,
+      "end": 32009,
+      "content": " Admitted.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 32009,
+      "end": 32018,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 32018,
+      "end": 32020,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 32020,
+      "end": 32091,
+      "content": "(* ################################################################# *)",
+      "type": "comment"
+    },
+    {
+      "start": 32091,
+      "end": 32092,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 32092,
+      "end": 32115,
+      "content": "(** * Search Tactics *)",
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "start": 32115,
+      "end": 32117,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 32117,
+      "end": 32579,
+      "content": "(** The automated solvers we just discussed are capable of finding\n    proofs in specific domains. Some of them might pay attention to\n    local hypotheses, but overall they don't make use of any custom\n    lemmas we've proved, or that are provided by libraries that we\n    load.\n\n    Another kind of automation that Rocq provides does just that: the\n    [auto] tactic and its variants search for proofs that can be\n    assembled out of hypotheses and lemmas. *)",
+      "type": "prose"
+    },
+    {
+      "start": 32579,
+      "end": 32581,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 32581,
+      "end": 32652,
+      "content": "(* ================================================================= *)",
+      "type": "comment"
+    },
+    {
+      "start": 32652,
+      "end": 32653,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 32653,
+      "end": 32680,
+      "content": "(** ** The [auto] Tactic *)",
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "start": 32680,
+      "end": 32682,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 32682,
+      "end": 32803,
+      "content": "(** Until this chapter, our proof scripts mostly applied relevant\n    hypotheses or lemmas by name, and one at a time. *)",
+      "type": "prose"
+    },
+    {
+      "start": 32803,
+      "end": 32956,
+      "content": "\n\nExample auto_example_1 : forall (P Q R: Prop),\n  (P -> Q) -> (Q -> R) -> P -> R.\nProof.\n  intros P Q R H1 H2 H3.\n  apply H2. apply H1. apply H3.\nQed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 32956,
+      "end": 33084,
+      "content": "(** The [auto] tactic frees us from this drudgery by _searching_ for a\n    sequence of applications that will prove the goal: *)",
+      "type": "prose"
+    },
+    {
+      "start": 33084,
+      "end": 33189,
+      "content": "\n\nExample auto_example_1' : forall (P Q R: Prop),\n  (P -> Q) -> (Q -> R) -> P -> R.\nProof.\n  auto.\nQed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 33189,
+      "end": 33353,
+      "content": "(** The [auto] tactic solves goals that are solvable by any combination of\n     - [intros] and\n     - [apply] (of hypotheses from the local context, by default). *)",
+      "type": "prose"
+    },
+    {
+      "start": 33353,
+      "end": 33355,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 33355,
+      "end": 33541,
+      "content": "(** Using [auto] is always \"safe\" in the sense that it will\n    never fail and will never change the proof state: either it\n    completely solves the current goal, or it does nothing. *)",
+      "type": "prose"
+    },
+    {
+      "start": 33541,
+      "end": 33543,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 33543,
+      "end": 33608,
+      "content": "(** Here is a more interesting example showing [auto]'s power: *)",
+      "type": "prose"
+    },
+    {
+      "start": 33608,
+      "end": 33789,
+      "content": "\n\nExample auto_example_2 : forall P Q R S T U : Prop,\n  (P -> Q) ->\n  (P -> R) ->\n  (T -> R) ->\n  (S -> T -> U) ->\n  ((P -> Q) -> (P -> S)) ->\n  T ->\n  P ->\n  U.\nProof. auto. Qed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 33789,
+      "end": 33926,
+      "content": "(** Proof search could, in principle, take an arbitrarily long time,\n    so there are limits to how far [auto] will search by default. *)",
+      "type": "prose"
+    },
+    {
+      "start": 33926,
+      "end": 34072,
+      "content": "\n\nExample auto_example_3 : forall (P Q R S T U: Prop),\n  (P -> Q) ->\n  (Q -> R) ->\n  (R -> S) ->\n  (S -> T) ->\n  (T -> U) ->\n  P ->\n  U.\nProof.\n  ",
+      "type": "code"
+    },
+    {
+      "start": 34072,
+      "end": 34128,
+      "content": "(* When it cannot solve the goal, [auto] does nothing *)",
+      "type": "comment"
+    },
+    {
+      "start": 34128,
+      "end": 34139,
+      "content": "\n  auto.\n  ",
+      "type": "code"
+    },
+    {
+      "start": 34139,
+      "end": 34201,
+      "content": "(* Optional argument says how deep to search (default is 5) *)",
+      "type": "comment"
+    },
+    {
+      "start": 34201,
+      "end": 34218,
+      "content": "\n  auto 6.\nQed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 34218,
+      "end": 34470,
+      "content": "(** The [auto] tactic considers the hypotheses in the current context\n    together with a _hint database_ of other lemmas and constructors.\n    Some common facts about equality and logical operators are\n    installed in the hint database by default. *)",
+      "type": "prose"
+    },
+    {
+      "start": 34470,
+      "end": 34575,
+      "content": "\n\nExample auto_example_4 : forall P Q R : Prop,\n  Q ->\n  (Q -> R) ->\n  P \\/ (Q /\\ R).\nProof. auto. Qed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 34575,
+      "end": 34664,
+      "content": "(** If we want to see which facts [auto] is using, we can use\n    [info_auto] instead. *)",
+      "type": "prose"
+    },
+    {
+      "start": 34664,
+      "end": 34707,
+      "content": "\n\nExample auto_example_5 : 2 = 2.\nProof.\n  ",
+      "type": "code"
+    },
+    {
+      "start": 34707,
+      "end": 34790,
+      "content": "(* [auto] subsumes [reflexivity] because [eq_refl] is in the hint\n     database. *)",
+      "type": "comment"
+    },
+    {
+      "start": 34790,
+      "end": 34810,
+      "content": "\n  info_auto.\nQed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 34810,
+      "end": 34951,
+      "content": "(** We can extend the hint database with theorem [t] just for the\n    purposes of one application of [auto] by writing [auto using\n    t]. *)",
+      "type": "prose"
+    },
+    {
+      "start": 34951,
+      "end": 35184,
+      "content": "\n\nLemma le_antisym : forall n m: nat, (n <= m /\\ m <= n) -> n = m.\nProof. intros. lia. Qed.\n\nExample auto_example_6 : forall n m p : nat,\n  (n <= p -> (n <= m /\\ m <= n)) ->\n  n <= p ->\n  n = m.\nProof.\n  auto using le_antisym.\nQed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 35184,
+      "end": 35842,
+      "content": "(** Of course, in any given development there will probably be\n    some specific constructors and lemmas that are used very often in\n    proofs.  We can add these to a hint database named [db] by writing\n\n      Create HintDb db.\n\n    to create the database, then\n\n      Hint Resolve T : db.\n\n    to add [T] to the database, where [T] is a top-level theorem or a\n    constructor of an inductively defined proposition (i.e., anything\n    whose type is an implication). We tell [auto] to use that database\n    by writing [auto with db]. Technically creation of the database\n    is optional; Rocq will create it automatically the first time\n    we use [Hint]. *)",
+      "type": "prose"
+    },
+    {
+      "start": 35842,
+      "end": 36034,
+      "content": "\n\nCreate HintDb le_db.\nHint Resolve le_antisym : le_db.\n\nExample auto_example_6' : forall n m p : nat,\n  (n <= p -> (n <= m /\\ m <= n)) ->\n  n <= p ->\n  n = m.\nProof.\n  auto with le_db.\nQed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 36034,
+      "end": 36450,
+      "content": "(** As a shorthand, we can write\n\n      Hint Constructors c : db.\n\n    to tell Rocq to do a [Hint Resolve] for _all_ of the constructors\n    from the inductive definition of [c].\n\n    It is also sometimes necessary to add\n\n      Hint Unfold d : db.\n\n    where [d] is a defined symbol, so that [auto] knows to expand uses\n    of [d], thus enabling further possibilities for applying lemmas that\n    it knows about. *)",
+      "type": "prose"
+    },
+    {
+      "start": 36450,
+      "end": 36582,
+      "content": "\n\nDefinition is_fortytwo x := (x = 42).\n\nExample auto_example_7: forall x,\n  (x <= 42 /\\ 42 <= x) -> is_fortytwo x.\nProof.\n  auto.  ",
+      "type": "code"
+    },
+    {
+      "start": 36582,
+      "end": 36600,
+      "content": "(* does nothing *)",
+      "type": "comment"
+    },
+    {
+      "start": 36600,
+      "end": 36755,
+      "content": "\nAbort.\n\nHint Unfold is_fortytwo : le_db.\n\nExample auto_example_7' : forall x,\n  (x <= 42 /\\ 42 <= x) -> is_fortytwo x.\nProof. info_auto with le_db. Qed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 36755,
+      "end": 37128,
+      "content": "(** The \"global\" database that [auto] always uses is named [core].\n    You can add your own hints to it, but the Rocq manual discourages\n    that, preferring instead to have specialized databases for\n    specific developments. Many of the important libraries have their\n    own hint databases that you can tag in: [arith], [bool], [datatypes]\n    (including lists), etc. *)",
+      "type": "prose"
+    },
+    {
+      "start": 37128,
+      "end": 37209,
+      "content": "\n\nExample auto_example_8 : forall (n m : nat),\n    n + m = m + n.\nProof.\n  auto. ",
+      "type": "code"
+    },
+    {
+      "start": 37209,
+      "end": 37226,
+      "content": "(* no progress *)",
+      "type": "comment"
+    },
+    {
+      "start": 37226,
+      "end": 37251,
+      "content": "\n  info_auto with arith. ",
+      "type": "code"
+    },
+    {
+      "start": 37251,
+      "end": 37276,
+      "content": "(* uses [Nat.add_comm] *)",
+      "type": "comment"
+    },
+    {
+      "start": 37276,
+      "end": 37283,
+      "content": "\nQed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 37283,
+      "end": 37342,
+      "content": "(** **** Exercise: 3 stars, standard (re_opt_match_auto) *)",
+      "type": "exercise_start",
+      "name": "re_opt_match_auto",
+      "stars": 3,
+      "category": "standard"
+    },
+    {
+      "start": 37342,
+      "end": 37344,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 37344,
+      "end": 37961,
+      "content": "(** Use [auto] to shorten your proof of [re_opt_match] even\n    more. Eliminate all uses of [apply], thus removing the need to\n    name specific constructors and lemmas about regular expressions.\n    The number of lines of proof script won't decrease that much,\n    because [auto] won't be able to find [induction], [destruct], or\n    [inversion] opportunities by itself.\n\n    Hint: again, use a bottom-up approach. Always keep the proof\n    compiling. You might find it easier to return to the original,\n    very long proof, and shorten it, rather than starting with\n    [re_opt_match']; but, either way can work. *)",
+      "type": "prose"
+    },
+    {
+      "start": 37961,
+      "end": 38050,
+      "content": "\n\nLemma re_opt_match'' : forall T (re: reg_exp T) s,\n  s =~ re -> s =~ re_opt re.\nProof.\n",
+      "type": "code",
+      "declarations": [
+        "re_opt_match''"
+      ]
+    },
+    {
+      "start": 38050,
+      "end": 38068,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 38068,
+      "end": 38079,
+      "content": " Admitted.\n",
+      "type": "code"
+    },
+    {
+      "start": 38079,
+      "end": 38118,
+      "content": "(* Do not modify the following line: *)",
+      "type": "comment"
+    },
+    {
+      "start": 38118,
+      "end": 38193,
+      "content": "\nDefinition manual_grade_for_re_opt_match'' : option (nat*string) := None.\n",
+      "type": "code",
+      "declarations": [
+        "manual_grade_for_re_opt_match''"
+      ]
+    },
+    {
+      "start": 38193,
+      "end": 38202,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 38202,
+      "end": 38204,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 38204,
+      "end": 38456,
+      "content": "(** **** Exercise: 3 stars, advanced, optional (pumping_redux)\n\n    Use [auto], [lia], and any other useful tactics from this chapter\n    to shorten your proof (or the \"official\" solution proof) of the\n    weak Pumping Lemma exercise from [IndProp]. *)",
+      "type": "exercise_start",
+      "name": "pumping_redux",
+      "stars": 3,
+      "category": "optional"
+    },
+    {
+      "start": 38456,
+      "end": 38703,
+      "content": "\n\nImport Pumping.\n\nLemma weak_pumping : forall T (re : reg_exp T) s,\n    s =~ re ->\n    pumping_constant re <= length s ->\n    exists s1 s2 s3,\n      s = s1 ++ s2 ++ s3 /\\\n        s2 <> [] /\\\n        forall m, s1 ++ napp m s2 ++ s3 =~ re.\n\nProof.\n",
+      "type": "code",
+      "declarations": [
+        "weak_pumping"
+      ]
+    },
+    {
+      "start": 38703,
+      "end": 38721,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 38721,
+      "end": 38732,
+      "content": " Admitted.\n",
+      "type": "code"
+    },
+    {
+      "start": 38732,
+      "end": 38771,
+      "content": "(* Do not modify the following line: *)",
+      "type": "comment"
+    },
+    {
+      "start": 38771,
+      "end": 38845,
+      "content": "\nDefinition manual_grade_for_pumping_redux : option (nat*string) := None.\n",
+      "type": "code",
+      "declarations": [
+        "manual_grade_for_pumping_redux"
+      ]
+    },
+    {
+      "start": 38845,
+      "end": 38854,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 38854,
+      "end": 38856,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 38856,
+      "end": 39119,
+      "content": "(** **** Exercise: 3 stars, advanced, optional (pumping_redux_strong)\n\n    Use [auto], [lia], and any other useful tactics from this chapter\n    to shorten your proof (or the \"official\" solution proof) of the\n    stronger Pumping Lemma exercise from [IndProp]. *)",
+      "type": "exercise_start",
+      "name": "pumping_redux_strong",
+      "stars": 3,
+      "category": "optional"
+    },
+    {
+      "start": 39119,
+      "end": 39402,
+      "content": "\n\nLemma pumping : forall T (re : reg_exp T) s,\n    s =~ re ->\n    pumping_constant re <= length s ->\n    exists s1 s2 s3,\n      s = s1 ++ s2 ++ s3 /\\\n        s2 <> [] /\\\n        length s1 + length s2 <= pumping_constant re /\\\n        forall m, s1 ++ napp m s2 ++ s3 =~ re.\n\nProof.\n  ",
+      "type": "code",
+      "declarations": [
+        "pumping"
+      ]
+    },
+    {
+      "start": 39402,
+      "end": 39420,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 39420,
+      "end": 39431,
+      "content": " Admitted.\n",
+      "type": "code"
+    },
+    {
+      "start": 39431,
+      "end": 39470,
+      "content": "(* Do not modify the following line: *)",
+      "type": "comment"
+    },
+    {
+      "start": 39470,
+      "end": 39551,
+      "content": "\nDefinition manual_grade_for_pumping_redux_strong : option (nat*string) := None.\n",
+      "type": "code",
+      "declarations": [
+        "manual_grade_for_pumping_redux_strong"
+      ]
+    },
+    {
+      "start": 39551,
+      "end": 39560,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 39560,
+      "end": 39562,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 39562,
+      "end": 39633,
+      "content": "(* ================================================================= *)",
+      "type": "comment"
+    },
+    {
+      "start": 39633,
+      "end": 39634,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 39634,
+      "end": 39663,
+      "content": "(** ** The [eauto] variant *)",
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "start": 39663,
+      "end": 39665,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 39665,
+      "end": 39873,
+      "content": "(** There is a variant of [auto] (and other tactics, such as\n    [apply]) that makes it possible to delay instantiation of\n    quantifiers. To motivate this feature, consider again this simple\n    example: *)",
+      "type": "prose"
+    },
+    {
+      "start": 39873,
+      "end": 40049,
+      "content": "\n\nExample trans_example1:  forall a b c d,\n    a <= b + b * c  ->\n    (1 + c) * b <= d ->\n    a <= d.\nProof.\n  intros a b c d H1 H2.\n  apply Nat.le_trans with (b + b * c).\n    ",
+      "type": "code"
+    },
+    {
+      "start": 40049,
+      "end": 40094,
+      "content": "(* ^ We must supply the intermediate value *)",
+      "type": "comment"
+    },
+    {
+      "start": 40094,
+      "end": 40160,
+      "content": "\n  - apply H1.\n  - simpl in H2. rewrite mul_comm. apply H2.\nQed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 40160,
+      "end": 40958,
+      "content": "(** In the first step of the proof, we had to explicitly provide a\n    longish expression to help Rocq instantiate a \"hidden\" argument to\n    the [le_trans] constructor. This was needed because the definition\n    of [le_trans]...\n\n    le_trans : forall m n o : nat, m <= n -> n <= o -> m <= o\n\n    is quantified over a variable, [n], that does not appear in its\n    conclusion, so unifying its conclusion with the goal state doesn't\n    help Rocq find a suitable value for this variable.  If we leave\n    out the [with], this step fails (\"Error: Unable to find an\n    instance for the variable [n]\").\n\n    We already know one way to avoid an explicit [with] clause, namely\n    to provide [H1] as the (first) explicit argument to [le_trans].\n    But here's another way, using the [eapply tactic]: *)",
+      "type": "prose"
+    },
+    {
+      "start": 40958,
+      "end": 41115,
+      "content": "\n\nExample trans_example1':  forall a b c d,\n    a <= b + b * c  ->\n    (1 + c) * b <= d ->\n    a <= d.\nProof.\n  intros a b c d H1 H2.\n  eapply Nat.le_trans. ",
+      "type": "code"
+    },
+    {
+      "start": 41115,
+      "end": 41122,
+      "content": "(* 1 *)",
+      "type": "comment"
+    },
+    {
+      "start": 41122,
+      "end": 41137,
+      "content": "\n  - apply H1. ",
+      "type": "code"
+    },
+    {
+      "start": 41137,
+      "end": 41144,
+      "content": "(* 2 *)",
+      "type": "comment"
+    },
+    {
+      "start": 41144,
+      "end": 41196,
+      "content": "\n  - simpl in H2. rewrite mul_comm. apply H2.\nQed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 41196,
+      "end": 41957,
+      "content": "(** The [eapply H] tactic behaves just like [apply H] except\n    that, after it finishes unifying the goal state with the\n    conclusion of [H], it does not bother to check whether all the\n    variables that were introduced in the process have been given\n    concrete values during unification.\n\n    If you step through the proof above, you'll see that the goal\n    state at position [1] mentions the _existential variable_ [?n] in\n    both of the generated subgoals.  The next step (which gets us to\n    position [2]) replaces [?n] with a concrete value.  When we start\n    working on the second subgoal (position [3]), we observe that the\n    occurrence of [?n] in this subgoal has been replaced by the value\n    that it was given during the first subgoal. *)",
+      "type": "prose"
+    },
+    {
+      "start": 41957,
+      "end": 41959,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 41959,
+      "end": 42133,
+      "content": "(** Several of the tactics that we've seen so far, including\n    [exists], [constructor], and [auto], have [e...] variants.  For\n    example, here's a proof using [eauto]: *)",
+      "type": "prose"
+    },
+    {
+      "start": 42133,
+      "end": 42303,
+      "content": "\n\nExample trans_example2:  forall a b c d,\n    a <= b + b * c  ->\n    b + b * c <= d ->\n    a <= d.\nProof.\n  intros a b c d H1 H2.\n  info_eauto using Nat.le_trans.\nQed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 42303,
+      "end": 42798,
+      "content": "(** The [eauto] tactic works just like [auto], except that it\n    uses [eapply] instead of [apply].\n\n    Pro tip: One might think that, since [eapply] and [eauto] are more\n    powerful than [apply] and [auto], it would be a good idea to use\n    them all the time.  Unfortunately, they are also significantly\n    slower -- especially [eauto].  Rocq experts tend to use [apply] and\n    [auto] most of the time, only switching to the [e] variants when\n    the ordinary variants don't do the job. *)",
+      "type": "prose"
+    },
+    {
+      "start": 42798,
+      "end": 42800,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 42800,
+      "end": 42871,
+      "content": "(* ################################################################# *)",
+      "type": "comment"
+    },
+    {
+      "start": 42871,
+      "end": 42872,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 42872,
+      "end": 42906,
+      "content": "(** * Ltac: The Tactic Language *)",
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "start": 42906,
+      "end": 42908,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 42908,
+      "end": 43686,
+      "content": "(** Most of the tactics we have been using are implemented in\n    OCaml, where they are able to use an API to access Rocq's internal\n    structures at a low level. But this is seldom worth the trouble\n    for ordinary Rocq users.\n\n    Rocq has a high-level language called Ltac for programming new\n    tactics in Rocq itself, without having to escape to OCaml.\n    Actually we've been using Ltac all along -- anytime we are in\n    proof mode, we've been writing Ltac programs. At their most basic,\n    those programs are just invocations of built-in tactics.  The\n    tactical constructs we learned at the beginning of this chapter\n    are also part of Ltac.\n\n    What we turn to, next, is ways to use Ltac to reduce the amount of\n    proof script we have to write ourselves. *)",
+      "type": "prose"
+    },
+    {
+      "start": 43686,
+      "end": 43688,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 43688,
+      "end": 43759,
+      "content": "(* ================================================================= *)",
+      "type": "comment"
+    },
+    {
+      "start": 43759,
+      "end": 43760,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 43760,
+      "end": 43784,
+      "content": "(** ** Ltac Functions *)",
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "start": 43784,
+      "end": 43786,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 43786,
+      "end": 43825,
+      "content": "(** Here is a simple [Ltac] example: *)",
+      "type": "prose"
+    },
+    {
+      "start": 43825,
+      "end": 43870,
+      "content": "\n\nLtac simpl_and_try tac := simpl; try tac.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 43870,
+      "end": 44143,
+      "content": "(** This defines a new tactic called [simpl_and_try] that takes one\n    tactic [tac] as an argument and is defined to be equivalent to\n    [simpl; try tac]. Now writing \"[simpl_and_try reflexivity.]\" in a\n    proof will be the same as writing \"[simpl; try reflexivity.]\" *)",
+      "type": "prose"
+    },
+    {
+      "start": 44143,
+      "end": 44318,
+      "content": "\n\nExample sat_ex1 : 1 + 1 = 2.\nProof. simpl_and_try reflexivity. Qed.\n\nExample sat_ex2 : forall (n : nat), 1 - 1 + n + 1 = 1 + n.\nProof. simpl_and_try reflexivity. lia. Qed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 44318,
+      "end": 44596,
+      "content": "(** Of course, that little tactic is not so useful. But it\n    demonstrates that we can parameterize Ltac-defined tactics, and\n    that their bodies are themselves tactics that will be run in the\n    context of a proof. So Ltac can be used to create functions on\n    tactics. *)",
+      "type": "prose"
+    },
+    {
+      "start": 44596,
+      "end": 44598,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 44598,
+      "end": 44720,
+      "content": "(** For a more useful tactic, consider these three proofs from\n    [Basics], and how structurally similar they all are: *)",
+      "type": "prose"
+    },
+    {
+      "start": 44720,
+      "end": 45198,
+      "content": "\n\nTheorem plus_1_neq_0 : forall n : nat,\n  (n + 1) =? 0 = false.\nProof.\n  intros n. destruct n.\n  - reflexivity.\n  - reflexivity.\nQed.\n\nTheorem negb_involutive : forall b : bool,\n  negb (negb b) = b.\nProof.\n  intros b. destruct b.\n  - reflexivity.\n  - reflexivity.\nQed.\n\nTheorem andb_commutative : forall b c, andb b c = andb c b.\nProof.\n  intros b c. destruct b.\n  - destruct c.\n    + reflexivity.\n    + reflexivity.\n  - destruct c.\n    + reflexivity.\n    + reflexivity.\nQed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 45198,
+      "end": 45332,
+      "content": "(** We can factor out the common structure:\n\n    - Do a destruct.\n\n    - For each branch, finish with [reflexivity] -- if possible. *)",
+      "type": "prose"
+    },
+    {
+      "start": 45332,
+      "end": 45708,
+      "content": "\n\nLtac destructpf x :=\n  destruct x; try reflexivity.\n\nTheorem plus_1_neq_0' : forall n : nat,\n    (n + 1) =? 0 = false.\nProof. intros n; destructpf n. Qed.\n\nTheorem negb_involutive' : forall b : bool,\n  negb (negb b) = b.\nProof. intros b; destructpf b. Qed.\n\nTheorem andb_commutative' : forall b c, andb b c = andb c b.\nProof.\n  intros b c; destructpf b; destructpf c.\nQed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 45708,
+      "end": 45890,
+      "content": "(** **** Exercise: 1 star, standard (andb3_exchange)\n\n    Re-prove the following theorem from [Basics], using only\n    [intros] and [destructpf]. You should have a one-shot proof. *)",
+      "type": "exercise_start",
+      "name": "andb3_exchange",
+      "stars": 1,
+      "category": "standard"
+    },
+    {
+      "start": 45890,
+      "end": 45979,
+      "content": "\n\nTheorem andb3_exchange :\n  forall b c d, andb (andb b c) d = andb (andb b d) c.\nProof. ",
+      "type": "code",
+      "declarations": [
+        "andb3_exchange"
+      ]
+    },
+    {
+      "start": 45979,
+      "end": 45997,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 45997,
+      "end": 46008,
+      "content": " Admitted.\n",
+      "type": "code"
+    },
+    {
+      "start": 46008,
+      "end": 46017,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 46017,
+      "end": 46019,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 46019,
+      "end": 46156,
+      "content": "(** **** Exercise: 2 stars, standard (andb_true_elim2)\n\n    The following theorem from [Basics] can't be proved with\n    [destructpf]. *)",
+      "type": "exercise_start",
+      "name": "andb_true_elim2",
+      "stars": 2,
+      "category": "standard"
+    },
+    {
+      "start": 46156,
+      "end": 46414,
+      "content": "\n\nTheorem andb_true_elim2 : forall b c : bool,\n  andb b c = true -> c = true.\nProof.\n  intros b c. destruct b eqn:Eb.\n  - simpl. intros H. rewrite H. reflexivity.\n  - simpl. intros H. destruct c eqn:Ec.\n    + reflexivity.\n    + rewrite H. reflexivity.\nQed.\n\n",
+      "type": "code",
+      "declarations": [
+        "andb_true_elim2"
+      ]
+    },
+    {
+      "start": 46414,
+      "end": 46562,
+      "content": "(** Uncomment the definition of [destructpf'], below, and define your\n    own, improved version of [destructpf]. Use it to prove the\n    theorem. *)",
+      "type": "prose"
+    },
+    {
+      "start": 46562,
+      "end": 46564,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 46564,
+      "end": 46595,
+      "content": "(*\nLtac destructpf' x := ...\n*)",
+      "type": "comment"
+    },
+    {
+      "start": 46595,
+      "end": 46597,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 46597,
+      "end": 46672,
+      "content": "(** Your one-shot proof should need only [intros] and\n    [destructpf']. *)",
+      "type": "prose"
+    },
+    {
+      "start": 46672,
+      "end": 46760,
+      "content": "\n\nTheorem andb_true_elim2' : forall b c : bool,\n    andb b c = true -> c = true.\nProof. ",
+      "type": "code",
+      "declarations": [
+        "andb_true_elim2'"
+      ]
+    },
+    {
+      "start": 46760,
+      "end": 46778,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 46778,
+      "end": 46790,
+      "content": " Admitted.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 46790,
+      "end": 46986,
+      "content": "(** Double-check that [intros] and your new [destructpf'] still\n    suffice to prove this earlier theorem -- i.e., that your improved\n    tactic is general enough to still prove it in one shot: *)",
+      "type": "prose"
+    },
+    {
+      "start": 46986,
+      "end": 47076,
+      "content": "\n\nTheorem andb3_exchange' :\n  forall b c d, andb (andb b c) d = andb (andb b d) c.\nProof. ",
+      "type": "code",
+      "declarations": [
+        "andb3_exchange'"
+      ]
+    },
+    {
+      "start": 47076,
+      "end": 47094,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 47094,
+      "end": 47105,
+      "content": " Admitted.\n",
+      "type": "code"
+    },
+    {
+      "start": 47105,
+      "end": 47114,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 47114,
+      "end": 47116,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 47116,
+      "end": 47187,
+      "content": "(* ================================================================= *)",
+      "type": "comment"
+    },
+    {
+      "start": 47187,
+      "end": 47188,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 47188,
+      "end": 47219,
+      "content": "(** ** Ltac Pattern Matching *)",
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "start": 47219,
+      "end": 47221,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 47221,
+      "end": 47322,
+      "content": "(** Here is another common proof pattern that we have seen in\n    many simple proofs by induction: *)",
+      "type": "prose"
+    },
+    {
+      "start": 47322,
+      "end": 47513,
+      "content": "\n\nTheorem app_nil_r : forall (X : Type) (lst : list X),\n    lst ++ [] = lst.\nProof.\n  intros X lst. induction lst as [ | h t IHt].\n  - reflexivity.\n  - simpl. rewrite IHt. reflexivity.\nQed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 47513,
+      "end": 47929,
+      "content": "(** At the point we [rewrite], we can't substitute away [t]: it\n    is present on both sides of the equality in the inductive\n    hypothesis [IHt : t ++ [] = t]. How can we pick out which\n    hypothesis to rewrite in an Ltac tactic?\n\n    To solve this and other problems, Ltac contains a pattern-matching\n    tactic [match goal].  It allows us to match against the _proof\n    state_ rather than against a program. *)",
+      "type": "prose"
+    },
+    {
+      "start": 47929,
+      "end": 48022,
+      "content": "\n\nTheorem match_ex1 : True.\nProof.\n  match goal with\n  | [ |- True ] => apply I\n  end.\nQed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 48022,
+      "end": 49384,
+      "content": "(** The syntax is similar to a [match] in Gallina (Rocq's term\n    language), but has some new features:\n\n    - The word [goal] here is a keyword, rather than an expression\n      being matched. It means to match against the proof state, rather\n      than a program term.\n\n    - The square brackets around the pattern can often be omitted, but\n      they do make it easier to visually distinguish which part of the\n      code is the pattern.\n\n    - The turnstile [|-] separates the hypothesis patterns (if any)\n      from the conclusion pattern. It represents the big horizontal\n      line shown by your IDE in the proof state: the hypotheses are to\n      the left of it, the conclusion is to the right.\n\n    - The hypotheses in the pattern need not completely describe all\n      the hypotheses present in the proof state. It is fine for there\n      to be additional hypotheses in the proof state that do not match\n      any of the patterns. The point is for [match goal] to pick out\n      particular hypotheses of interest, rather than fully specify the\n      proof state.\n\n    - The right-hand side of a branch is a tactic to run, rather than\n      a program term.\n\n    The single branch above therefore specifies to match a goal whose\n    conclusion is the term [True] and whose hypotheses may be anything.\n    If such a match occurs, it will run [apply I]. *)",
+      "type": "prose"
+    },
+    {
+      "start": 49384,
+      "end": 49386,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 49386,
+      "end": 49450,
+      "content": "(** There may be multiple branches, which are tried in order. *)",
+      "type": "prose"
+    },
+    {
+      "start": 49450,
+      "end": 49593,
+      "content": "\n\nTheorem match_ex2 : True /\\ True.\nProof.\n  match goal with\n  | [ |- True ] => apply I\n  | [ |- True /\\ True ] => split; apply I\n  end.\nQed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 49593,
+      "end": 49778,
+      "content": "(** To see what branches are being tried, it can help to insert calls\n    to the identity tactic [idtac]. It optionally accepts an argument\n    to print out as debugging information. *)",
+      "type": "prose"
+    },
+    {
+      "start": 49778,
+      "end": 49958,
+      "content": "\n\nTheorem match_ex2' : True /\\ True.\nProof.\n  match goal with\n  | [ |- True ] => idtac \"branch 1\"; apply I\n  | [ |- True /\\ True ] => idtac \"branch 2\"; split; apply I\n  end.\nQed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 49958,
+      "end": 50040,
+      "content": "(** Only the second branch was tried. The first one did not match the\n    goal. *)",
+      "type": "prose"
+    },
+    {
+      "start": 50040,
+      "end": 50042,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 50042,
+      "end": 50339,
+      "content": "(** The semantics of the tactic [match goal] have a big\n    difference with the semantics of the term [match].  With the\n    latter, the first matching pattern is chosen, and later branches\n    are never considered. In fact, an error is produced if later\n    branches are known to be redundant. *)",
+      "type": "prose"
+    },
+    {
+      "start": 50339,
+      "end": 50437,
+      "content": "\n\nFail Definition redundant_match (n : nat) : nat :=\n  match n with\n  | x => x\n  | 0 => 1\n  end.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 50437,
+      "end": 50613,
+      "content": "(** But with [match goal], if the tactic for the branch fails,\n    pattern matching continues with the next branch, until a branch\n    succeeds, or all branches have failed. *)",
+      "type": "prose"
+    },
+    {
+      "start": 50613,
+      "end": 50791,
+      "content": "\n\nTheorem match_ex2'' : True /\\ True.\nProof.\n  match goal with\n  | [ |- _ ] => idtac \"branch 1\"; apply I\n  | [ |- True /\\ True ] => idtac \"branch 2\"; split; apply I\n  end.\nQed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 50791,
+      "end": 50942,
+      "content": "(** The first branch was tried but failed, then the second\n    branch was tried and succeeded. If all the branches fail, the\n    [match goal] fails. *)",
+      "type": "prose"
+    },
+    {
+      "start": 50942,
+      "end": 51110,
+      "content": "\n\nTheorem match_ex2''' : True /\\ True.\nProof.\n  Fail match goal with\n  | [ |- _ ] => idtac \"branch 1\"; apply I\n  | [ |- _ ] => idtac \"branch 2\"; apply I\n  end.\nAbort.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 51110,
+      "end": 51275,
+      "content": "(** Next, let's try matching against hypotheses. We can bind a\n    hypothesis name, as with [H] below, and use that name on the\n    right-hand side of the branch. *)",
+      "type": "prose"
+    },
+    {
+      "start": 51275,
+      "end": 51407,
+      "content": "\n\nTheorem match_ex3 : forall (P : Prop), P -> P.\nProof.\n  intros P HP.\n  match goal with\n  | [ H : _ |- _ ] => apply H\n  end.\nQed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 51407,
+      "end": 51627,
+      "content": "(** The actual name of the hypothesis is of course [HP], but the\n    pattern binds it as [H]. Using [idtac], we can even observe the\n    actual name: stepping through the following proof causes \"HP\" to\n    be printed. *)",
+      "type": "prose"
+    },
+    {
+      "start": 51627,
+      "end": 51769,
+      "content": "\n\nTheorem match_ex3' : forall (P : Prop), P -> P.\nProof.\n  intros P HP.\n  match goal with\n  | [ H : _ |- _ ] => idtac H; apply H\n  end.\nQed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 51769,
+      "end": 52180,
+      "content": "(** We'll keep using [idtac] for awhile to observe the behavior\n    of [match goal], but, note that it isn't necessary for the\n    successful proof of any of the following examples.\n\n    If there are multiple hypotheses that match, which one does Ltac\n    choose? Here is a big difference with regular [match] against\n    terms: Ltac will try all possible matches until one succeeds (or\n    all have failed). *)",
+      "type": "prose"
+    },
+    {
+      "start": 52180,
+      "end": 52333,
+      "content": "\n\nTheorem match_ex4 : forall (P Q : Prop), P -> Q -> P.\nProof.\n  intros P Q HP HQ.\n  match goal with\n  | [ H : _ |- _ ] => idtac H; apply H\n  end.\nQed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 52333,
+      "end": 52638,
+      "content": "(** That example prints \"HQ\" followed by \"HP\". Ltac first\n    matched against the most recently introduced hypothesis [HQ] and\n    tried applying it. That did not solve the goal. So Ltac\n    _backtracks_ and tries the next most-recent matching hypothesis,\n    which is [HP]. Applying that does succeed. *)",
+      "type": "prose"
+    },
+    {
+      "start": 52638,
+      "end": 52640,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 52640,
+      "end": 52723,
+      "content": "(** But if there were no successful hypotheses, the entire match\n    would fail: *)",
+      "type": "prose"
+    },
+    {
+      "start": 52723,
+      "end": 52887,
+      "content": "\n\nTheorem match_ex5 : forall (P Q R : Prop), P -> Q -> R.\nProof.\n  intros P Q R HP HQ.\n  Fail match goal with\n  | [ H : _ |- _ ] => idtac H; apply H\n  end.\nAbort.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 52887,
+      "end": 53091,
+      "content": "(** So far we haven't been very demanding in how to match\n    hypotheses. The _wildcard_ (aka _joker_) pattern we've used\n    matches everything. We could be more specific by using\n    _metavariables_: *)",
+      "type": "prose"
+    },
+    {
+      "start": 53091,
+      "end": 53246,
+      "content": "\n\nTheorem match_ex5 : forall (P Q : Prop), P -> Q -> P.\nProof.\n  intros P Q HP HQ.\n  match goal with\n  | [ H : ?X |- ?X ] => idtac H; apply H\n  end.\nQed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 53246,
+      "end": 53862,
+      "content": "(** Note that this time, the only hypothesis printed by [idtac]\n    is [HP]. The [HQ] hypothesis is ruled out, because it does not\n    have the form [?X |- ?X].\n\n    The occurrences of [?X] in that pattern are as _metavariables_\n    that stand for the same term appearing both as the type of\n    hypothesis [H] and as the conclusion of the goal.\n\n    (The syntax of [match goal] requires that [?] to distinguish\n    metavariables from other identifiers that might be in\n    scope. However, the [?] is used only in the pattern. On the\n    right-hand side of the branch, it's actually required to drop the\n    [?].) *)",
+      "type": "prose"
+    },
+    {
+      "start": 53862,
+      "end": 53864,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 53864,
+      "end": 54137,
+      "content": "(** Now we have seen yet another difference between [match goal]\n    and regular [match] against terms: [match goal] allows a\n    metavariable to be used multiple times in a pattern, each time\n    standing for the same term.  The regular [match] does not allow\n    that: *)",
+      "type": "prose"
+    },
+    {
+      "start": 54137,
+      "end": 54258,
+      "content": "\n\nFail Definition dup_first_two_elts (lst : list nat) :=\n  match lst with\n  | x :: x :: _ => true\n  | _ => false\n  end.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 54258,
+      "end": 54574,
+      "content": "(** The technical term for this is _linearity_: regular [match]\n    requires pattern variables to be _linear_, meaning that they are\n    used only once. Tactic [match goal] permits _non-linear_\n    metavariables, meaning that they can be used multiple times in a\n    pattern and must bind the same term each time. *)",
+      "type": "prose"
+    },
+    {
+      "start": 54574,
+      "end": 54576,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 54576,
+      "end": 54696,
+      "content": "(** Now that we've learned a bit about [match goal], let's return\n    to the proof pattern of some simple inductions: *)",
+      "type": "prose"
+    },
+    {
+      "start": 54696,
+      "end": 54888,
+      "content": "\n\nTheorem app_nil_r' : forall (X : Type) (lst : list X),\n    lst ++ [] = lst.\nProof.\n  intros X lst. induction lst as [ | h t IHt].\n  - reflexivity.\n  - simpl. rewrite IHt. reflexivity.\nQed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 54888,
+      "end": 54949,
+      "content": "(** With [match goal], we can automate that proof pattern: *)",
+      "type": "prose"
+    },
+    {
+      "start": 54949,
+      "end": 55215,
+      "content": "\n\nLtac simple_induction t :=\n  induction t; simpl;\n  try match goal with\n      | [H : _ = _ |- _] => rewrite H\n      end;\n  reflexivity.\n\nTheorem app_nil_r'' : forall (X : Type) (lst : list X),\n    lst ++ [] = lst.\nProof.\n  intros X lst. simple_induction lst.\nQed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 55215,
+      "end": 55299,
+      "content": "(** That works great! Here are two other proofs that follow the same\n    pattern. *)",
+      "type": "prose"
+    },
+    {
+      "start": 55299,
+      "end": 55865,
+      "content": "\n\nTheorem add_assoc'' : forall n m p : nat,\n    n + (m + p) = (n + m) + p.\nProof.\n  intros n m p. induction n.\n  - reflexivity.\n  - simpl. rewrite IHn. reflexivity.\nQed.\n\nTheorem add_assoc''' : forall n m p : nat,\n    n + (m + p) = (n + m) + p.\nProof.\n  intros n m p. simple_induction n.\nQed.\n\nTheorem plus_n_Sm : forall n m : nat,\n    S (n + m) = n + (S m).\nProof.\n  intros n m. induction n.\n  - reflexivity.\n  - simpl. rewrite IHn. reflexivity.\nQed.\n\nTheorem plus_n_Sm' : forall n m : nat,\n    S (n + m) = n + (S m).\nProof.\n  intros n m. simple_induction n.\nQed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 55865,
+      "end": 55936,
+      "content": "(* ================================================================= *)",
+      "type": "comment"
+    },
+    {
+      "start": 55936,
+      "end": 55937,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 55937,
+      "end": 55986,
+      "content": "(** ** Using [match goal] to Prove Tautologies *)",
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "start": 55986,
+      "end": 55988,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 55988,
+      "end": 56312,
+      "content": "(** The Ltac source code of [intuition] can be found in the GitHub\n    repo for Rocq in [theories/Init/Tauto.v]. At heart, it is a big\n    loop that runs [match goal] to find propositions it can [apply]\n    and [destruct].\n\n    Let's build our own simplified \"knock off\" of [intuition]. Here's\n    a start on implication: *)",
+      "type": "prose"
+    },
+    {
+      "start": 56312,
+      "end": 56515,
+      "content": "\n\nLtac imp_intuition :=\n  repeat match goal with\n         | [ H : ?P |- ?P ] => apply H\n         | [ |- forall _, _ ] => intro\n         | [ H1 : ?P -> ?Q, H2 : ?P |- _ ] => apply H1 in H2\n         end.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 56515,
+      "end": 57482,
+      "content": "(** That tactic repeatedly matches against the goal until the match\n    fails to make progress. At each step, the [match goal] does one of\n    three things:\n\n    - Finds that the conclusion is already in the hypotheses, in which\n      case the goal is finished.\n\n    - Finds that the conclusion is a quantification, in which case it\n      is introduced. Since implication [P -> Q] is itself a\n      quantification [forall (_ : P), Q], this case handles introduction of\n      implications, too.\n\n    - Finds that two formulas of the form [?P -> ?Q] and [?P] are in\n      the hypotheses. This is the first time we've seen an example of\n      matching against two hypotheses simultaneously.  Note that the\n      metavariable [?P] is once more non-linear: the same formula must\n      occur in two different hypotheses.  In this case, the tactic\n      uses forward reasoning to change hypothesis [H2] into [?Q].\n\n    Already we can prove many theorems with this tactic: *)",
+      "type": "prose"
+    },
+    {
+      "start": 57482,
+      "end": 57736,
+      "content": "\n\nExample imp1 : forall (P : Prop), P -> P.\nProof. imp_intuition. Qed.\n\nExample imp2 : forall (P Q : Prop), P -> (P -> Q) -> Q.\nProof. imp_intuition. Qed.\n\nExample imp3 : forall (P Q R : Prop), (P -> Q -> R) -> (Q -> P -> R).\nProof. imp_intuition. Qed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 57736,
+      "end": 57827,
+      "content": "(** Suppose we were to add a new logical connective: [nor], the \"not\n    or\" connective. *)",
+      "type": "prose"
+    },
+    {
+      "start": 57827,
+      "end": 58410,
+      "content": "\n\nInductive nor (P Q : Prop) :=\n| stroke : ~P -> ~Q -> nor P Q.\n\nTheorem nor_not_or : forall (P Q : Prop),\n    nor P Q -> ~ (P \\/ Q).\nProof.\n  intros. destruct H. unfold not. intros. destruct H. auto. auto.\nQed.\n\nTheorem nor_comm : forall (P Q : Prop),\n    nor P Q <-> nor Q P.\nProof.\n  intros P Q. split.\n  - intros H. destruct H. apply stroke; assumption.\n  - intros H. destruct H. apply stroke; assumption.\nQed.\n\nTheorem nor_not : forall (P : Prop),\n    nor P P <-> ~P.\nProof.\n  intros P. split.\n  - intros H. destruct H. assumption.\n  - intros H. apply stroke; assumption.\nQed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 58410,
+      "end": 58465,
+      "content": "(** **** Exercise: 4 stars, advanced (nor_intuition) *)",
+      "type": "exercise_start",
+      "name": "nor_intuition",
+      "stars": 4,
+      "category": "advanced"
+    },
+    {
+      "start": 58465,
+      "end": 58467,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 58467,
+      "end": 58878,
+      "content": "(** Create your own tactic [nor_intuition]. It should be able to\n    prove the three theorems above -- [nor_not_and], [nor_comm], and\n    [nor_not] -- fully automatically. You may not use [intuition] or\n    any other automated solvers in your solution.\n\n    Begin by copying the code from [imp_intuition]. You will then need\n    to expand it to handle conjunctions, negations, bi-implications,\n    and [nor]. *)",
+      "type": "prose"
+    },
+    {
+      "start": 58878,
+      "end": 58880,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 58880,
+      "end": 58911,
+      "content": "(* Ltac nor_intuition := ... *)",
+      "type": "comment"
+    },
+    {
+      "start": 58911,
+      "end": 58913,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 58913,
+      "end": 59072,
+      "content": "(** Each of the three theorems below, and many others involving these\n    logical connectives, should be provable with just\n    [Proof. nor_intuition. Qed.] *)",
+      "type": "prose"
+    },
+    {
+      "start": 59072,
+      "end": 59147,
+      "content": "\n\nTheorem nor_comm' : forall (P Q : Prop),\n    nor P Q <-> nor Q P.\nProof. ",
+      "type": "code",
+      "declarations": [
+        "nor_comm'"
+      ]
+    },
+    {
+      "start": 59147,
+      "end": 59165,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 59165,
+      "end": 59242,
+      "content": " Admitted.\n\nTheorem nor_not' : forall (P : Prop),\n    nor P P <-> ~P.\nProof. ",
+      "type": "code",
+      "declarations": [
+        "nor_not'"
+      ]
+    },
+    {
+      "start": 59242,
+      "end": 59260,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 59260,
+      "end": 59350,
+      "content": " Admitted.\n\nTheorem nor_not_and' : forall (P Q : Prop),\n    nor P Q -> ~ (P /\\ Q).\nProof. ",
+      "type": "code",
+      "declarations": [
+        "nor_not_and'"
+      ]
+    },
+    {
+      "start": 59350,
+      "end": 59368,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 59368,
+      "end": 59379,
+      "content": " Admitted.\n",
+      "type": "code"
+    },
+    {
+      "start": 59379,
+      "end": 59418,
+      "content": "(* Do not modify the following line: *)",
+      "type": "comment"
+    },
+    {
+      "start": 59418,
+      "end": 59492,
+      "content": "\nDefinition manual_grade_for_nor_intuition : option (nat*string) := None.\n",
+      "type": "code",
+      "declarations": [
+        "manual_grade_for_nor_intuition"
+      ]
+    },
+    {
+      "start": 59492,
+      "end": 59501,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 59501,
+      "end": 59503,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 59503,
+      "end": 59574,
+      "content": "(* ################################################################# *)",
+      "type": "comment"
+    },
+    {
+      "start": 59574,
+      "end": 59575,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 59575,
+      "end": 59590,
+      "content": "(** * Review *)",
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "start": 59590,
+      "end": 59592,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 59592,
+      "end": 59864,
+      "content": "(** We've learned a lot of new features and tactics in this chapter:\n\n    - [try], [;], [repeat]\n\n    - [assumption], [contradiction], [subst], [constructor]\n\n    - [lia], [congruence], [intuition]\n\n    - [auto], [eauto], [eapply]\n\n    - Ltac functions and [match goal] *)",
+      "type": "prose"
+    },
+    {
+      "start": 59864,
+      "end": 59866,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 59866,
+      "end": 59888,
+      "content": "(* 2026-08-24 09:55 *)",
+      "type": "comment"
+    },
+    {
+      "start": 59888,
+      "end": 59889,
+      "content": "\n",
+      "type": "code"
+    }
+  ]
+}

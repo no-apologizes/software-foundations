@@ -1,0 +1,787 @@
+{
+  "volume": "lf",
+  "chapter": "Preface",
+  "title": "Preface",
+  "order": 0,
+  "imports": "",
+  "blocks": [
+    {
+      "start": 0,
+      "end": 16,
+      "content": "(** * Preface *)",
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "start": 16,
+      "end": 18,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 18,
+      "end": 89,
+      "content": "(* ################################################################# *)",
+      "type": "comment"
+    },
+    {
+      "start": 89,
+      "end": 90,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 90,
+      "end": 106,
+      "content": "(** * Welcome *)",
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "start": 106,
+      "end": 108,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 108,
+      "end": 1788,
+      "content": "(** This is the entry point to a series of electronic textbooks on\n    various aspects of _Software Foundations_, the mathematical\n    underpinnings of reliable software.  Topics in the series include\n    basic concepts of logic, computer-assisted theorem proving, the\n    Rocq prover, functional programming, operational semantics, logics\n    and techniques for reasoning about programs, static type systems,\n    property-based random testing, verification of practical C\n    code, and security. The exposition is intended for a broad range of\n    readers, from advanced undergraduates to PhD students and researchers.\n    No specific background in logic or programming languages is assumed,\n    though a degree of mathematical maturity will be helpful.\n\n    The principal novelty of the series is that it is one hundred\n    percent formalized and machine-checked: each text is literally a\n    script for Rocq.  The books are intended to be read alongside (or\n    inside) an interactive session with Rocq.  All the details in the\n    text are fully formalized in Rocq, and most of the exercises are\n    designed to be worked using Rocq.\n\n    The files in each book are organized into a sequence of core\n    chapters, covering about one semester's worth of material and\n    organized into a coherent linear narrative, plus a number of\n    \"offshoot\" chapters covering additional topics.  All the core\n    chapters are suitable for both upper-level undergraduate and\n    graduate students.\n\n    This book, _Logical Foundations_, lays groundwork for the others,\n    introducing the reader to the basic ideas of functional\n    programming, constructive logic, and the Rocq prover. *)",
+      "type": "prose"
+    },
+    {
+      "start": 1788,
+      "end": 1790,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 1790,
+      "end": 1861,
+      "content": "(* ################################################################# *)",
+      "type": "comment"
+    },
+    {
+      "start": 1861,
+      "end": 1862,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 1862,
+      "end": 1879,
+      "content": "(** * Overview *)",
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "start": 1879,
+      "end": 1881,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 1881,
+      "end": 3452,
+      "content": "(** Building reliable software is hard -- really hard.  The scale and\n    complexity of modern systems, the number of people involved, and\n    the range of demands placed on them make it challenging to build\n    software that is even more-or-less correct, much less 100%%\n    correct.  At the same time, the increasing degree to which\n    information processing is woven into every aspect of society\n    greatly amplifies the cost of bugs and insecurities.\n\n    Computer scientists and software engineers have responded to these\n    challenges by developing a host of techniques for improving\n    software reliability, ranging from recommendations about managing\n    software projects teams (e.g., extreme programming) to design\n    philosophies for libraries (e.g., model-view-controller,\n    publish-subscribe, etc.) and programming languages (e.g.,\n    object-oriented programming, functional programming, ...)\n    to mathematical techniques for\n    specifying and reasoning about properties of software and tools\n    for helping validate these properties.  The _Software Foundations_\n    series is focused on this last set of tools.\n\n    This volume weaves together three conceptual threads:\n\n    (A) basic tools from _logic_ for making and justifying precise\n        claims about programs;\n\n    (B) the use of _proof assistants_ (or _provers_) to construct\n        rigorous logical arguments;\n\n    (C) _functional programming_, both as a method of programming that\n        simplifies reasoning about programs and as a bridge between\n        programming and logic. *)",
+      "type": "prose"
+    },
+    {
+      "start": 3452,
+      "end": 3454,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 3454,
+      "end": 3525,
+      "content": "(* ================================================================= *)",
+      "type": "comment"
+    },
+    {
+      "start": 3525,
+      "end": 3526,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 3526,
+      "end": 3541,
+      "content": "(** ** Logic *)",
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "start": 3541,
+      "end": 3543,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 3543,
+      "end": 4651,
+      "content": "(** Logic is the field of study whose subject matter is _proofs_ --\n    unassailable arguments for the truth of particular propositions.\n    Volumes have been written about the central role of logic in\n    computer science.  Manna and Waldinger called it \"the calculus of\n    computer science,\" while Halpern et al.'s paper _On the Unusual\n    Effectiveness of Logic in Computer Science_ catalogs scores of\n    ways in which logic offers critical tools and insights.  Indeed,\n    they observe that, \"As a matter of fact, logic has turned out to\n    be significantly more effective in computer science than it has\n    been in mathematics.  This is quite remarkable, especially since\n    much of the impetus for the development of logic during the past\n    one hundred years came from mathematics.\"\n\n    In particular, the fundamental tools of _inductive proof_ are\n    ubiquitous in all of computer science.  You have surely seen them\n    before, perhaps in a course on discrete math or analysis of\n    algorithms, but in this course we will examine them more deeply\n    than you have probably done so far. *)",
+      "type": "prose"
+    },
+    {
+      "start": 4651,
+      "end": 4653,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 4653,
+      "end": 4724,
+      "content": "(* ================================================================= *)",
+      "type": "comment"
+    },
+    {
+      "start": 4724,
+      "end": 4725,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 4725,
+      "end": 4751,
+      "content": "(** ** Proof Assistants *)",
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "start": 4751,
+      "end": 4753,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 4753,
+      "end": 8873,
+      "content": "(** The flow of ideas between logic and computer science has not been\n    unidirectional: CS has also made important contributions to logic.\n    One of these has been the development of software tools for\n    helping construct proofs of logical propositions.  These tools\n    fall into two broad categories:\n\n       - _Automated theorem provers_ provide \"push-button\" operation:\n         you give them a proposition and they return either _true_ or\n         _false_ (or, sometimes, _don't know: ran out of time_).\n         Although their reasoning capabilities are still limited,\n         they have matured tremendously in recent decades and\n         are used now in a multitude of settings.  Examples of such\n         tools include SAT solvers, SMT solvers, and model checkers.\n\n       - _Proof assistants_ are hybrid tools that automate the more\n         routine aspects of building proofs while depending on human\n         guidance for more difficult aspects.  Widely used proof\n         assistants include Isabelle, Agda, Twelf, ACL2, PVS, F*,\n         HOL4, Lean, and Rocq, among many others.\n\n    This course is based around Rocq, a proof assistant that has been\n    under development since 1983 and has attracted a large community\n    of users in both research and industry.  Rocq provides a rich\n    environment for interactive development of machine-checked formal\n    reasoning.  The kernel of the Rocq system is a simple\n    proof-checker, which guarantees that only correct deduction steps\n    are ever performed.  On top of this kernel, the Rocq environment\n    provides high-level facilities for proof development, including a\n    large library of common definitions and lemmas, powerful tactics\n    for constructing complex proofs semi-automatically, and a\n    special-purpose programming language for defining new\n    proof-automation tactics for specific situations.\n\n    Rocq has been a critical enabler for a huge variety of work across\n    computer science and mathematics:\n\n    - As a _platform for modeling programming languages_, it has\n      become a standard tool for researchers who need to describe and\n      reason about complex language definitions.  It has been used,\n      for example, to check the security of the JavaCard platform,\n      obtaining the highest level of common criteria certification,\n      and for formal specifications of the x86 and LLVM instruction\n      sets and programming languages such as C.\n\n    - As an _environment for developing formally certified software\n      and hardware_, Rocq has been used, for example, to build\n      CompCert, a fully-verified optimizing compiler for C, and\n      CertiKOS, a fully verified hypervisor, for proving the\n      correctness of subtle algorithms involving floating point\n      numbers, and as the basis for CertiCrypt, FCF, and SSProve,\n      which are frameworks for proving cryptographic algorithms secure.\n      It is also being used to build verified implementations of the\n      open-source RISC-V processor architecture.\n\n    - As a _realistic environment for functional programming with\n      dependent types_, it has inspired numerous innovations.  For\n      example, Hoare Type Theory embeds reasoning about\n      \"pre-conditions\" and \"post-conditions\" (an extension of the\n      _Hoare Logic_ we will see later in this course) in Rocq.\n\n    - As a _proof assistant for higher-order logic_, it has been used\n      to validate a number of important results in mathematics.  For\n      example, its ability to include complex computations inside\n      proofs made it possible to develop the first formally verified\n      proof of the 4-color theorem.  This proof had previously been\n      controversial among mathematicians because it required checking\n      a large number of configurations using a program. In the Rocq\n      formalization, everything is checked, including the correctness\n      of the computational part.  More recently, an even more massive\n      effort led to a Rocq formalization of the Feit-Thompson Theorem,\n      the first major step in the classification of finite simple\n      groups.  *)",
+      "type": "prose"
+    },
+    {
+      "start": 8873,
+      "end": 8875,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 8875,
+      "end": 8946,
+      "content": "(* ================================================================= *)",
+      "type": "comment"
+    },
+    {
+      "start": 8946,
+      "end": 8947,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 8947,
+      "end": 8979,
+      "content": "(** ** Functional Programming *)",
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "start": 8979,
+      "end": 8981,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 8981,
+      "end": 12411,
+      "content": "(** The term _functional programming_ refers both to a collection of\n    programming idioms that can be used in almost any programming\n    language and to a family of programming languages designed to\n    emphasize these idioms, including Haskell, OCaml, Standard ML,\n    F##, Scala, Scheme, Racket, Common Lisp, Clojure, Erlang, F*,\n    and Rocq.\n\n    Functional programming has been developed over many decades --\n    indeed, its roots go back to Church's lambda-calculus, which was\n    invented in the 1930s, well _before_ the first electronic\n    computers!  But since the early '90s it has enjoyed a surge of\n    interest among industrial engineers and language designers,\n    playing a key role in high-value systems at companies like Jane\n    Street Capital, Microsoft, Facebook, Twitter, and Ericsson.\n\n    The most basic tenet of functional programming is that, as much as\n    possible, computation should be _pure_, in the sense that the only\n    effect of execution should be to produce a result: it should be\n    free from _side effects_ such as I/O, assignments to mutable\n    variables, redirecting pointers, etc.  For example, whereas an\n    _imperative_ sorting function might take a list of numbers and\n    rearrange its pointers to put the list in order, a pure sorting\n    function would take the original list and return a _new_ list\n    containing the same numbers in sorted order.\n\n    A significant benefit of this style of programming is that it\n    makes programs easier to understand and reason about.  If every\n    operation on a data structure yields a new data structure, leaving\n    the old one intact, then there is no need to worry about how that\n    structure is being shared and whether a change by one part of the\n    program might break an invariant relied on by another part of the\n    program.  These considerations are particularly critical in\n    concurrent systems, where every piece of mutable state that is\n    shared between threads is a potential source of pernicious bugs.\n    Indeed, a large part of the recent interest in functional\n    programming in industry is due to its simpler behavior in the\n    presence of concurrency.\n\n    Another reason for the current excitement about functional\n    programming is related to the first: functional programs are often\n    much easier to parallelize and physically distribute than their\n    imperative counterparts.  If running a computation has no effect\n    other than producing a result, then it does not matter _where_ it\n    is run.  Similarly, if a data structure is never modified\n    destructively, then it can be copied freely, across cores or\n    across the network.  Indeed, the \"Map-Reduce\" idiom, which lies at\n    the heart of massively distributed query processors like Hadoop\n    and is used by Google to index the entire web is a classic example\n    of functional programming.\n\n    For purposes of this course, functional programming has yet\n    another significant attraction: it serves as a bridge between\n    logic and computer science.  Indeed, Rocq itself can be viewed as a\n    combination of a small but extremely expressive functional\n    programming language plus a set of tools for stating and proving\n    logical assertions.  Moreover, when we come to look more closely,\n    we find that these two sides of Rocq are actually aspects of the\n    very same underlying machinery -- i.e., _proofs are programs_.  *)",
+      "type": "prose"
+    },
+    {
+      "start": 12411,
+      "end": 12413,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 12413,
+      "end": 12484,
+      "content": "(* ================================================================= *)",
+      "type": "comment"
+    },
+    {
+      "start": 12484,
+      "end": 12485,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 12485,
+      "end": 12507,
+      "content": "(** ** Rocq vs. Coq *)",
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "start": 12507,
+      "end": 12509,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 12509,
+      "end": 13347,
+      "content": "(** Until 2025, the Rocq prover was known as Coq. According to the\n    official webpage, \"The name 'Coq' referenced the Calculus of\n    Constructions (CoC), the foundational system it is based on, as\n    well as one of its creators, Thierry Coquand. Additionally, it\n    paid homage to the French national symbol, the rooster.  The new\n    name, 'the Rocq Prover', honors Inria Rocquencourt, the original\n    site where the prover was developed. It also alludes to the\n    mythological bird Roc (or Rokh), symbolizing strength and not so\n    disconnected to a rooster. Furthermore, the name conveys a sense\n    of solidity, and its unintended connection to music adds a\n    pleasant resonance.\"\n\n    The current release of Software Foundations is still in a\n    transitional state, and you will see references to both Coq and\n    Rocq. *)",
+      "type": "prose"
+    },
+    {
+      "start": 13347,
+      "end": 13349,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 13349,
+      "end": 13420,
+      "content": "(* ================================================================= *)",
+      "type": "comment"
+    },
+    {
+      "start": 13420,
+      "end": 13421,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 13421,
+      "end": 13446,
+      "content": "(** ** Further Reading *)",
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "start": 13446,
+      "end": 13448,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 13448,
+      "end": 13731,
+      "content": "(** This text is intended to be self contained, but readers looking\n    for a deeper treatment of particular topics will find some\n    suggestions for further reading in the [Postscript] chapter.\n    Bibliographic information for all cited works can be found in the\n    file [Bib].*)",
+      "type": "prose"
+    },
+    {
+      "start": 13731,
+      "end": 13733,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 13733,
+      "end": 13804,
+      "content": "(* ################################################################# *)",
+      "type": "comment"
+    },
+    {
+      "start": 13804,
+      "end": 13805,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 13805,
+      "end": 13828,
+      "content": "(** * Practicalities *)",
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "start": 13828,
+      "end": 13830,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 13830,
+      "end": 13901,
+      "content": "(* ================================================================= *)",
+      "type": "comment"
+    },
+    {
+      "start": 13901,
+      "end": 13902,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 13902,
+      "end": 13931,
+      "content": "(** ** System Requirements *)",
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "start": 13931,
+      "end": 13933,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 13933,
+      "end": 14041,
+      "content": "(** Rocq runs on Windows, Linux, and macOS.  The files in this book\n    have been tested with Rocq 9.0.0. *)",
+      "type": "prose"
+    },
+    {
+      "start": 14041,
+      "end": 14043,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 14043,
+      "end": 14114,
+      "content": "(* ----------------------------------------------------------------- *)",
+      "type": "comment"
+    },
+    {
+      "start": 14114,
+      "end": 14115,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 14115,
+      "end": 14174,
+      "content": "(** *** Recommended Installation Method: VSCode + Docker *)",
+      "type": "heading",
+      "level": 3
+    },
+    {
+      "start": 14174,
+      "end": 14176,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 14176,
+      "end": 16890,
+      "content": "(** The Visual Studio Code IDE can cooperate with the Docker\n    virtualization platform to compile Rocq scripts without the need\n    for any separate Rocq installation.  This method is recommended for\n    most Software Foundations readers.\n\n    - Install Docker from {https://www.docker.com/get-started/} or\n      make sure your existing installation is up to date.\n\n    - Make sure Docker is running.\n\n    - Install VSCode from {https://code.visualstudio.com} and start it\n      running.\n\n    - Install VSCode's Dev Containers Extension from\n      {https://marketplace.visualstudio.com/items?itemName=ms-vscode-remote.remote-containers}\n\n      (Note that this extension only works with the official version\n      of VSCode, not with some VSCode forks like VsCodium.)\n\n    - Set up a directory for this SF volume by downloading the\n      provided [.tgz] file.  Besides the [.v] file for each chapter,\n      this directory will contain a [.devcontainer] subdirectory with\n      instructions for VSCode about where to find an appropriate\n      Docker image and a [_CoqProject] file, whose presence triggers\n      the VSRocq extension.\n\n    - In VSCode, use [File > Open Folder] to open the new directory.\n      VSCode should ask you whether you want to run the project in the\n      associated Docker container.  (If it does not ask you, you can\n      open the command palette by pressing F1 and run the command “Dev\n      Containers: Reopen in Container”.)\n\n      This step may take some time.\n\n    - Check that VSRocq is working by double-clicking the file\n      [Basics.v] from the list on the left (you should see a blinking\n      cursor in the window that opens; if not you can click in that\n      window to select it), and pressing [alt+downarrow] (on MacOS,\n      [control+option+downarrow]) a few times.  You should see the\n      cursor move through the file and the region above the cursor get\n      highlighted.\n\n      - If VSRocq does not work and you receive an error indicating that\n        [vsrocqtop] was not found, open a new terminal in the container\n        (you can do this by opening the command palette and running the\n        command “Terminal: Create New Terminal”) and run the command\n        [which vsrocqtop]. This should print the path to the VSRocq\n        installation inside the container. Copy this path\n        and paste it into the “VSRocq: Path” textbox in the\n        VSRocq extension settings (accessible via the gear icon on\n        the VSRocq extension page in VSCode), then reload your window.\n\n    - To see what other key bindings are available, press F1 and then\n      type [Coq:], or visit the VSRocq web pages:\n      {https://github.com/rocq-prover/vsrocq}.  *)",
+      "type": "prose"
+    },
+    {
+      "start": 16890,
+      "end": 16892,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 16892,
+      "end": 16963,
+      "content": "(* ================================================================= *)",
+      "type": "comment"
+    },
+    {
+      "start": 16963,
+      "end": 16964,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 16964,
+      "end": 17006,
+      "content": "(** ** Alternative Installation Methods *)",
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "start": 17006,
+      "end": 17008,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 17008,
+      "end": 19542,
+      "content": "(** If you prefer, there are several other ways to use Rocq. You will need:\n\n    - A current installation of Rocq, available from the Rocq home\n      page ({https://rocq-prover.org/install}).  The \"Rocq Platform\"\n      offers the easiest installation experience for most people,\n      especially on Windows.\n\n    - An IDE for interacting with Rocq.  There are several choices:\n\n        - _VsRocq_ is an extension for Visual Studio Code that offers a\n          simple interface via a familiar IDE.  This option is the\n          recommended default.\n\n          VsRocq can be used as an ordinary IDE or it can be combined\n          with Docker (see below) for a lightweight installation\n          experience.\n\n        - _Proof General_ is an Emacs-based IDE.  It tends to be\n          preferred by users who are already comfortable with Emacs.\n          It requires a separate installation (google \"Proof General\",\n          but generally all you need to do is [M-x package-list-packages],\n          then select the [proof-general] package from the list and\n          hit the [i] key for install, then hit the [x] key for execute).\n\n          There are only a few commands you need to know to use ProofGeneral\n          effectively. They are:\n\n          - [C-c C-n]: send the next command to Rocq.\n          - [C-c C-u]: undo (retract) the most recently executed command.\n          - [C-c C-RET]: submit everything up to the current cursor location to\n            Rocq for processing.\n          - [C-c C-.]: move the cursor to the end of the last command which has\n            been processed by Rocq.\n          - [C-c .]: toggle \"electric terminator mode\". When this mode is\n            turned on, simply typing a period will send the current command to\n            Rocq (normally you have to type a period and then type [C-c C-n]).\n\n          Adventurous users of Rocq within Emacs may want to check out\n          extensions such as [company-coq] and [control-lock].\n\n        - _RocqIDE_ is a simpler stand-alone IDE.  It is distributed with\n          the Rocq Platform, so it should be available once you have Rocq\n          installed.  It can also be compiled from scratch, but on some\n          platforms this may involve installing additional packages for GUI\n          libraries and such.\n\n          Users who like RocqIDE should consider running it with the\n          \"asynchronous\" and \"error resilience\" modes disabled:\n\n          coqide -async-proofs off \\\n                 -async-proofs-command-error-resilience off Foo.v &\n*)",
+      "type": "prose"
+    },
+    {
+      "start": 19542,
+      "end": 19544,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 19544,
+      "end": 19615,
+      "content": "(* ================================================================= *)",
+      "type": "comment"
+    },
+    {
+      "start": 19615,
+      "end": 19616,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 19616,
+      "end": 19635,
+      "content": "(** ** Exercises *)",
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "start": 19635,
+      "end": 19637,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 19637,
+      "end": 21343,
+      "content": "(** Each chapter includes numerous exercises.  Each is marked with a\n    \"star rating,\" which can be interpreted as follows:\n\n       - One star: easy exercises that underscore points in the text\n         and that, for most readers, should take only a minute or two.\n         Get in the habit of working these as you reach them.\n\n       - Two stars: straightforward exercises (five or ten minutes).\n\n       - Three stars: exercises requiring a bit of thought (ten\n         minutes to half an hour).\n\n       - Four and five stars: more difficult exercises (half an hour\n         and up).\n\n    Those using SF in a classroom setting should note that the autograder\n    assigns extra points to harder exercises:\n\n      1 star  = 1 point\n      2 stars = 2 points\n      3 stars = 3 points\n      4 stars = 6 points\n      5 stars = 10 points\n\n    Some exercises are marked \"advanced,\" and some are marked\n    \"optional.\"  Doing just the non-optional, non-advanced exercises\n    should provide good coverage of the core material.  Optional\n    exercises provide a bit of extra practice with key concepts and\n    introduce secondary themes that may be of interest to some\n    readers.  Advanced exercises are for readers who want an extra\n    challenge and a deeper cut at the material.\n\n    _Please do not post solutions to the exercises in a public place_.\n    Software Foundations is widely used both for self-study and for\n    university courses.  Having solutions easily available makes it\n    much less useful for courses, which typically have graded homework\n    assignments.  We especially request that readers not post\n    solutions to the exercises anyplace where they can be found by\n    search engines. *)",
+      "type": "prose"
+    },
+    {
+      "start": 21343,
+      "end": 21345,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 21345,
+      "end": 21416,
+      "content": "(* ================================================================= *)",
+      "type": "comment"
+    },
+    {
+      "start": 21416,
+      "end": 21417,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 21417,
+      "end": 21453,
+      "content": "(** ** Downloading the Rocq Files *)",
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "start": 21453,
+      "end": 21455,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 21455,
+      "end": 21917,
+      "content": "(** A tar file containing the full sources for the \"release version\"\n    of this book (as a collection of Rocq scripts and HTML files) is\n    available at {https://softwarefoundations.cis.upenn.edu}.\n\n    If you are using the book as part of a class, your professor may\n    give you access to a locally modified version of the files; you\n    should use that one instead of the public release version, so that\n    you get any local updates during the semester. *)",
+      "type": "prose"
+    },
+    {
+      "start": 21917,
+      "end": 21919,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 21919,
+      "end": 21990,
+      "content": "(* ================================================================= *)",
+      "type": "comment"
+    },
+    {
+      "start": 21990,
+      "end": 21991,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 21991,
+      "end": 22021,
+      "content": "(** ** Chapter Dependencies *)",
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "start": 22021,
+      "end": 22023,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 22023,
+      "end": 22164,
+      "content": "(** A diagram of the dependencies between chapters and some suggested\n    paths through the material can be found in the file [deps.html]. *)",
+      "type": "prose"
+    },
+    {
+      "start": 22164,
+      "end": 22166,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 22166,
+      "end": 22237,
+      "content": "(* ================================================================= *)",
+      "type": "comment"
+    },
+    {
+      "start": 22237,
+      "end": 22238,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 22238,
+      "end": 22275,
+      "content": "(** ** Recommended Citation Format *)",
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "start": 22275,
+      "end": 22277,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 22277,
+      "end": 22974,
+      "content": "(** If you want to refer to this volume in your own writing, please\n    do so as follows:\n\n    @book            {Pierce:SF1,\n    author       =   {Benjamin C. Pierce and\n\t\t      Arthur Azevedo de Amorim and\n\t\t      Chris Casinghino and\n\t\t      Marco Gaboardi and\n\t\t      Michael Greenberg and\n\t\t      Cătălin Hriţcu and\n\t\t      Vilhelm Sjöberg and\n\t\t      Brent Yorgey},\n    editor       =   {Benjamin C. Pierce},\n    title        =   \"Logical Foundations\",\n    series       =   \"Software Foundations\",\n    volume       =   \"1\",\n    year         =   \"2026\",\n    publisher    =   \"Electronic textbook\",\n    note         =   {Version 7.1, \\URL{http://softwarefoundations.cis.upenn.edu}}\n    }\n*)",
+      "type": "prose"
+    },
+    {
+      "start": 22974,
+      "end": 22976,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 22976,
+      "end": 23047,
+      "content": "(* ################################################################# *)",
+      "type": "comment"
+    },
+    {
+      "start": 23047,
+      "end": 23048,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 23048,
+      "end": 23066,
+      "content": "(** * Resources *)",
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "start": 23066,
+      "end": 23068,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 23068,
+      "end": 23139,
+      "content": "(* ================================================================= *)",
+      "type": "comment"
+    },
+    {
+      "start": 23139,
+      "end": 23140,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 23140,
+      "end": 23162,
+      "content": "(** ** Sample Exams *)",
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "start": 23162,
+      "end": 23164,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 23164,
+      "end": 23508,
+      "content": "(** A large compendium of exams from many offerings of\n    CIS5000 (\"Software Foundations\") at the University of Pennsylvania\n    can be found at\n    {https://www.seas.upenn.edu/~cis5000/current/exams/index.html}.\n    There has been some drift of notations over the years, but most of\n    the problems are still relevant to the current text. *)",
+      "type": "prose"
+    },
+    {
+      "start": 23508,
+      "end": 23510,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 23510,
+      "end": 23581,
+      "content": "(* ================================================================= *)",
+      "type": "comment"
+    },
+    {
+      "start": 23581,
+      "end": 23582,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 23582,
+      "end": 23606,
+      "content": "(** ** Lecture Videos *)",
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "start": 23606,
+      "end": 23608,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 23608,
+      "end": 23949,
+      "content": "(** Lectures for two intensive summer courses based on _Logical\n    Foundations_ (part of the DeepSpec summer school series) can be\n    found at {https://deepspec.org/event/dsss17} and\n    {https://deepspec.org/event/dsss18/}.  The video quality in the\n    2017 lectures is poor at the beginning but gets better in the\n    later lectures. *)",
+      "type": "prose"
+    },
+    {
+      "start": 23949,
+      "end": 23951,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 23951,
+      "end": 24022,
+      "content": "(* ################################################################# *)",
+      "type": "comment"
+    },
+    {
+      "start": 24022,
+      "end": 24023,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 24023,
+      "end": 24069,
+      "content": "(** * Note for Instructors and Contributors *)",
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "start": 24069,
+      "end": 24071,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 24071,
+      "end": 26264,
+      "content": "(** If you plan to use these materials in your own teaching, or if you\n    are using software foundations for self study and are finding\n    things you'd like to help add or improve, your contributions are\n    welcome!  You are warmly invited to join the private SF git repo.\n\n    In order to keep the legalities simple and to have a single point\n    of responsibility in case the need should ever arise to adjust the\n    license terms, sublicense, etc., we ask all contributors (i.e.,\n    everyone with access to the developers' repository) to assign\n    copyright in their contributions to the appropriate \"author of\n    record,\" as follows:\n\n      - I hereby assign copyright in my past and future contributions\n        to the Software Foundations project to the Author of Record of\n        each volume or component, to be licensed under the same terms\n        as the rest of Software Foundations.  I understand that, at\n        present, the Authors of Record are as follows: For Volumes 1\n        and 2, known until 2016 as \"Software Foundations\" and from\n        2016 as (respectively) \"Logical Foundations\" and \"Programming\n        Foundations,\" and for Volume 4, \"QuickChick: Property-Based\n        Testing in Rocq,\" the Author of Record is Benjamin C. Pierce.\n        For Volume 3, \"Verified Functional Algorithms,\" and volume 5,\n        \"Verifiable C,\" the Author of Record is Andrew W. Appel. For\n        Volume 6, \"Separation Logic Foundations,\" the author of record\n        is Arthur Chargueraud. For Volume 7, \"Security Foundations,\" the\n        author of record is Catalin Hritcu. For components outside of\n        designated volumes (e.g., typesetting and grading tools and other\n        software infrastructure), the Author of Record is Benjamin C.\n        Pierce.\n\n    To get started, please send an email to Benjamin Pierce,\n    describing yourself and how you plan to use the materials and\n    including (A) the above copyright transfer text and (B) your\n    github username.\n\n    We'll set you up with access to the git repository and developers'\n    mailing lists.  In the repository you'll find the files\n    [INSTRUCTORS] and [CONTRIBUTING] with further instructions. *)",
+      "type": "prose"
+    },
+    {
+      "start": 26264,
+      "end": 26266,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 26266,
+      "end": 26337,
+      "content": "(* ################################################################# *)",
+      "type": "comment"
+    },
+    {
+      "start": 26337,
+      "end": 26338,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 26338,
+      "end": 26359,
+      "content": "(** * Translations *)",
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "start": 26359,
+      "end": 26361,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 26361,
+      "end": 26617,
+      "content": "(** Thanks to the efforts of a team of volunteer translators,\n    _Software Foundations_ can be enjoyed in Japanese at\n    {http://proofcafe.org/sf}.  A Chinese translation is also underway;\n     you can preview it at {https://rocq-zh.github.io/SF-zh/}. *)",
+      "type": "prose"
+    },
+    {
+      "start": 26617,
+      "end": 26619,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 26619,
+      "end": 26690,
+      "content": "(* ################################################################# *)",
+      "type": "comment"
+    },
+    {
+      "start": 26690,
+      "end": 26691,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 26691,
+      "end": 26706,
+      "content": "(** * Thanks *)",
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "start": 26706,
+      "end": 26708,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 26708,
+      "end": 26917,
+      "content": "(** Development of the _Software Foundations_ series has been\n    supported, in part, by the National Science Foundation under the\n    NSF Expeditions grant 1521523, _The Science of Deep\n    Specification_. *)",
+      "type": "prose"
+    },
+    {
+      "start": 26917,
+      "end": 26919,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 26919,
+      "end": 26941,
+      "content": "(* 2026-08-24 10:03 *)",
+      "type": "comment"
+    },
+    {
+      "start": 26941,
+      "end": 26942,
+      "content": "\n",
+      "type": "code"
+    }
+  ]
+}

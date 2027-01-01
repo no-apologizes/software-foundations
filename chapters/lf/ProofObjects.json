@@ -1,0 +1,2162 @@
+{
+  "volume": "lf",
+  "chapter": "ProofObjects",
+  "title": "ProofObjects: The Curry-Howard Correspondence",
+  "order": 9,
+  "imports": "Set Warnings \"-notation-overridden,-notation-incompatible-prefix\".\nFrom LF Require Export IndProp.",
+  "blocks": [
+    {
+      "start": 0,
+      "end": 54,
+      "content": "(** * ProofObjects: The Curry-Howard Correspondence *)",
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "start": 54,
+      "end": 156,
+      "content": "\n\nSet Warnings \"-notation-overridden,-notation-incompatible-prefix\".\nFrom LF Require Export IndProp.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 156,
+      "end": 236,
+      "content": "(** \"Algorithms are the computational content of proofs.\"\n    (Robert Harper) *)",
+      "type": "prose"
+    },
+    {
+      "start": 236,
+      "end": 238,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 238,
+      "end": 1679,
+      "content": "(** We have seen that Rocq has mechanisms both for _programming_,\n    using inductive data types like [nat] or [list] and functions over\n    these types, and for _proving_ properties of these programs, using\n    inductive propositions (like [ev]), implication, universal\n    quantification, and the like.  So far, we have mostly treated\n    these mechanisms as if they were quite separate, and for many\n    purposes this is a good way to think.  But we have also seen hints\n    that Rocq's programming and proving facilities are closely related.\n    For example, the keyword [Inductive] is used to declare both data\n    types and propositions, and [->] is used both to describe the type\n    of functions on data and logical implication.  This is not just a\n    syntactic accident!  In fact, programs and proofs in Rocq are\n    almost the same thing.  In this chapter we will study this connection\n    in more detail.\n\n    We have already seen the fundamental idea: provability in Rocq is\n    always witnessed by _evidence_.  When we construct the proof of a\n    basic proposition, we are actually building a tree of evidence,\n    which can be thought of as a concrete data structure.\n\n    If the proposition is an implication like [A -> B], then its proof\n    is an evidence _transformer_: a recipe for converting evidence for\n    A into evidence for B.  So at a fundamental level, proofs are\n    simply programs that manipulate evidence. *)",
+      "type": "prose"
+    },
+    {
+      "start": 1679,
+      "end": 1681,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 1681,
+      "end": 1781,
+      "content": "(** Question: If evidence is data, what are propositions themselves?\n\n    Answer: They are types! *)",
+      "type": "prose"
+    },
+    {
+      "start": 1781,
+      "end": 1783,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 1783,
+      "end": 1848,
+      "content": "(** Look again at the formal definition of the [ev] property.  *)",
+      "type": "prose"
+    },
+    {
+      "start": 1848,
+      "end": 1966,
+      "content": "\n\nInductive ev : nat -> Prop :=\n  | ev_0                       : ev 0\n  | ev_SS (n : nat) (H : ev n) : ev (S (S n)).\n\n",
+      "type": "code"
+    },
+    {
+      "start": 1966,
+      "end": 2225,
+      "content": "(** We can pronounce the \":\" here as either \"has type\" or \"is a proof\n    of.\"  For example, the second line in the definition of [ev]\n    declares that [ev_0 : ev 0].  Instead of \"[ev_0] has type [ev 0],\"\n    we can say that \"[ev_0] is a proof of [ev 0].\" *)",
+      "type": "prose"
+    },
+    {
+      "start": 2225,
+      "end": 2227,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 2227,
+      "end": 2659,
+      "content": "(** This pun between types and propositions -- between [:] as \"has type\"\n    and [:] as \"is a proof of\" or \"is evidence for\" -- is called the\n    _Curry-Howard correspondence_.  It proposes a deep connection\n    between the world of logic and the world of computation:\n\n                 propositions  ~  types\n                 proofs        ~  programs\n\n    See [Wadler 2015] (in Bib.v) for a brief history and modern exposition. *)",
+      "type": "prose"
+    },
+    {
+      "start": 2659,
+      "end": 2661,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 2661,
+      "end": 2818,
+      "content": "(** Many useful insights follow from this connection.  To begin with,\n    it gives us a natural interpretation of the type of the [ev_SS]\n    constructor: *)",
+      "type": "prose"
+    },
+    {
+      "start": 2818,
+      "end": 2881,
+      "content": "\n\nCheck ev_SS\n  : forall n,\n      ev n ->\n      ev (S (S n)).\n\n",
+      "type": "code"
+    },
+    {
+      "start": 2881,
+      "end": 3079,
+      "content": "(** This can be read \"[ev_SS] is a constructor that takes two\n    arguments -- a number [n] and evidence for the proposition [ev\n    n] -- and yields evidence for the proposition [ev (S (S n))].\" *)",
+      "type": "prose"
+    },
+    {
+      "start": 3079,
+      "end": 3081,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 3081,
+      "end": 3144,
+      "content": "(** Now let's look again at an earlier proof involving [ev]. *)",
+      "type": "prose"
+    },
+    {
+      "start": 3144,
+      "end": 3220,
+      "content": "\n\nTheorem ev_4 : ev 4.\nProof.\n  apply ev_SS. apply ev_SS. apply ev_0. Qed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 3220,
+      "end": 3377,
+      "content": "(** Just as with ordinary data values and functions, we can use the\n    [Print] command to see the _proof object_ that results from this\n    proof script. *)",
+      "type": "prose"
+    },
+    {
+      "start": 3377,
+      "end": 3391,
+      "content": "\n\nPrint ev_4.\n",
+      "type": "code"
+    },
+    {
+      "start": 3391,
+      "end": 3445,
+      "content": "(* ===> ev_4 = ev_SS 2 (ev_SS 0 ev_0)\n      : ev 4  *)",
+      "type": "comment"
+    },
+    {
+      "start": 3445,
+      "end": 3447,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 3447,
+      "end": 3556,
+      "content": "(** Indeed, we can also write down this proof object directly,\n    with no need for a proof script at all: *)",
+      "type": "prose"
+    },
+    {
+      "start": 3556,
+      "end": 3600,
+      "content": "\n\nCheck (ev_SS 2 (ev_SS 0 ev_0))\n  : ev 4.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 3600,
+      "end": 4310,
+      "content": "(** The expression [ev_SS 2 (ev_SS 0 ev_0)] instantiates the\n    parameterized constructor [ev_SS] with the specific arguments [2]\n    and [0] plus the corresponding proof objects for its premises [ev\n    2] and [ev 0].  Alternatively, we can think of [ev_SS] as a\n    primitive \"evidence constructor\" that, when applied to a\n    particular number, wants to be further applied to evidence that\n    this number is even; its type,\n\n      forall n, ev n -> ev (S (S n)),\n\n    expresses this functionality, in the same way that the polymorphic\n    type [forall X, list X] expresses the fact that the constructor\n    [nil] can be thought of as a function from types to empty lists\n    with elements of that type. *)",
+      "type": "prose"
+    },
+    {
+      "start": 4310,
+      "end": 4312,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 4312,
+      "end": 4550,
+      "content": "(** We saw in the [Logic] chapter that we can use function\n    application syntax to instantiate universally quantified variables\n    in lemmas, as well as to supply evidence for assumptions that\n    these lemmas impose.  For instance: *)",
+      "type": "prose"
+    },
+    {
+      "start": 4550,
+      "end": 4620,
+      "content": "\n\nTheorem ev_4': ev 4.\nProof.\n  apply (ev_SS 2 (ev_SS 0 ev_0)).\nQed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 4620,
+      "end": 4691,
+      "content": "(* ################################################################# *)",
+      "type": "comment"
+    },
+    {
+      "start": 4691,
+      "end": 4692,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 4692,
+      "end": 4714,
+      "content": "(** * Proof Scripts *)",
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "start": 4714,
+      "end": 4716,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 4716,
+      "end": 5260,
+      "content": "(** The _proof objects_ we've been discussing lie at the core of how\n    Rocq operates.  When Rocq is following a proof script, what is\n    happening internally is that it is gradually constructing a proof\n    object -- a term whose type is the proposition being proved.  The\n    tactics between [Proof] and [Qed] tell it how to build up a term\n    of the required type.  To see this process in action, let's use\n    the [Show Proof] command to display the current state of the proof\n    tree at various points in the following tactic proof. *)",
+      "type": "prose"
+    },
+    {
+      "start": 5260,
+      "end": 5398,
+      "content": "\n\nTheorem ev_4'' : ev 4.\nProof.\n  Show Proof.\n  apply ev_SS.\n  Show Proof.\n  apply ev_SS.\n  Show Proof.\n  apply ev_0.\n  Show Proof.\nQed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 5398,
+      "end": 5811,
+      "content": "(** At any given moment, Rocq has constructed a term with a\n    \"hole\" (indicated by [?Goal] here, and so on), and it knows what\n    type of evidence is needed to fill this hole.\n\n    Each hole corresponds to a subgoal, and the proof is\n    finished when there are no more subgoals.  At this point, the\n    evidence we've built is stored in the global context under the name\n    given in the [Theorem] command. *)",
+      "type": "prose"
+    },
+    {
+      "start": 5811,
+      "end": 5813,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 5813,
+      "end": 6070,
+      "content": "(** Tactic proofs are convenient, but they are not essential in Rocq:\n    in principle, we can always just construct the required evidence\n    by hand. Then we can use [Definition] (rather than [Theorem]) to\n    introduce a global name for this evidence. *)",
+      "type": "prose"
+    },
+    {
+      "start": 6070,
+      "end": 6128,
+      "content": "\n\nDefinition ev_4''' : ev 4 :=\n  ev_SS 2 (ev_SS 0 ev_0).\n\n",
+      "type": "code"
+    },
+    {
+      "start": 6128,
+      "end": 6258,
+      "content": "(** All these different ways of building the proof lead to exactly the\n    same evidence being saved in the global environment. *)",
+      "type": "prose"
+    },
+    {
+      "start": 6258,
+      "end": 6272,
+      "content": "\n\nPrint ev_4.\n",
+      "type": "code"
+    },
+    {
+      "start": 6272,
+      "end": 6324,
+      "content": "(* ===> ev_4    =   ev_SS 2 (ev_SS 0 ev_0) : ev 4 *)",
+      "type": "comment"
+    },
+    {
+      "start": 6324,
+      "end": 6338,
+      "content": "\nPrint ev_4'.\n",
+      "type": "code"
+    },
+    {
+      "start": 6338,
+      "end": 6390,
+      "content": "(* ===> ev_4'   =   ev_SS 2 (ev_SS 0 ev_0) : ev 4 *)",
+      "type": "comment"
+    },
+    {
+      "start": 6390,
+      "end": 6405,
+      "content": "\nPrint ev_4''.\n",
+      "type": "code"
+    },
+    {
+      "start": 6405,
+      "end": 6457,
+      "content": "(* ===> ev_4''  =   ev_SS 2 (ev_SS 0 ev_0) : ev 4 *)",
+      "type": "comment"
+    },
+    {
+      "start": 6457,
+      "end": 6473,
+      "content": "\nPrint ev_4'''.\n",
+      "type": "code"
+    },
+    {
+      "start": 6473,
+      "end": 6525,
+      "content": "(* ===> ev_4''' =   ev_SS 2 (ev_SS 0 ev_0) : ev 4 *)",
+      "type": "comment"
+    },
+    {
+      "start": 6525,
+      "end": 6527,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 6527,
+      "end": 6647,
+      "content": "(** **** Exercise: 2 stars, standard (eight_is_even)\n\n    Give a tactic proof and a proof object showing that [ev 8]. *)",
+      "type": "exercise_start",
+      "name": "eight_is_even",
+      "stars": 2,
+      "category": "standard"
+    },
+    {
+      "start": 6647,
+      "end": 6679,
+      "content": "\n\nTheorem ev_8 : ev 8.\nProof.\n  ",
+      "type": "code",
+      "declarations": [
+        "ev_8"
+      ]
+    },
+    {
+      "start": 6679,
+      "end": 6697,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 6697,
+      "end": 6735,
+      "content": " Admitted.\n\nDefinition ev_8' : ev 8\n  ",
+      "type": "code",
+      "declarations": [
+        "ev_8'"
+      ]
+    },
+    {
+      "start": 6735,
+      "end": 6788,
+      "content": "(* REPLACE THIS LINE WITH \":= _your_definition_ .\" *)",
+      "type": "comment"
+    },
+    {
+      "start": 6788,
+      "end": 6800,
+      "content": ". Admitted.\n",
+      "type": "code"
+    },
+    {
+      "start": 6800,
+      "end": 6809,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 6809,
+      "end": 6811,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 6811,
+      "end": 6882,
+      "content": "(* ################################################################# *)",
+      "type": "comment"
+    },
+    {
+      "start": 6882,
+      "end": 6883,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 6883,
+      "end": 6928,
+      "content": "(** * Quantifiers, Implications, Functions *)",
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "start": 6928,
+      "end": 6930,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 6930,
+      "end": 7390,
+      "content": "(** In Rocq's computational universe (where data structures and\n    programs live), there are two sorts of values that have arrows in\n    their types: _constructors_ introduced by [Inductive]ly defined\n    data types, and _functions_.\n\n    Similarly, in Rocq's logical universe (where we carry out proofs),\n    there are two ways of giving evidence for an implication:\n    constructors introduced by [Inductive]ly defined propositions,\n    and... functions! *)",
+      "type": "prose"
+    },
+    {
+      "start": 7390,
+      "end": 7392,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 7392,
+      "end": 7436,
+      "content": "(** For example, consider this statement: *)",
+      "type": "prose"
+    },
+    {
+      "start": 7436,
+      "end": 7562,
+      "content": "\n\nTheorem ev_plus4 : forall n, ev n -> ev (4 + n).\nProof.\n  intros n H. simpl.\n  apply ev_SS.\n  apply ev_SS.\n  apply H.\nQed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 7562,
+      "end": 7622,
+      "content": "(** What is the proof object corresponding to [ev_plus4]? *)",
+      "type": "prose"
+    },
+    {
+      "start": 7622,
+      "end": 7624,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 7624,
+      "end": 7854,
+      "content": "(** We're looking for an expression whose _type_ is [forall n, ev n ->\n    ev (4 + n)] -- that is, a _function_ that takes two arguments (one\n    number and a piece of evidence) and returns a piece of evidence!\n\n    Here it is: *)",
+      "type": "prose"
+    },
+    {
+      "start": 7854,
+      "end": 7982,
+      "content": "\n\nDefinition ev_plus4' : forall n, ev n -> ev (4 + n) :=\n  fun (n : nat) => fun (H : ev n) =>\n    ev_SS (S (S n)) (ev_SS n H).\n\n",
+      "type": "code"
+    },
+    {
+      "start": 7982,
+      "end": 8193,
+      "content": "(** Recall that [fun n => blah] means \"the function that, given [n],\n    yields [blah],\" and that Rocq treats [4 + n] and [S (S (S (S n)))]\n    as synonyms. Another equivalent way to write this definition is: *)",
+      "type": "prose"
+    },
+    {
+      "start": 8193,
+      "end": 8362,
+      "content": "\n\nDefinition ev_plus4'' (n : nat) (H : ev n)\n                    : ev (4 + n) :=\n  ev_SS (S (S n)) (ev_SS n H).\n\nCheck ev_plus4'' : forall n : nat, ev n -> ev (4 + n).\n\n",
+      "type": "code"
+    },
+    {
+      "start": 8362,
+      "end": 8840,
+      "content": "(** When we view the proposition being proved by [ev_plus4] as a\n    function type, one interesting point becomes apparent: The second\n    argument's type, [ev n], mentions the _value_ of the first\n    argument, [n].\n\n    While such _dependent types_ are not found in most mainstream\n    programming languages, they can be quite useful in programming\n    too, as the flurry of activity in the functional programming\n    community over the past couple of decades demonstrates. *)",
+      "type": "prose"
+    },
+    {
+      "start": 8840,
+      "end": 8842,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 8842,
+      "end": 9268,
+      "content": "(** Notice that both implication ([->]) and quantification ([forall])\n    correspond to functions on evidence.  In fact, they are really the\n    same thing: [->] is just a shorthand for a degenerate use of\n    [forall] where there is no dependency, i.e., no need to give a\n    name to the type on the left-hand side of the arrow:\n\n           forall (x:nat), nat\n        =  forall (_:nat), nat\n        =  nat          -> nat\n*)",
+      "type": "prose"
+    },
+    {
+      "start": 9268,
+      "end": 9270,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 9270,
+      "end": 9316,
+      "content": "(** For example, consider this proposition: *)",
+      "type": "prose"
+    },
+    {
+      "start": 9316,
+      "end": 9392,
+      "content": "\n\nDefinition ev_plus2 : Prop :=\n  forall n, forall (E : ev n), ev (n + 2).\n\n",
+      "type": "code"
+    },
+    {
+      "start": 9392,
+      "end": 9793,
+      "content": "(** A proof term inhabiting this proposition would be a function\n    with two arguments: a number [n] and some evidence [E] that [n] is\n    even.  But the name [E] for this evidence is not used in the rest\n    of the statement of [ev_plus2], so it's a bit silly to bother\n    making up a name for it.  We could write it like this instead,\n    using the dummy identifier [_] in place of a real name: *)",
+      "type": "prose"
+    },
+    {
+      "start": 9793,
+      "end": 9870,
+      "content": "\n\nDefinition ev_plus2' : Prop :=\n  forall n, forall (_ : ev n), ev (n + 2).\n\n",
+      "type": "code"
+    },
+    {
+      "start": 9870,
+      "end": 9934,
+      "content": "(** Or, equivalently, we can write it in a more familiar way: *)",
+      "type": "prose"
+    },
+    {
+      "start": 9934,
+      "end": 10001,
+      "content": "\n\nDefinition ev_plus2'' : Prop :=\n  forall n, ev n -> ev (n + 2).\n\n",
+      "type": "code"
+    },
+    {
+      "start": 10001,
+      "end": 10083,
+      "content": "(** In general, \"[P -> Q]\" is just syntactic sugar for\n    \"[forall (_:P), Q]\". *)",
+      "type": "prose"
+    },
+    {
+      "start": 10083,
+      "end": 10085,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 10085,
+      "end": 10156,
+      "content": "(* ################################################################# *)",
+      "type": "comment"
+    },
+    {
+      "start": 10156,
+      "end": 10157,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 10157,
+      "end": 10190,
+      "content": "(** * Programming with Tactics *)",
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "start": 10190,
+      "end": 10192,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 10192,
+      "end": 10436,
+      "content": "(** If we can build proofs by giving explicit terms rather than\n    executing tactic scripts, you may wonder whether we can build\n    _programs_ using tactics rather than by writing down explicit\n    terms.\n\n    Naturally, the answer is yes! *)",
+      "type": "prose"
+    },
+    {
+      "start": 10436,
+      "end": 10563,
+      "content": "\n\nDefinition add2 : nat -> nat.\nintros n.\nShow Proof.\napply S.\nShow Proof.\napply S.\nShow Proof.\napply n. Defined.\n\nPrint add2.\n",
+      "type": "code"
+    },
+    {
+      "start": 10563,
+      "end": 10629,
+      "content": "(* ==>\n    add2 = fun n : nat => S (S n)\n          : nat -> nat\n*)",
+      "type": "comment"
+    },
+    {
+      "start": 10629,
+      "end": 10647,
+      "content": "\n\nCompute add2 2.\n",
+      "type": "code"
+    },
+    {
+      "start": 10647,
+      "end": 10664,
+      "content": "(* ==> 4 : nat *)",
+      "type": "comment"
+    },
+    {
+      "start": 10664,
+      "end": 10666,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 10666,
+      "end": 11340,
+      "content": "(** Notice that we terminated the [Definition] with a [.] rather than\n    with [:=] followed by a term.  This tells Rocq to enter _proof\n    scripting mode_ to build an object of type [nat -> nat].  Also, we\n    terminate the proof with [Defined] rather than [Qed]; this makes\n    the definition _transparent_ so that it can be used in computation\n    like a normally-defined function.  ([Qed]-defined objects are\n    opaque during computation.)\n\n    This feature is mainly useful for writing functions with dependent\n    types, which we won't explore much further in this book.  But it\n    does illustrate the uniformity and orthogonality of the basic\n    ideas in Rocq. *)",
+      "type": "prose"
+    },
+    {
+      "start": 11340,
+      "end": 11342,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 11342,
+      "end": 11413,
+      "content": "(* ################################################################# *)",
+      "type": "comment"
+    },
+    {
+      "start": 11413,
+      "end": 11414,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 11414,
+      "end": 11461,
+      "content": "(** * Logical Connectives as Inductive Types *)",
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "start": 11461,
+      "end": 11463,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 11463,
+      "end": 11743,
+      "content": "(** Inductive definitions are powerful enough to express most of the\n    logical connectives we have seen so far.  Indeed, only universal\n    quantification (with implication as a special case) is built into\n    Rocq; all the others are defined inductively.\n\n    Let's see how. *)",
+      "type": "prose"
+    },
+    {
+      "start": 11743,
+      "end": 11760,
+      "content": "\n\nModule Props.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 11760,
+      "end": 11831,
+      "content": "(* ================================================================= *)",
+      "type": "comment"
+    },
+    {
+      "start": 11831,
+      "end": 11832,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 11832,
+      "end": 11853,
+      "content": "(** ** Conjunction *)",
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "start": 11853,
+      "end": 11855,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 11855,
+      "end": 12123,
+      "content": "(** To prove that [P /\\ Q] holds, we must present evidence for both\n    [P] and [Q].  Thus, it makes sense to define a proof object for\n    [P /\\ Q] to consist of a pair of two proofs: one for [P] and\n    another one for [Q]. This leads to the following definition. *)",
+      "type": "prose"
+    },
+    {
+      "start": 12123,
+      "end": 12277,
+      "content": "\n\nModule And.\n\nInductive and (P Q : Prop) : Prop :=\n  | conj : P -> Q -> and P Q.\n\nArguments conj [P] [Q].\n\nNotation \"P /\\ Q\" := (and P Q) : type_scope.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 12277,
+      "end": 12475,
+      "content": "(** Notice the similarity with the definition of the [prod] type,\n    given in chapter [Poly]; the only difference is that [prod] takes\n    [Type] arguments, whereas [and] takes [Prop] arguments. *)",
+      "type": "prose"
+    },
+    {
+      "start": 12475,
+      "end": 12489,
+      "content": "\n\nPrint prod.\n",
+      "type": "code"
+    },
+    {
+      "start": 12489,
+      "end": 12569,
+      "content": "(* ===>\n   Inductive prod (X Y : Type) : Type :=\n   | pair : X -> Y -> X * Y. *)",
+      "type": "comment"
+    },
+    {
+      "start": 12569,
+      "end": 12571,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 12571,
+      "end": 12825,
+      "content": "(** This similarity should clarify why [destruct] and [intros]\n    patterns can be used on a conjunctive hypothesis.  Case analysis\n    allows us to consider all possible ways in which [P /\\ Q] was\n    proved -- here just one (the [conj] constructor). *)",
+      "type": "prose"
+    },
+    {
+      "start": 12825,
+      "end": 12951,
+      "content": "\n\nTheorem proj1' : forall P Q,\n  P /\\ Q -> P.\nProof.\n  intros P Q HPQ. destruct HPQ as [HP HQ]. apply HP.\n  Show Proof.\nQed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 12951,
+      "end": 13116,
+      "content": "(** Similarly, the [split] tactic actually works for any inductively\n    defined proposition with exactly one constructor.  In particular,\n    it works for [and]: *)",
+      "type": "prose"
+    },
+    {
+      "start": 13116,
+      "end": 13335,
+      "content": "\n\nLemma and_comm : forall P Q : Prop, P /\\ Q <-> Q /\\ P.\nProof.\n  intros P Q. split.\n  - intros [HP HQ]. split.\n    + apply HQ.\n    + apply HP.\n  - intros [HQ HP]. split.\n    + apply HP.\n    + apply HQ.\nQed.\n\nEnd And.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 13335,
+      "end": 13534,
+      "content": "(** This shows why the inductive definition of [and] can be\n    manipulated by tactics as we've been doing.  We can also use it to\n    build proofs directly, using pattern-matching.  For instance: *)",
+      "type": "prose"
+    },
+    {
+      "start": 13534,
+      "end": 13830,
+      "content": "\n\nDefinition proj1'' P Q (HPQ : P /\\ Q) : P :=\n  match HPQ with\n  | conj HP HQ => HP\n  end.\n\nDefinition and_comm'_aux P Q (H : P /\\ Q) : Q /\\ P :=\n  match H with\n  | conj HP HQ => conj HQ HP\n  end.\n\nDefinition and_comm' P Q : P /\\ Q <-> Q /\\ P :=\n  conj (and_comm'_aux P Q) (and_comm'_aux Q P).\n\n",
+      "type": "code"
+    },
+    {
+      "start": 13830,
+      "end": 13942,
+      "content": "(** **** Exercise: 2 stars, standard (conj_fact)\n\n    Construct a proof object for the following proposition. *)",
+      "type": "exercise_start",
+      "name": "conj_fact",
+      "stars": 2,
+      "category": "standard"
+    },
+    {
+      "start": 13942,
+      "end": 14010,
+      "content": "\n\nDefinition conj_fact : forall P Q R, P /\\ Q -> Q /\\ R -> P /\\ R\n  ",
+      "type": "code",
+      "declarations": [
+        "conj_fact"
+      ]
+    },
+    {
+      "start": 14010,
+      "end": 14063,
+      "content": "(* REPLACE THIS LINE WITH \":= _your_definition_ .\" *)",
+      "type": "comment"
+    },
+    {
+      "start": 14063,
+      "end": 14075,
+      "content": ". Admitted.\n",
+      "type": "code"
+    },
+    {
+      "start": 14075,
+      "end": 14084,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 14084,
+      "end": 14086,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 14086,
+      "end": 14157,
+      "content": "(* ================================================================= *)",
+      "type": "comment"
+    },
+    {
+      "start": 14157,
+      "end": 14158,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 14158,
+      "end": 14179,
+      "content": "(** ** Disjunction *)",
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "start": 14179,
+      "end": 14181,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 14181,
+      "end": 14292,
+      "content": "(** The inductive definition of disjunction uses two constructors, one\n    for each side of the disjunction: *)",
+      "type": "prose"
+    },
+    {
+      "start": 14292,
+      "end": 14504,
+      "content": "\n\nModule Or.\n\nInductive or (P Q : Prop) : Prop :=\n  | or_introl : P -> or P Q\n  | or_intror : Q -> or P Q.\n\nArguments or_introl [P] [Q].\nArguments or_intror [P] [Q].\n\nNotation \"P \\/ Q\" := (or P Q) : type_scope.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 14504,
+      "end": 14705,
+      "content": "(** This declaration explains the behavior of the [destruct] tactic on\n    a disjunctive hypothesis, since the generated subgoals match the\n    shape of the [or_introl] and [or_intror] constructors. *)",
+      "type": "prose"
+    },
+    {
+      "start": 14705,
+      "end": 14707,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 14707,
+      "end": 14829,
+      "content": "(** Once again, we can also directly write proof objects for theorems\n    involving [or], without resorting to tactics. *)",
+      "type": "prose"
+    },
+    {
+      "start": 14829,
+      "end": 15437,
+      "content": "\n\nDefinition inj_l : forall (P Q : Prop), P -> P \\/ Q :=\n  fun P Q HP => or_introl HP.\n\nTheorem inj_l' : forall (P Q : Prop), P -> P \\/ Q.\nProof.\n  intros P Q HP. left. apply HP.\n  Show Proof.\nQed.\n\nDefinition or_elim : forall (P Q R : Prop), (P \\/ Q) -> (P -> R) -> (Q -> R) -> R :=\n  fun P Q R HPQ HPR HQR =>\n    match HPQ with\n    | or_introl HP => HPR HP\n    | or_intror HQ => HQR HQ\n    end.\n\nTheorem or_elim' : forall (P Q R : Prop), (P \\/ Q) -> (P -> R) -> (Q -> R) -> R.\nProof.\n  intros P Q R HPQ HPR HQR.\n  destruct HPQ as [HP | HQ].\n  - apply HPR. apply HP.\n  - apply HQR. apply HQ.\nQed.\n\nEnd Or.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 15437,
+      "end": 15550,
+      "content": "(** **** Exercise: 2 stars, standard (or_commut')\n\n    Construct a proof object for the following proposition. *)",
+      "type": "exercise_start",
+      "name": "or_commut'",
+      "stars": 2,
+      "category": "standard"
+    },
+    {
+      "start": 15550,
+      "end": 15607,
+      "content": "\n\nDefinition or_commut' : forall P Q, P \\/ Q -> Q \\/ P\n  ",
+      "type": "code",
+      "declarations": [
+        "or_commut'"
+      ]
+    },
+    {
+      "start": 15607,
+      "end": 15660,
+      "content": "(* REPLACE THIS LINE WITH \":= _your_definition_ .\" *)",
+      "type": "comment"
+    },
+    {
+      "start": 15660,
+      "end": 15672,
+      "content": ". Admitted.\n",
+      "type": "code"
+    },
+    {
+      "start": 15672,
+      "end": 15681,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 15681,
+      "end": 15683,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 15683,
+      "end": 15754,
+      "content": "(* ================================================================= *)",
+      "type": "comment"
+    },
+    {
+      "start": 15754,
+      "end": 15755,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 15755,
+      "end": 15791,
+      "content": "(** ** Existential Quantification *)",
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "start": 15791,
+      "end": 15793,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 15793,
+      "end": 15939,
+      "content": "(** To give evidence for an existential quantifier, we package a\n    witness [x] together with a proof that [x] satisfies the property\n    [P]: *)",
+      "type": "prose"
+    },
+    {
+      "start": 15939,
+      "end": 16159,
+      "content": "\n\nModule Ex.\n\nInductive ex {A : Type} (P : A -> Prop) : Prop :=\n  | ex_intro : forall x : A, P x -> ex P.\n\nNotation \"'exists' x , p\" :=\n  (ex (fun x => p))\n    (at level 200, right associativity) : type_scope.\n\nEnd Ex.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 16159,
+      "end": 16678,
+      "content": "(** This probably needs a little unpacking.  The core definition is\n    for a type former [ex] that can be used to build propositions of\n    the form [ex P], where [P] itself is a _function_ from witness\n    values in the type [A] to propositions.  The [ex_intro]\n    constructor then offers a way of constructing evidence for [ex P],\n    given a witness [x] and a proof of [P x].\n\n    The notation in the standard library is a slight extension of\n    the above, enabling syntactic forms such as [exists x y, P x y]. *)",
+      "type": "prose"
+    },
+    {
+      "start": 16678,
+      "end": 16680,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 16680,
+      "end": 16772,
+      "content": "(** The more familiar form [exists x, ev x] desugars to an expression\n    involving [ex]: *)",
+      "type": "prose"
+    },
+    {
+      "start": 16772,
+      "end": 16808,
+      "content": "\n\nCheck ex (fun n => ev n) : Prop.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 16808,
+      "end": 16876,
+      "content": "(** Here's how to define an explicit proof object involving [ex]: *)",
+      "type": "prose"
+    },
+    {
+      "start": 16876,
+      "end": 16969,
+      "content": "\n\nDefinition some_nat_is_even : exists n, ev n :=\n  ex_intro ev 4 (ev_SS 2 (ev_SS 0 ev_0)).\n\n",
+      "type": "code"
+    },
+    {
+      "start": 16969,
+      "end": 17080,
+      "content": "(** **** Exercise: 2 stars, standard (ex_ev_Sn)\n\n    Construct a proof object for the following proposition. *)",
+      "type": "exercise_start",
+      "name": "ex_ev_Sn",
+      "stars": 2,
+      "category": "standard"
+    },
+    {
+      "start": 17080,
+      "end": 17129,
+      "content": "\n\nDefinition ex_ev_Sn : ex (fun n => ev (S n))\n  ",
+      "type": "code",
+      "declarations": [
+        "ex_ev_Sn"
+      ]
+    },
+    {
+      "start": 17129,
+      "end": 17182,
+      "content": "(* REPLACE THIS LINE WITH \":= _your_definition_ .\" *)",
+      "type": "comment"
+    },
+    {
+      "start": 17182,
+      "end": 17194,
+      "content": ". Admitted.\n",
+      "type": "code"
+    },
+    {
+      "start": 17194,
+      "end": 17203,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 17203,
+      "end": 17205,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 17205,
+      "end": 17273,
+      "content": "(** To destruct existentials in a proof term we simply use match: *)",
+      "type": "prose"
+    },
+    {
+      "start": 17273,
+      "end": 17647,
+      "content": "\nDefinition dist_exists_or_term (X:Type) (P Q : X -> Prop) :\n  (exists x, P x \\/ Q x) -> (exists x, P x) \\/ (exists x, Q x) :=\n  fun H => match H with\n           | ex_intro _ x Hx =>\n               match Hx with\n               | or_introl HPx => or_introl (ex_intro _ x HPx)\n               | or_intror HQx => or_intror (ex_intro _ x HQx)\n               end\n           end.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 17647,
+      "end": 17758,
+      "content": "(** **** Exercise: 2 stars, standard (ex_match)\n\n    Construct a proof object for the following proposition: *)",
+      "type": "exercise_start",
+      "name": "ex_match",
+      "stars": 2,
+      "category": "standard"
+    },
+    {
+      "start": 17758,
+      "end": 17885,
+      "content": "\nDefinition ex_match : forall (A : Type) (P Q : A -> Prop),\n  (forall x, P x -> Q x) ->\n  (exists x, P x) -> (exists x, Q x)\n  ",
+      "type": "code",
+      "declarations": [
+        "ex_match"
+      ]
+    },
+    {
+      "start": 17885,
+      "end": 17938,
+      "content": "(* REPLACE THIS LINE WITH \":= _your_definition_ .\" *)",
+      "type": "comment"
+    },
+    {
+      "start": 17938,
+      "end": 17950,
+      "content": ". Admitted.\n",
+      "type": "code"
+    },
+    {
+      "start": 17950,
+      "end": 17959,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 17959,
+      "end": 17961,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 17961,
+      "end": 18032,
+      "content": "(* ================================================================= *)",
+      "type": "comment"
+    },
+    {
+      "start": 18032,
+      "end": 18033,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 18033,
+      "end": 18061,
+      "content": "(** ** [True] and [False] *)",
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "start": 18061,
+      "end": 18063,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 18063,
+      "end": 18131,
+      "content": "(** The inductive definition of the [True] proposition is simple: *)",
+      "type": "prose"
+    },
+    {
+      "start": 18131,
+      "end": 18173,
+      "content": "\n\nInductive True : Prop :=\n  | I : True.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 18173,
+      "end": 18299,
+      "content": "(** It has one constructor (so every proof of [True] is the same, so\n    being given a proof of [True] is not informative.) *)",
+      "type": "prose"
+    },
+    {
+      "start": 18299,
+      "end": 18301,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 18301,
+      "end": 18417,
+      "content": "(** **** Exercise: 1 star, standard (p_implies_true)\n\n    Construct a proof object for the following proposition. *)",
+      "type": "exercise_start",
+      "name": "p_implies_true",
+      "stars": 1,
+      "category": "standard"
+    },
+    {
+      "start": 18417,
+      "end": 18469,
+      "content": "\n\nDefinition p_implies_true : forall P, P -> True\n  ",
+      "type": "code",
+      "declarations": [
+        "p_implies_true"
+      ]
+    },
+    {
+      "start": 18469,
+      "end": 18522,
+      "content": "(* REPLACE THIS LINE WITH \":= _your_definition_ .\" *)",
+      "type": "comment"
+    },
+    {
+      "start": 18522,
+      "end": 18534,
+      "content": ". Admitted.\n",
+      "type": "code"
+    },
+    {
+      "start": 18534,
+      "end": 18543,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 18543,
+      "end": 18545,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 18545,
+      "end": 18651,
+      "content": "(** [False] is equally simple -- indeed, so simple it may look\n    syntactically wrong at first glance! *)",
+      "type": "prose"
+    },
+    {
+      "start": 18651,
+      "end": 18682,
+      "content": "\n\nInductive False : Prop := .\n\n",
+      "type": "code"
+    },
+    {
+      "start": 18682,
+      "end": 18892,
+      "content": "(** That is, [False] is an inductive type with _no_ constructors --\n    i.e., no way to build evidence for it. For example, there is\n    no way to complete the following definition such that it\n    succeeds. *)",
+      "type": "prose"
+    },
+    {
+      "start": 18892,
+      "end": 18937,
+      "content": "\n\nFail\n  Definition contra : False :=\n  42.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 18937,
+      "end": 19174,
+      "content": "(** But it is possible to destruct [False] by pattern matching. There can\n    be no patterns that match it, since it has no constructors.  So\n    the pattern match also is so simple it may look syntactically\n    wrong at first glance. *)",
+      "type": "prose"
+    },
+    {
+      "start": 19174,
+      "end": 19273,
+      "content": "\n\nDefinition false_implies_zero_eq_one : False -> 0 = 1 :=\n  fun contra => match contra with end.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 19273,
+      "end": 19574,
+      "content": "(** Since there are no branches to evaluate, the [match] expression\n    can be considered to have any type we want, including [0 = 1].\n    Fortunately, it's impossible to ever cause the [match] to be\n    evaluated, because we can never construct a value of type [False]\n    to pass to the function. *)",
+      "type": "prose"
+    },
+    {
+      "start": 19574,
+      "end": 19576,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 19576,
+      "end": 19697,
+      "content": "(** **** Exercise: 1 star, standard (ex_falso_quodlibet')\n\n    Construct a proof object for the following proposition. *)",
+      "type": "exercise_start",
+      "name": "ex_falso_quodlibet'",
+      "stars": 1,
+      "category": "standard"
+    },
+    {
+      "start": 19697,
+      "end": 19755,
+      "content": "\n\nDefinition ex_falso_quodlibet' : forall P, False -> P\n  ",
+      "type": "code",
+      "declarations": [
+        "ex_falso_quodlibet'"
+      ]
+    },
+    {
+      "start": 19755,
+      "end": 19808,
+      "content": "(* REPLACE THIS LINE WITH \":= _your_definition_ .\" *)",
+      "type": "comment"
+    },
+    {
+      "start": 19808,
+      "end": 19820,
+      "content": ". Admitted.\n",
+      "type": "code"
+    },
+    {
+      "start": 19820,
+      "end": 19829,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 19829,
+      "end": 19843,
+      "content": "\n\nEnd Props.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 19843,
+      "end": 19914,
+      "content": "(* ################################################################# *)",
+      "type": "comment"
+    },
+    {
+      "start": 19914,
+      "end": 19915,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 19915,
+      "end": 19932,
+      "content": "(** * Equality *)",
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "start": 19932,
+      "end": 19934,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 19934,
+      "end": 20020,
+      "content": "(** Even Rocq's equality relation is not built in.  We can define\n    it ourselves: *)",
+      "type": "prose"
+    },
+    {
+      "start": 20020,
+      "end": 20246,
+      "content": "\n\nModule EqualityPlayground.\n\nInductive eq {X:Type} : X -> X -> Prop :=\n  | eq_refl : forall x, eq x x.\n\nNotation \"x == y\" := (eq x y)\n                       (at level 70, no associativity)\n                     : type_scope.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 20246,
+      "end": 20812,
+      "content": "(** The way to think about this definition (which is just a slight\n    variant of the standard library's) is that, given a set [X], it\n    defines a _family_ of propositions \"[x] is equal to [y],\" indexed\n    by pairs of values ([x] and [y]) from [X].  There is just one way\n    of constructing evidence for members of this family: applying the\n    constructor [eq_refl] to a type [X] and a single value [x : X],\n    which yields evidence that [x] is equal to [x].\n\n    Other types of the form [eq x y] where [x] and [y] are not the\n    same are thus uninhabited. *)",
+      "type": "prose"
+    },
+    {
+      "start": 20812,
+      "end": 20814,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 20814,
+      "end": 21334,
+      "content": "(** We can use [eq_refl] to construct evidence that, for example, [2 =\n    2].  Can we also use it to construct evidence that [1 + 1 = 2]?\n    Yes, we can.  Indeed, it is the very same piece of evidence!\n\n    The reason is that Rocq treats as \"the same\" any two terms that are\n    _convertible_ according to a simple set of computation rules.\n\n    These rules, which are similar to those used by [Compute], include\n    evaluation of function application, inlining of definitions, and\n    simplification of [match]es.  *)",
+      "type": "prose"
+    },
+    {
+      "start": 21334,
+      "end": 21394,
+      "content": "\n\nLemma four: 2 + 2 == 1 + 3.\nProof.\n  apply eq_refl.\nQed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 21394,
+      "end": 21799,
+      "content": "(** The [reflexivity] tactic that we have used to prove\n    equalities up to now is essentially just shorthand for [apply\n    eq_refl].\n\n    In tactic-based proofs of equality, the conversion rules are\n    normally hidden in uses of [simpl] (either explicit or implicit in\n    other tactics such as [reflexivity]).\n\n    But you can see them directly at work in the following explicit\n    proof objects: *)",
+      "type": "prose"
+    },
+    {
+      "start": 21799,
+      "end": 21957,
+      "content": "\n\nDefinition four' : 2 + 2 == 1 + 3 :=\n  eq_refl 4.\n\nDefinition singleton : forall (X:Type) (x:X), []++[x] == x::[]  :=\n  fun (X:Type) (x:X) => eq_refl [x].\n\n",
+      "type": "code"
+    },
+    {
+      "start": 21957,
+      "end": 22011,
+      "content": "(** We can also pattern-match on an equality proof: *)",
+      "type": "prose"
+    },
+    {
+      "start": 22011,
+      "end": 22167,
+      "content": "\nDefinition eq_add : forall (n1 n2 : nat), n1 == n2 -> (S n1) == (S n2) :=\n  fun n1 n2 Heq =>\n    match Heq with\n    | eq_refl n => eq_refl (S n)\n    end.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 22167,
+      "end": 22438,
+      "content": "(** By pattern-matching against [n1 == n2], we obtain a term [n]\n    that replaces [n1] and [n2] in the type we have to produce, so\n    instead of [(S n1) == (S n2)], we now have to produce something\n    of type [(S n) == (S n)], which we establish by [eq_refl (S n)]. *)",
+      "type": "prose"
+    },
+    {
+      "start": 22438,
+      "end": 22440,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 22440,
+      "end": 22797,
+      "content": "(** A tactic-based proof runs into some difficulties if we try to use\n    our usual repertoire of tactics, such as [rewrite] and\n    [reflexivity]. Those work with *setoid* relations that Rocq knows\n    about, such as [=], but not our [==]. We could prove to Rocq that\n    [==] is a setoid, but a simpler way is to use [destruct] and\n    [apply] instead. *)",
+      "type": "prose"
+    },
+    {
+      "start": 22797,
+      "end": 22916,
+      "content": "\n\nTheorem eq_add' : forall (n1 n2 : nat), n1 == n2 -> (S n1) == (S n2).\nProof.\n  intros n1 n2 Heq.\n  Fail rewrite Heq. ",
+      "type": "code"
+    },
+    {
+      "start": 22916,
+      "end": 22956,
+      "content": "(* doesn't work for _our_ == relation *)",
+      "type": "comment"
+    },
+    {
+      "start": 22956,
+      "end": 22980,
+      "content": "\n  destruct Heq as [n]. ",
+      "type": "code"
+    },
+    {
+      "start": 22980,
+      "end": 23022,
+      "content": "(* n1 and n2 replaced by n in the goal! *)",
+      "type": "comment"
+    },
+    {
+      "start": 23022,
+      "end": 23043,
+      "content": "\n  Fail reflexivity. ",
+      "type": "code"
+    },
+    {
+      "start": 23043,
+      "end": 23083,
+      "content": "(* doesn't work for _our_ == relation *)",
+      "type": "comment"
+    },
+    {
+      "start": 23083,
+      "end": 23107,
+      "content": "\n  apply eq_refl.\nQed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 23107,
+      "end": 23268,
+      "content": "(** **** Exercise: 2 stars, standard (eq_cons)\n\n    Construct the proof object for the following theorem. Use pattern\n    matching on the equality hypotheses. *)",
+      "type": "exercise_start",
+      "name": "eq_cons",
+      "stars": 2,
+      "category": "standard"
+    },
+    {
+      "start": 23268,
+      "end": 23390,
+      "content": "\n\nDefinition eq_cons : forall (X : Type) (h1 h2 : X) (t1 t2 : list X),\n    h1 == h2 -> t1 == t2 -> h1 :: t1 == h2 :: t2\n  ",
+      "type": "code",
+      "declarations": [
+        "eq_cons"
+      ]
+    },
+    {
+      "start": 23390,
+      "end": 23443,
+      "content": "(* REPLACE THIS LINE WITH \":= _your_definition_ .\" *)",
+      "type": "comment"
+    },
+    {
+      "start": 23443,
+      "end": 23455,
+      "content": ". Admitted.\n",
+      "type": "code"
+    },
+    {
+      "start": 23455,
+      "end": 23464,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 23464,
+      "end": 23466,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 23466,
+      "end": 23748,
+      "content": "(** **** Exercise: 2 stars, standard (equality__leibniz_equality)\n\n    The inductive definition of equality implies _Leibniz equality_:\n    what we mean when we say \"[x] and [y] are equal\" is that every\n    property on [P] that is true of [x] is also true of [y]. Prove\n    that. *)",
+      "type": "exercise_start",
+      "name": "equality__leibniz_equality",
+      "stars": 2,
+      "category": "standard"
+    },
+    {
+      "start": 23748,
+      "end": 23870,
+      "content": "\n\nLemma equality__leibniz_equality : forall (X : Type) (x y: X),\n  x == y -> forall (P : X -> Prop), P x -> P y.\nProof.\n  ",
+      "type": "code",
+      "declarations": [
+        "equality__leibniz_equality"
+      ]
+    },
+    {
+      "start": 23870,
+      "end": 23888,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 23888,
+      "end": 23899,
+      "content": " Admitted.\n",
+      "type": "code"
+    },
+    {
+      "start": 23899,
+      "end": 23908,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 23908,
+      "end": 23910,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 23910,
+      "end": 24252,
+      "content": "(** **** Exercise: 2 stars, standard (equality__leibniz_equality_term)\n\n    Construct the proof object for the previous exercise.  All it\n    requires is anonymous functions and pattern-matching; the large\n    proof term constructed by tactics in the previous exercise is\n    needessly complicated. Hint: pattern-match as soon as possible. *)",
+      "type": "exercise_start",
+      "name": "equality__leibniz_equality_term",
+      "stars": 2,
+      "category": "standard"
+    },
+    {
+      "start": 24252,
+      "end": 24377,
+      "content": "\nDefinition equality__leibniz_equality_term : forall (X : Type) (x y: X),\n    x == y -> forall P : (X -> Prop), P x -> P y\n  ",
+      "type": "code",
+      "declarations": [
+        "equality__leibniz_equality_term"
+      ]
+    },
+    {
+      "start": 24377,
+      "end": 24430,
+      "content": "(* REPLACE THIS LINE WITH \":= _your_definition_ .\" *)",
+      "type": "comment"
+    },
+    {
+      "start": 24430,
+      "end": 24442,
+      "content": ". Admitted.\n",
+      "type": "code"
+    },
+    {
+      "start": 24442,
+      "end": 24451,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 24451,
+      "end": 24453,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 24453,
+      "end": 24765,
+      "content": "(** **** Exercise: 3 stars, standard, optional (leibniz_equality__equality)\n\n    Show that, in fact, the inductive definition of equality is\n    _equivalent_ to Leibniz equality.  Hint: the proof is quite short;\n    about all you need to do is to invent a clever property [P] to\n    instantiate the antecedent.*)",
+      "type": "exercise_start",
+      "name": "leibniz_equality__equality",
+      "stars": 3,
+      "category": "optional"
+    },
+    {
+      "start": 24765,
+      "end": 24881,
+      "content": "\n\nLemma leibniz_equality__equality : forall (X : Type) (x y: X),\n  (forall P:X->Prop, P x -> P y) -> x == y.\nProof.\n",
+      "type": "code",
+      "declarations": [
+        "leibniz_equality__equality"
+      ]
+    },
+    {
+      "start": 24881,
+      "end": 24899,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 24899,
+      "end": 24910,
+      "content": " Admitted.\n",
+      "type": "code"
+    },
+    {
+      "start": 24910,
+      "end": 24919,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 24919,
+      "end": 24946,
+      "content": "\n\nEnd EqualityPlayground.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 24946,
+      "end": 25017,
+      "content": "(* ================================================================= *)",
+      "type": "comment"
+    },
+    {
+      "start": 25017,
+      "end": 25018,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 25018,
+      "end": 25044,
+      "content": "(** ** Inversion, Again *)",
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "start": 25044,
+      "end": 25046,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 25046,
+      "end": 26091,
+      "content": "(** We've seen [inversion] used with both equality hypotheses and\n    hypotheses about inductively defined propositions.  Now that we've\n    seen that these are actually the same thing, we're in a position\n    to take a closer look at how [inversion] behaves.\n\n    In general, the [inversion] tactic...\n\n    - takes a hypothesis [H] whose type [P] is inductively defined,\n      and\n\n    - for each constructor [C] in [P]'s definition,\n\n      - generates a new subgoal in which we assume [H] was\n        built with [C],\n\n      - adds the arguments (premises) of [C] to the context of\n        the subgoal as extra hypotheses,\n\n      - matches the conclusion (result type) of [C] against the\n        current goal and calculates a set of equalities that must\n        hold in order for [C] to be applicable,\n\n      - adds these equalities to the context (and, for convenience,\n        rewrites them in the goal), and\n\n      - if the equalities are not satisfiable (e.g., they involve\n        things like [S n = O]), immediately solves the subgoal. *)",
+      "type": "prose"
+    },
+    {
+      "start": 26091,
+      "end": 26093,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 26093,
+      "end": 26414,
+      "content": "(** _Example_: If we invert a hypothesis built with [or], there are\n    two constructors, so two subgoals get generated.  The\n    conclusion (result type) of the constructor ([P \\/ Q]) doesn't\n    place any restrictions on the form of [P] or [Q], so we don't get\n    any extra equalities in the context of the subgoal. *)",
+      "type": "prose"
+    },
+    {
+      "start": 26414,
+      "end": 26416,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 26416,
+      "end": 26864,
+      "content": "(** _Example_: If we invert a hypothesis built with [and], there is\n    only one constructor, so only one subgoal gets generated.  Again,\n    the conclusion (result type) of the constructor ([P /\\ Q]) doesn't\n    place any restrictions on the form of [P] or [Q], so we don't get\n    any extra equalities in the context of the subgoal.  The\n    constructor does have two arguments, though, and these can be seen\n    in the context in the subgoal. *)",
+      "type": "prose"
+    },
+    {
+      "start": 26864,
+      "end": 26866,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 26866,
+      "end": 27223,
+      "content": "(** _Example_: If we invert a hypothesis built with [eq], there is\n    again only one constructor, so only one subgoal gets generated.\n    Now, though, the form of the [eq_refl] constructor does give us\n    some extra information: it tells us that the two arguments to [eq]\n    must be the same!  The [inversion] tactic adds this fact to the\n    context. *)",
+      "type": "prose"
+    },
+    {
+      "start": 27223,
+      "end": 27225,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 27225,
+      "end": 27296,
+      "content": "(* ################################################################# *)",
+      "type": "comment"
+    },
+    {
+      "start": 27296,
+      "end": 27297,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 27297,
+      "end": 27335,
+      "content": "(** * Rocq's Trusted Computing Base *)",
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "start": 27335,
+      "end": 27337,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 27337,
+      "end": 28412,
+      "content": "(** One question that arises with any automated proof assistant\n    is \"why should we trust it?\" -- i.e., what if there is a bug in\n    the implementation that renders all its reasoning suspect?\n\n    While it is impossible to allay such concerns completely, the fact\n    that Rocq is based on the Curry-Howard correspondence gives it a\n    strong foundation. Because propositions are just types and proofs\n    are just terms, checking that an alleged proof of a proposition is\n    valid just amounts to _type-checking_ the term.  Type checkers are\n    relatively small and straightforward programs, so the \"trusted\n    computing base\" for Rocq -- the part of the code that we have to\n    believe is operating correctly -- is small too.\n\n    What must a typechecker do?  Its primary job is to make sure that\n    in each function application the expected and actual argument\n    types match, that the arms of a [match] expression are constructor\n    patterns belonging to the inductive type being matched over and\n    all arms of the [match] return the same type, and so on. *)",
+      "type": "prose"
+    },
+    {
+      "start": 28412,
+      "end": 28414,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 28414,
+      "end": 28830,
+      "content": "(** There are a few additional wrinkles:\n\n    First, since Rocq types can themselves be expressions, the checker\n    must normalize these (by using the computation rules) before\n    comparing them.\n\n    Second, the checker must make sure that [match] expressions are\n    _exhaustive_.  That is, there must be an arm for every possible\n    constructor.  To see why, consider the following alleged proof\n    object: *)",
+      "type": "prose"
+    },
+    {
+      "start": 28830,
+      "end": 28971,
+      "content": "\n\nFail Definition or_bogus : forall P Q, P \\/ Q -> P :=\n  fun (P Q : Prop) (A : P \\/ Q) =>\n    match A with\n    | or_introl H => H\n    end.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 28971,
+      "end": 29433,
+      "content": "(** All the types here match correctly, but the [match] only\n    considers one of the possible constructors for [or].  Rocq's\n    exhaustiveness check will reject this definition.\n\n    Third, the checker must make sure that each recursive function\n    terminates.  It does this using a syntactic check to make sure\n    that each recursive call is on a subexpression of the original\n    argument.  To see why this is essential, consider this alleged\n    proof: *)",
+      "type": "prose"
+    },
+    {
+      "start": 29433,
+      "end": 29573,
+      "content": "\n\nFail Fixpoint infinite_loop {X : Type} (n : nat) {struct n} : X :=\n  infinite_loop n.\n\nFail Definition falso : False := infinite_loop 0.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 29573,
+      "end": 29933,
+      "content": "(** Recursive function [infinite_loop] purports to return a\n    value of any type [X] that you would like.  (The [struct]\n    annotation on the function tells Rocq that it recurses on argument\n    [n], not [X].)  Were Rocq to allow [infinite_loop], then [falso]\n    would be definable, thus giving evidence for [False].  So Rocq rejects\n    [infinite_loop]. *)",
+      "type": "prose"
+    },
+    {
+      "start": 29933,
+      "end": 29935,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 29935,
+      "end": 30386,
+      "content": "(** Note that the soundness of Rocq depends only on the\n    correctness of this typechecking engine, not on the tactic\n    machinery.  If there is a bug in a tactic implementation (which\n    does happen occasionally), that tactic might construct an invalid\n    proof term.  But when you type [Qed], Rocq checks the term for\n    validity from scratch.  Only theorems whose proofs pass the\n    type-checker can be used in further proof developments.  *)",
+      "type": "prose"
+    },
+    {
+      "start": 30386,
+      "end": 30388,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 30388,
+      "end": 30459,
+      "content": "(* ################################################################# *)",
+      "type": "comment"
+    },
+    {
+      "start": 30459,
+      "end": 30460,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 30460,
+      "end": 30483,
+      "content": "(** * More Exercises *)",
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "start": 30483,
+      "end": 30485,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 30485,
+      "end": 30627,
+      "content": "(** Most of the following theorems were already proved with tactics in\n    [Logic].  Now construct the proof objects for them\n    directly. *)",
+      "type": "prose"
+    },
+    {
+      "start": 30627,
+      "end": 30629,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 30629,
+      "end": 30680,
+      "content": "(** **** Exercise: 2 stars, standard (and_assoc) *)",
+      "type": "exercise_start",
+      "name": "and_assoc",
+      "stars": 2,
+      "category": "standard"
+    },
+    {
+      "start": 30680,
+      "end": 30762,
+      "content": "\nDefinition and_assoc : forall P Q R : Prop,\n    P /\\ (Q /\\ R) -> (P /\\ Q) /\\ R\n  ",
+      "type": "code",
+      "declarations": [
+        "and_assoc"
+      ]
+    },
+    {
+      "start": 30762,
+      "end": 30815,
+      "content": "(* REPLACE THIS LINE WITH \":= _your_definition_ .\" *)",
+      "type": "comment"
+    },
+    {
+      "start": 30815,
+      "end": 30827,
+      "content": ". Admitted.\n",
+      "type": "code"
+    },
+    {
+      "start": 30827,
+      "end": 30836,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 30836,
+      "end": 30838,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 30838,
+      "end": 30903,
+      "content": "(** **** Exercise: 3 stars, standard (or_distributes_over_and) *)",
+      "type": "exercise_start",
+      "name": "or_distributes_over_and",
+      "stars": 3,
+      "category": "standard"
+    },
+    {
+      "start": 30903,
+      "end": 31007,
+      "content": "\nDefinition or_distributes_over_and : forall P Q R : Prop,\n    P \\/ (Q /\\ R) <-> (P \\/ Q) /\\ (P \\/ R)\n  ",
+      "type": "code",
+      "declarations": [
+        "or_distributes_over_and"
+      ]
+    },
+    {
+      "start": 31007,
+      "end": 31060,
+      "content": "(* REPLACE THIS LINE WITH \":= _your_definition_ .\" *)",
+      "type": "comment"
+    },
+    {
+      "start": 31060,
+      "end": 31072,
+      "content": ". Admitted.\n",
+      "type": "code"
+    },
+    {
+      "start": 31072,
+      "end": 31081,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 31081,
+      "end": 31083,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 31083,
+      "end": 31134,
+      "content": "(** **** Exercise: 3 stars, standard (negations) *)",
+      "type": "exercise_start",
+      "name": "negations",
+      "stars": 3,
+      "category": "standard"
+    },
+    {
+      "start": 31134,
+      "end": 31191,
+      "content": "\nDefinition double_neg : forall P : Prop,\n    P -> ~~P\n  ",
+      "type": "code",
+      "declarations": [
+        "double_neg"
+      ]
+    },
+    {
+      "start": 31191,
+      "end": 31244,
+      "content": "(* REPLACE THIS LINE WITH \":= _your_definition_ .\" *)",
+      "type": "comment"
+    },
+    {
+      "start": 31244,
+      "end": 31341,
+      "content": ". Admitted.\n\nDefinition contradiction_implies_anything : forall P Q : Prop,\n    (P /\\ ~P) -> Q\n  ",
+      "type": "code",
+      "declarations": [
+        "contradiction_implies_anything"
+      ]
+    },
+    {
+      "start": 31341,
+      "end": 31394,
+      "content": "(* REPLACE THIS LINE WITH \":= _your_definition_ .\" *)",
+      "type": "comment"
+    },
+    {
+      "start": 31394,
+      "end": 31485,
+      "content": ". Admitted.\n\nDefinition de_morgan_not_or : forall P Q : Prop,\n    ~ (P \\/ Q) -> ~P /\\ ~Q\n  ",
+      "type": "code",
+      "declarations": [
+        "de_morgan_not_or"
+      ]
+    },
+    {
+      "start": 31485,
+      "end": 31538,
+      "content": "(* REPLACE THIS LINE WITH \":= _your_definition_ .\" *)",
+      "type": "comment"
+    },
+    {
+      "start": 31538,
+      "end": 31550,
+      "content": ". Admitted.\n",
+      "type": "code"
+    },
+    {
+      "start": 31550,
+      "end": 31559,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 31559,
+      "end": 31561,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 31561,
+      "end": 31611,
+      "content": "(** **** Exercise: 2 stars, standard (currying) *)",
+      "type": "exercise_start",
+      "name": "currying",
+      "stars": 2,
+      "category": "standard"
+    },
+    {
+      "start": 31611,
+      "end": 31693,
+      "content": "\nDefinition curry : forall P Q R : Prop,\n    ((P /\\ Q) -> R) -> (P -> (Q -> R))\n  ",
+      "type": "code",
+      "declarations": [
+        "curry"
+      ]
+    },
+    {
+      "start": 31693,
+      "end": 31746,
+      "content": "(* REPLACE THIS LINE WITH \":= _your_definition_ .\" *)",
+      "type": "comment"
+    },
+    {
+      "start": 31746,
+      "end": 31842,
+      "content": ". Admitted.\n\nDefinition uncurry : forall P Q R : Prop,\n    (P -> (Q -> R)) -> ((P /\\ Q) -> R)\n  ",
+      "type": "code",
+      "declarations": [
+        "uncurry"
+      ]
+    },
+    {
+      "start": 31842,
+      "end": 31895,
+      "content": "(* REPLACE THIS LINE WITH \":= _your_definition_ .\" *)",
+      "type": "comment"
+    },
+    {
+      "start": 31895,
+      "end": 31907,
+      "content": ". Admitted.\n",
+      "type": "code"
+    },
+    {
+      "start": 31907,
+      "end": 31916,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 31916,
+      "end": 31918,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 31918,
+      "end": 31989,
+      "content": "(* ################################################################# *)",
+      "type": "comment"
+    },
+    {
+      "start": 31989,
+      "end": 31990,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 31990,
+      "end": 32027,
+      "content": "(** * Proof Irrelevance (Advanced) *)",
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "start": 32027,
+      "end": 32029,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 32029,
+      "end": 32209,
+      "content": "(** In [Logic] we saw that functional extensionality could be\n    added to Rocq. A similar notion about propositions can also\n    be defined (and added as an axiom, if desired): *)",
+      "type": "prose"
+    },
+    {
+      "start": 32209,
+      "end": 32305,
+      "content": "\n\nDefinition propositional_extensionality : Prop :=\n  forall (P Q : Prop), (P <-> Q) -> P = Q.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 32305,
+      "end": 32691,
+      "content": "(** Propositional extensionality asserts that if two propositions are\n    equivalent -- i.e., each implies the other -- then they are in\n    fact equal. The _proof objects_ for the propositions might be\n    syntactically different terms. But propositional extensionality\n    overlooks that, just as functional extensionality overlooks the\n    syntactic differences between functions. *)",
+      "type": "prose"
+    },
+    {
+      "start": 32691,
+      "end": 32693,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 32693,
+      "end": 32820,
+      "content": "(** **** Exercise: 1 star, advanced (pe_implies_or_eq)\n\n    Prove the following consequence of propositional extensionality. *)",
+      "type": "exercise_start",
+      "name": "pe_implies_or_eq",
+      "stars": 1,
+      "category": "advanced"
+    },
+    {
+      "start": 32820,
+      "end": 32936,
+      "content": "\n\nTheorem pe_implies_or_eq :\n  propositional_extensionality ->\n  forall (P Q : Prop), (P \\/ Q) = (Q \\/ P).\nProof.\n  ",
+      "type": "code",
+      "declarations": [
+        "pe_implies_or_eq"
+      ]
+    },
+    {
+      "start": 32936,
+      "end": 32954,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 32954,
+      "end": 32965,
+      "content": " Admitted.\n",
+      "type": "code"
+    },
+    {
+      "start": 32965,
+      "end": 32974,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 32974,
+      "end": 32976,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 32976,
+      "end": 33169,
+      "content": "(** **** Exercise: 1 star, advanced (pe_implies_true_eq)\n\n    Prove that if a proposition [P] is provable, then it is equal to\n    [True] -- as a consequence of propositional extensionality. *)",
+      "type": "exercise_start",
+      "name": "pe_implies_true_eq",
+      "stars": 1,
+      "category": "advanced"
+    },
+    {
+      "start": 33169,
+      "end": 33275,
+      "content": "\n\nLemma pe_implies_true_eq :\n  propositional_extensionality ->\n  forall (P : Prop), P -> True = P.\nProof. ",
+      "type": "code",
+      "declarations": [
+        "pe_implies_true_eq"
+      ]
+    },
+    {
+      "start": 33275,
+      "end": 33293,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 33293,
+      "end": 33304,
+      "content": " Admitted.\n",
+      "type": "code"
+    },
+    {
+      "start": 33304,
+      "end": 33313,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 33313,
+      "end": 33315,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 33315,
+      "end": 33565,
+      "content": "(** **** Exercise: 3 stars, advanced (pe_implies_pi)\n\n    (Acknowledgment: this theorem and its proof technique are inspired\n    by Gert Smolka's manuscript Modeling and Proving in Computational\n    Type Theory Using the Coq Proof Assistant, 2021. *)",
+      "type": "exercise_start",
+      "name": "pe_implies_pi",
+      "stars": 3,
+      "category": "advanced"
+    },
+    {
+      "start": 33565,
+      "end": 33567,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 33567,
+      "end": 33759,
+      "content": "(** Another, perhaps surprising, consequence of propositional\n    extensionality is that it implies _proof irrelevance_, which\n    asserts that all proof objects for a proposition are equal.*)",
+      "type": "prose"
+    },
+    {
+      "start": 33759,
+      "end": 33847,
+      "content": "\n\nDefinition proof_irrelevance : Prop :=\n  forall (P : Prop) (pf1 pf2 : P), pf1 = pf2.\n\n",
+      "type": "code",
+      "declarations": [
+        "proof_irrelevance"
+      ]
+    },
+    {
+      "start": 33847,
+      "end": 34082,
+      "content": "(** Prove that fact. Use [pe_implies_true_eq] to establish that the\n    proposition [P] in [proof_irrelevance] is equal to [True]. Leverage\n    that equality to establish that both proof objects [pf1] and\n    [pf2] must be just [I]. *)",
+      "type": "prose"
+    },
+    {
+      "start": 34082,
+      "end": 34168,
+      "content": "\n\nTheorem pe_implies_pi :\n  propositional_extensionality -> proof_irrelevance.\nProof. ",
+      "type": "code",
+      "declarations": [
+        "pe_implies_pi"
+      ]
+    },
+    {
+      "start": 34168,
+      "end": 34186,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 34186,
+      "end": 34197,
+      "content": " Admitted.\n",
+      "type": "code"
+    },
+    {
+      "start": 34197,
+      "end": 34206,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 34206,
+      "end": 34208,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 34208,
+      "end": 34230,
+      "content": "(* 2026-08-24 09:55 *)",
+      "type": "comment"
+    },
+    {
+      "start": 34230,
+      "end": 34231,
+      "content": "\n",
+      "type": "code"
+    }
+  ]
+}

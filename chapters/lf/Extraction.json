@@ -1,0 +1,339 @@
+{
+  "volume": "lf",
+  "chapter": "Extraction",
+  "title": "Extraction: Extracting OCaml from Rocq",
+  "order": 16,
+  "imports": "From Stdlib Require Extraction.\nSet Extraction Output Directory \".\".",
+  "blocks": [
+    {
+      "start": 0,
+      "end": 47,
+      "content": "(** * Extraction: Extracting OCaml from Rocq *)",
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "start": 47,
+      "end": 49,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 49,
+      "end": 120,
+      "content": "(* ################################################################# *)",
+      "type": "comment"
+    },
+    {
+      "start": 120,
+      "end": 121,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 121,
+      "end": 146,
+      "content": "(** * Basic Extraction *)",
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "start": 146,
+      "end": 148,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 148,
+      "end": 427,
+      "content": "(** In its simplest form, extracting an efficient program from one\n    written in Rocq is completely straightforward.\n\n    First we say what language we want to extract into.  Options are\n    OCaml (the most mature), Haskell (mostly works), and Scheme (a bit\n    out of date). *)",
+      "type": "prose"
+    },
+    {
+      "start": 427,
+      "end": 526,
+      "content": "\n\nFrom Stdlib Require Extraction.\nSet Extraction Output Directory \".\".\nExtraction Language OCaml.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 526,
+      "end": 652,
+      "content": "(** Now we load up the Rocq environment with some definitions, either\n    directly or by importing them from other modules. *)",
+      "type": "prose"
+    },
+    {
+      "start": 652,
+      "end": 863,
+      "content": "\n\nSet Warnings \"-notation-overridden,-notation-incompatible-prefix\".\nFrom Stdlib Require Import Arith.\nFrom Stdlib Require Import Init.Nat.\nFrom Stdlib Require Import EqNat.\nFrom LF Require Import ImpCEvalFun.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 863,
+      "end": 986,
+      "content": "(** Finally, we tell Rocq the name of a definition to extract and the\n    name of a file to put the extracted code into. *)",
+      "type": "prose"
+    },
+    {
+      "start": 986,
+      "end": 1022,
+      "content": "\n\nExtraction \"imp1.ml\" ceval_step.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 1022,
+      "end": 1275,
+      "content": "(** When Rocq processes this command, it generates a file [imp1.ml]\n    containing an extracted version of [ceval_step], together with\n    everything that it recursively depends on.  Compile the present\n    [.v] file and have a look at [imp1.ml] now. *)",
+      "type": "prose"
+    },
+    {
+      "start": 1275,
+      "end": 1277,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 1277,
+      "end": 1348,
+      "content": "(* ################################################################# *)",
+      "type": "comment"
+    },
+    {
+      "start": 1348,
+      "end": 1349,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 1349,
+      "end": 1398,
+      "content": "(** * Controlling Extraction of Specific Types *)",
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "start": 1398,
+      "end": 1400,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 1400,
+      "end": 1642,
+      "content": "(** We can tell Rocq to extract certain [Inductive] definitions to\n    specific OCaml types.  For each one, we must say\n      - how the Rocq type itself should be represented in OCaml, and\n      - how each constructor should be translated. *)",
+      "type": "prose"
+    },
+    {
+      "start": 1642,
+      "end": 1698,
+      "content": "\n\nExtract Inductive bool => \"bool\" [ \"true\" \"false\" ].\n\n",
+      "type": "code"
+    },
+    {
+      "start": 1698,
+      "end": 1899,
+      "content": "(** Also, for non-enumeration types (where the constructors take\n    arguments), we give an OCaml expression that can be used as a\n    \"recursor\" over elements of the type.  (Think Church numerals.) *)",
+      "type": "prose"
+    },
+    {
+      "start": 1899,
+      "end": 2030,
+      "content": "\n\nExtract Inductive nat => \"int\"\n  [ \"0\" \"(fun x -> x + 1)\" ]\n  \"(fun zero succ n ->\n      if n=0 then zero () else succ (n-1))\".\n\n",
+      "type": "code"
+    },
+    {
+      "start": 2030,
+      "end": 2116,
+      "content": "(** We can also extract defined constants to specific OCaml terms or\n    operators. *)",
+      "type": "prose"
+    },
+    {
+      "start": 2116,
+      "end": 2220,
+      "content": "\n\nExtract Constant plus => \"( + )\".\nExtract Constant mult => \"( * )\".\nExtract Constant eqb => \"( = )\".\n\n",
+      "type": "code"
+    },
+    {
+      "start": 2220,
+      "end": 2500,
+      "content": "(** Important: It is entirely _your responsibility_ to make sure that\n    the translations you're proving make sense.  For example, it might\n    be tempting to include this one\n\n      Extract Constant minus => \"( - )\".\n\n    but doing so could lead to serious confusion!  (Why?)\n*)",
+      "type": "prose"
+    },
+    {
+      "start": 2500,
+      "end": 2536,
+      "content": "\n\nExtraction \"imp2.ml\" ceval_step.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 2536,
+      "end": 2650,
+      "content": "(** Have a look at the file [imp2.ml].  Notice how the fundamental\n    definitions have changed from [imp1.ml]. *)",
+      "type": "prose"
+    },
+    {
+      "start": 2650,
+      "end": 2652,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 2652,
+      "end": 2723,
+      "content": "(* ################################################################# *)",
+      "type": "comment"
+    },
+    {
+      "start": 2723,
+      "end": 2724,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 2724,
+      "end": 2751,
+      "content": "(** * A Complete Example *)",
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "start": 2751,
+      "end": 2753,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 2753,
+      "end": 3260,
+      "content": "(** To use our extracted evaluator to run Imp programs, all we need to\n    add is a tiny driver program that calls the evaluator and prints\n    out the result.\n\n    For simplicity, we'll print results by dumping out the first four\n    memory locations in the final state.\n\n    Also, to make it easier to type in examples, let's extract a\n    parser from the [ImpParser] Rocq module.  To do this, we first need\n    to set up the right correspondence between Rocq strings and lists\n    of OCaml characters. *)",
+      "type": "prose"
+    },
+    {
+      "start": 3260,
+      "end": 3350,
+      "content": "\n\nFrom Stdlib Require Import ExtrOcamlBasic.\nFrom Stdlib Require Import ExtrOcamlString.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 3350,
+      "end": 3399,
+      "content": "(** We also need one more variant of booleans. *)",
+      "type": "prose"
+    },
+    {
+      "start": 3399,
+      "end": 3456,
+      "content": "\n\nExtract Inductive sumbool => \"bool\" [\"true\" \"false\"].\n\n",
+      "type": "code"
+    },
+    {
+      "start": 3456,
+      "end": 3500,
+      "content": "(** The extraction is the same as always. *)",
+      "type": "prose"
+    },
+    {
+      "start": 3500,
+      "end": 3642,
+      "content": "\n\nFrom LF Require Import Imp.\nFrom LF Require Import ImpParser.\n\nFrom LF Require Import Maps.\nExtraction \"imp.ml\" empty_st ceval_step parse.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 3642,
+      "end": 4054,
+      "content": "(** Now let's run our generated Imp evaluator.  First, have a look at\n    [impdriver.ml].  (This was written by hand, not extracted.)\n\n    Next, compile the driver together with the extracted code and\n    execute it, as follows.\n\n        ocamlc -w -20 -w -26 -o impdriver imp.mli imp.ml impdriver.ml\n        ./impdriver\n\n    (The [-w] flags to [ocamlc] are just there to suppress a few\n    spurious warnings.) *)",
+      "type": "prose"
+    },
+    {
+      "start": 4054,
+      "end": 4056,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 4056,
+      "end": 4127,
+      "content": "(* ################################################################# *)",
+      "type": "comment"
+    },
+    {
+      "start": 4127,
+      "end": 4128,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 4128,
+      "end": 4147,
+      "content": "(** * Discussion *)",
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "start": 4147,
+      "end": 4149,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 4149,
+      "end": 4451,
+      "content": "(** Since we've proved that the [ceval_step] function behaves the same\n    as the [ceval] relation in an appropriate sense, the extracted\n    program can be viewed as a _certified_ Imp interpreter.  Of\n    course, the parser we're using is not certified, since we didn't\n    prove anything about it! *)",
+      "type": "prose"
+    },
+    {
+      "start": 4451,
+      "end": 4453,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 4453,
+      "end": 4524,
+      "content": "(* ################################################################# *)",
+      "type": "comment"
+    },
+    {
+      "start": 4524,
+      "end": 4525,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 4525,
+      "end": 4547,
+      "content": "(** * Going Further *)",
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "start": 4547,
+      "end": 4549,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 4549,
+      "end": 4703,
+      "content": "(** Further details about extraction can be found in the Extract\n    chapter in _Verified Functional Algorithms_ (_Software\n    Foundations_ volume 3). *)",
+      "type": "prose"
+    },
+    {
+      "start": 4703,
+      "end": 4705,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 4705,
+      "end": 4727,
+      "content": "(* 2026-08-24 09:55 *)",
+      "type": "comment"
+    },
+    {
+      "start": 4727,
+      "end": 4728,
+      "content": "\n",
+      "type": "code"
+    }
+  ]
+}

@@ -1,0 +1,2787 @@
+{
+  "volume": "lf",
+  "chapter": "Tactics",
+  "title": "Tactics: More Basic Tactics",
+  "order": 5,
+  "imports": "Set Warnings \"-notation-overridden\".\nFrom LF Require Export Poly.",
+  "blocks": [
+    {
+      "start": 0,
+      "end": 36,
+      "content": "(** * Tactics: More Basic Tactics *)",
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "start": 36,
+      "end": 38,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 38,
+      "end": 593,
+      "content": "(** This chapter introduces several additional proof strategies\n    and tactics that allow us to begin proving more interesting\n    properties of functional programs.\n\n    We will see:\n    - how to use auxiliary lemmas in both \"forward-\" and\n      \"backward-style\" proofs;\n    - how to reason about data constructors -- in particular, how to\n      use the fact that they are injective and disjoint;\n    - how to strengthen an induction hypothesis, and when such\n      strengthening is required; and\n    - more details on how to reason by case analysis. *)",
+      "type": "prose"
+    },
+    {
+      "start": 593,
+      "end": 662,
+      "content": "\n\nSet Warnings \"-notation-overridden\".\nFrom LF Require Export Poly.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 662,
+      "end": 733,
+      "content": "(* ################################################################# *)",
+      "type": "comment"
+    },
+    {
+      "start": 733,
+      "end": 734,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 734,
+      "end": 761,
+      "content": "(** * The [apply] Tactic *)",
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "start": 761,
+      "end": 763,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 763,
+      "end": 924,
+      "content": "(** We often encounter situations where the goal to be proved is\n    _exactly_ the same as some hypothesis in the context or some\n    previously proved lemma. *)",
+      "type": "prose"
+    },
+    {
+      "start": 924,
+      "end": 1008,
+      "content": "\n\nTheorem silly1 : forall (n m : nat),\n  n = m ->\n  n = m.\nProof.\n  intros n m eq.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 1008,
+      "end": 1173,
+      "content": "(** Here, we could finish with \"[rewrite -> eq.  reflexivity.]\" as we\n    have done several times before.  Or we can finish in a single step\n    by using [apply]: *)",
+      "type": "prose"
+    },
+    {
+      "start": 1173,
+      "end": 1194,
+      "content": "\n\n  apply eq.  Qed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 1194,
+      "end": 1487,
+      "content": "(** The [apply] tactic also works with _conditional_ hypotheses\n    and lemmas: if the statement being applied is an implication, then\n    the premises of this implication will be added to the list of\n    subgoals needing to be proved.\n\n    [apply] also works with _conditional_ hypotheses: *)",
+      "type": "prose"
+    },
+    {
+      "start": 1487,
+      "end": 1652,
+      "content": "\n\nTheorem silly2 : forall (n m o p : nat),\n  n = m ->\n  (n = m -> [n;o] = [m;p]) ->\n  [n;o] = [m;p].\nProof.\n  intros n m o p eq1 eq2.\n  apply eq2. apply eq1.  Qed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 1652,
+      "end": 2110,
+      "content": "(** Typically, when we use [apply H], the statement [H] will\n    begin with a [forall] that introduces some _universally quantified\n    variables_.\n\n    When Rocq matches the current goal against the conclusion of [H],\n    it will try to find appropriate values for these variables.  For\n    example, when we do [apply eq2] in the following proof, the\n    universal variable [q] in [eq2] gets instantiated with [n], and\n    [r] gets instantiated with [m]. *)",
+      "type": "prose"
+    },
+    {
+      "start": 2110,
+      "end": 2297,
+      "content": "\n\nTheorem silly2a : forall (n m : nat),\n  (n,n) = (m,m)  ->\n  (forall (q r : nat), (q,q) = (r,r) -> [q] = [r]) ->\n  [n] = [m].\nProof.\n  intros n m eq1 eq2.\n  apply eq2. apply eq1.  Qed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 2297,
+      "end": 2424,
+      "content": "(** **** Exercise: 2 stars, standard, optional (silly_ex)\n\n    Complete the following proof using only [intros] and [apply]. *)",
+      "type": "exercise_start",
+      "name": "silly_ex",
+      "stars": 2,
+      "category": "optional"
+    },
+    {
+      "start": 2424,
+      "end": 2603,
+      "content": "\nTheorem silly_ex : forall p,\n  (forall n, even n = true -> even (S n) = false) ->\n  (forall n, even n = false -> odd n = true) ->\n  even p = true ->\n  odd (S p) = true.\nProof.\n  ",
+      "type": "code",
+      "declarations": [
+        "silly_ex"
+      ]
+    },
+    {
+      "start": 2603,
+      "end": 2621,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 2621,
+      "end": 2632,
+      "content": " Admitted.\n",
+      "type": "code"
+    },
+    {
+      "start": 2632,
+      "end": 2641,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 2641,
+      "end": 2643,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 2643,
+      "end": 2885,
+      "content": "(** To use the [apply] tactic, the (conclusion of the) fact\n    being applied must match the goal exactly (perhaps after\n    simplification) -- for example, [apply] will not work if the left\n    and right sides of the equality are swapped. *)",
+      "type": "prose"
+    },
+    {
+      "start": 2885,
+      "end": 2970,
+      "content": "\n\nTheorem silly3 : forall (n m : nat),\n  n = m ->\n  m = n.\nProof.\n  intros n m H.\n\n  ",
+      "type": "code"
+    },
+    {
+      "start": 2970,
+      "end": 3015,
+      "content": "(** Here we cannot use [apply] directly... *)",
+      "type": "prose"
+    },
+    {
+      "start": 3015,
+      "end": 3036,
+      "content": "\n\n  Fail apply H.\n\n  ",
+      "type": "code"
+    },
+    {
+      "start": 3036,
+      "end": 3157,
+      "content": "(** ...but we can use the [symmetry] tactic, which switches the left\n      and right sides of an equality in the goal. *)",
+      "type": "prose"
+    },
+    {
+      "start": 3157,
+      "end": 3187,
+      "content": "\n\n  symmetry. apply H.  Qed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 3187,
+      "end": 3541,
+      "content": "(** **** Exercise: 2 stars, standard (apply_exercise1)\n\n    You can use [apply] with previously defined theorems, not\n    just hypotheses in the context.  Use [Search] to find a\n    previously-defined theorem about [rev] from [Lists].  Use\n    that theorem as part of your (relatively short) solution to this\n    exercise. You do not need [induction]. *)",
+      "type": "exercise_start",
+      "name": "apply_exercise1",
+      "stars": 2,
+      "category": "standard"
+    },
+    {
+      "start": 3541,
+      "end": 3632,
+      "content": "\n\nTheorem rev_exercise1 : forall (l l' : list nat),\n  l = rev l' ->\n  l' = rev l.\nProof.\n  ",
+      "type": "code",
+      "declarations": [
+        "rev_exercise1"
+      ]
+    },
+    {
+      "start": 3632,
+      "end": 3650,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 3650,
+      "end": 3661,
+      "content": " Admitted.\n",
+      "type": "code"
+    },
+    {
+      "start": 3661,
+      "end": 3670,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 3670,
+      "end": 3672,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 3672,
+      "end": 3884,
+      "content": "(** **** Exercise: 1 star, standard, optional (apply_rewrite)\n\n    Briefly explain the difference between the tactics [apply] and\n    [rewrite].  What are the situations where both can usefully be\n    applied? *)",
+      "type": "exercise_start",
+      "name": "apply_rewrite",
+      "stars": 1,
+      "category": "optional"
+    },
+    {
+      "start": 3884,
+      "end": 3886,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 3886,
+      "end": 3912,
+      "content": "(* FILL IN HERE\n\n    [] *)",
+      "type": "comment"
+    },
+    {
+      "start": 3912,
+      "end": 3914,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 3914,
+      "end": 3985,
+      "content": "(* ################################################################# *)",
+      "type": "comment"
+    },
+    {
+      "start": 3985,
+      "end": 3986,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 3986,
+      "end": 4018,
+      "content": "(** * The [apply with] Tactic *)",
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "start": 4018,
+      "end": 4020,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 4020,
+      "end": 4117,
+      "content": "(** The following silly example uses two rewrites in a row to\n    get from [[a;b]] to [[e;f]]. *)",
+      "type": "prose"
+    },
+    {
+      "start": 4117,
+      "end": 4310,
+      "content": "\n\nExample trans_eq_example : forall (a b c d e f : nat),\n     [a;b] = [c;d] ->\n     [c;d] = [e;f] ->\n     [a;b] = [e;f].\nProof.\n  intros a b c d e f eq1 eq2.\n  rewrite -> eq1. apply eq2. Qed.\n\n",
+      "type": "code",
+      "declarations": [
+        "trans_eq_example"
+      ]
+    },
+    {
+      "start": 4310,
+      "end": 4466,
+      "content": "(** Since this is a common pattern, we might like to pull it out as a\n    lemma that records, once and for all, the fact that equality is\n    transitive. *)",
+      "type": "prose"
+    },
+    {
+      "start": 4466,
+      "end": 4630,
+      "content": "\n\nTheorem trans_eq : forall (X:Type) (x y z : X),\n  x = y -> y = z -> x = z.\nProof.\n  intros X x y z eq1 eq2. rewrite -> eq1. rewrite -> eq2.\n  reflexivity.  Qed.\n\n",
+      "type": "code",
+      "declarations": [
+        "trans_eq"
+      ]
+    },
+    {
+      "start": 4630,
+      "end": 4785,
+      "content": "(** Now, we should be able to use [trans_eq] to prove the above\n    example.  However, to do this we need a slight refinement of the\n    [apply] tactic. *)",
+      "type": "prose"
+    },
+    {
+      "start": 4785,
+      "end": 4945,
+      "content": "\n\nExample trans_eq_example' : forall (a b c d e f : nat),\n     [a;b] = [c;d] ->\n     [c;d] = [e;f] ->\n     [a;b] = [e;f].\nProof.\n  intros a b c d e f eq1 eq2.\n\n",
+      "type": "code",
+      "declarations": [
+        "trans_eq_example'"
+      ]
+    },
+    {
+      "start": 4945,
+      "end": 5350,
+      "content": "(** If we simply tell Rocq [apply trans_eq] at this point, it can\n    tell (by matching the goal against the conclusion of the lemma)\n    that it should instantiate [X] with [[nat]], [x] with [[a,b]], and\n    [z] with [[e,f]].  However, the matching process doesn't determine\n    an instantiation for [y]: we have to supply one explicitly by\n    adding \"[with (y:=[c,d])]\" to the invocation of [apply]. *)",
+      "type": "prose"
+    },
+    {
+      "start": 5350,
+      "end": 5418,
+      "content": "\n\n  apply trans_eq with (y:=[c;d]).\n  apply eq1. apply eq2.   Qed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 5418,
+      "end": 5640,
+      "content": "(** Actually, the name [y] in the [with] clause is not required,\n    since Rocq is often smart enough to figure out which variable we\n    are instantiating. We could instead simply write [apply trans_eq\n    with [c;d]]. *)",
+      "type": "prose"
+    },
+    {
+      "start": 5640,
+      "end": 5642,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 5642,
+      "end": 5854,
+      "content": "(** Rocq also has a built-in tactic [transitivity] that\n    accomplishes the same purpose as applying [trans_eq]. The tactic\n    requires us to state the instantiation we want, just like [apply\n    with] does. *)",
+      "type": "prose"
+    },
+    {
+      "start": 5854,
+      "end": 6068,
+      "content": "\n\nExample trans_eq_example'' : forall (a b c d e f : nat),\n     [a;b] = [c;d] ->\n     [c;d] = [e;f] ->\n     [a;b] = [e;f].\nProof.\n  intros a b c d e f eq1 eq2.\n  transitivity [c;d].\n  apply eq1. apply eq2.   Qed.\n\n",
+      "type": "code",
+      "declarations": [
+        "trans_eq_example''"
+      ]
+    },
+    {
+      "start": 6068,
+      "end": 6137,
+      "content": "(** **** Exercise: 3 stars, standard, optional (trans_eq_exercise) *)",
+      "type": "exercise_start",
+      "name": "trans_eq_exercise",
+      "stars": 3,
+      "category": "optional"
+    },
+    {
+      "start": 6137,
+      "end": 6273,
+      "content": "\nExample trans_eq_exercise : forall (n m o p : nat),\n     m = (minustwo o) ->\n     (n + p) = m ->\n     (n + p) = (minustwo o).\nProof.\n  ",
+      "type": "code",
+      "declarations": [
+        "trans_eq_exercise"
+      ]
+    },
+    {
+      "start": 6273,
+      "end": 6291,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 6291,
+      "end": 6302,
+      "content": " Admitted.\n",
+      "type": "code"
+    },
+    {
+      "start": 6302,
+      "end": 6311,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 6311,
+      "end": 6313,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 6313,
+      "end": 6384,
+      "content": "(* ################################################################# *)",
+      "type": "comment"
+    },
+    {
+      "start": 6384,
+      "end": 6385,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 6385,
+      "end": 6436,
+      "content": "(** * The [injection] and [discriminate] Tactics *)",
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "start": 6436,
+      "end": 6438,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 6438,
+      "end": 7071,
+      "content": "(** Recall the definition of natural numbers:\n\n     Inductive nat : Type :=\n       | O\n       | S (n : nat).\n\n    It is obvious from this definition that every number has one of\n    two forms: either it is the constructor [O] or it is built by\n    applying the constructor [S] to another number.  But there is more\n    here than meets the eye: implicit in the definition are two\n    additional facts:\n\n    - The constructor [S] is _injective_ (or _one-to-one_).  That is,\n      if [S n = S m], it must also be that [n = m].\n\n    - The constructors [O] and [S] are _disjoint_.  That is, [O] is not\n      equal to [S n] for any [n]. *)",
+      "type": "prose"
+    },
+    {
+      "start": 7071,
+      "end": 7073,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 7073,
+      "end": 7525,
+      "content": "(** Similar principles apply to every inductively defined type:\n    all constructors are injective, and the values built from distinct\n    constructors are never equal.  For lists, the [cons] constructor\n    is injective and the empty list [nil] is different from every\n    non-empty list.  For booleans, [true] and [false] are different.\n    (Since [true] and [false] take no arguments, their injectivity is\n    neither here nor there.)  And so on. *)",
+      "type": "prose"
+    },
+    {
+      "start": 7525,
+      "end": 7527,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 7527,
+      "end": 7627,
+      "content": "(** We can _prove_ the injectivity of [S] by using the [pred] function\n    defined in [Basics.v]. *)",
+      "type": "prose"
+    },
+    {
+      "start": 7627,
+      "end": 7819,
+      "content": "\n\nTheorem S_injective : forall (n m : nat),\n  S n = S m ->\n  n = m.\nProof.\n  intros n m H1.\n  assert (H2: n = pred (S n)). { reflexivity. }\n  rewrite H2. rewrite H1. simpl. reflexivity.\nQed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 7819,
+      "end": 8390,
+      "content": "(** Rocq's [assert] tactic, used above, adds the given hypothesis\n    to the context, but it first requires you to prove the hypothesis\n    as a new goal.\n\n    This technique for injectivity can be generalized to any constructor\n    by writing the equivalent of [pred] -- i.e., writing a function that\n    \"undoes\" one application of the constructor.\n\n    As a convenient alternative, Rocq provides a tactic called\n    [injection] that allows us to exploit the injectivity of any\n    constructor.  Here is an alternate proof of the above theorem\n    using [injection]: *)",
+      "type": "prose"
+    },
+    {
+      "start": 8390,
+      "end": 8483,
+      "content": "\n\nTheorem S_injective' : forall (n m : nat),\n  S n = S m ->\n  n = m.\nProof.\n  intros n m H.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 8483,
+      "end": 8800,
+      "content": "(** By writing [injection H as Hmn] at this point, we are asking Rocq\n    to generate all equations that it can infer from [H] using the\n    injectivity of constructors (in the present example, the equation\n    [n = m]). Each such equation is added as a hypothesis (called\n    [Hmn] in this case) into the context. *)",
+      "type": "prose"
+    },
+    {
+      "start": 8800,
+      "end": 8841,
+      "content": "\n\n  injection H as Hnm. apply Hnm.\nQed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 8841,
+      "end": 8951,
+      "content": "(** Here's a more interesting example that shows how [injection] can\n    derive multiple equations at once. *)",
+      "type": "prose"
+    },
+    {
+      "start": 8951,
+      "end": 9054,
+      "content": "\n\nTheorem injection_ex1 : forall (n m o : nat),\n  [n;m] = [o;o] ->\n  n = m.\nProof.\n  intros n m o H.\n  ",
+      "type": "code"
+    },
+    {
+      "start": 9054,
+      "end": 9075,
+      "content": "(* WORKED IN CLASS *)",
+      "type": "comment"
+    },
+    {
+      "start": 9075,
+      "end": 9145,
+      "content": "\n  injection H as H1 H2.\n  rewrite H1. rewrite H2. reflexivity.\nQed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 9145,
+      "end": 9200,
+      "content": "(** **** Exercise: 3 stars, standard (injection_ex3) *)",
+      "type": "exercise_start",
+      "name": "injection_ex3",
+      "stars": 3,
+      "category": "standard"
+    },
+    {
+      "start": 9200,
+      "end": 9331,
+      "content": "\nExample injection_ex3 : forall (X : Type) (x y z : X) (l j : list X),\n  x :: y :: l = z :: j ->\n  j = z :: l ->\n  x = y.\nProof.\n  ",
+      "type": "code",
+      "declarations": [
+        "injection_ex3"
+      ]
+    },
+    {
+      "start": 9331,
+      "end": 9349,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 9349,
+      "end": 9360,
+      "content": " Admitted.\n",
+      "type": "code"
+    },
+    {
+      "start": 9360,
+      "end": 9369,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 9369,
+      "end": 9371,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 9371,
+      "end": 9444,
+      "content": "(** So much for injectivity of constructors.  What about disjointness? *)",
+      "type": "prose"
+    },
+    {
+      "start": 9444,
+      "end": 9446,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 9446,
+      "end": 9819,
+      "content": "(** The principle of disjointness says that two terms beginning\n    with different constructors (like [O] and [S], or [true] and [false])\n    can never be equal.  This means that, any time we find ourselves\n    in a context where we've _assumed_ that two such terms are equal,\n    we are justified in concluding anything we want, since the\n    assumption is nonsensical. *)",
+      "type": "prose"
+    },
+    {
+      "start": 9819,
+      "end": 9821,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 9821,
+      "end": 10054,
+      "content": "(** The [discriminate] tactic embodies this principle: It is used\n    on a hypothesis involving an equality between different\n    constructors (e.g., [false = true]), and it solves the current\n    goal immediately.  Some examples: *)",
+      "type": "prose"
+    },
+    {
+      "start": 10054,
+      "end": 10309,
+      "content": "\n\nTheorem discriminate_ex1 : forall (n m : nat),\n  false = true ->\n  n = m.\nProof.\n  intros n m contra. discriminate contra. Qed.\n\nTheorem discriminate_ex2 : forall (n : nat),\n  S n = O ->\n  2 + 2 = 5.\nProof.\n  intros n contra. discriminate contra. Qed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 10309,
+      "end": 10510,
+      "content": "(** These examples are instances of a logical principle known as the\n    _principle of explosion_, which asserts that a contradictory\n    hypothesis entails anything (even manifestly false things!). *)",
+      "type": "prose"
+    },
+    {
+      "start": 10510,
+      "end": 10512,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 10512,
+      "end": 10998,
+      "content": "(** If you find the principle of explosion confusing, remember\n    that these proofs are _not_ showing that the conclusion of the\n    statement holds.  Rather, they are showing that, _if_ the\n    nonsensical situation described by the premise did somehow hold,\n    _then_ the nonsensical conclusion would too -- because we'd be\n    living in an inconsistent universe where every statement is true.\n\n    We'll explore the principle of explosion in more detail in the\n    next chapter. *)",
+      "type": "prose"
+    },
+    {
+      "start": 10998,
+      "end": 11000,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 11000,
+      "end": 11057,
+      "content": "(** **** Exercise: 1 star, standard (discriminate_ex3) *)",
+      "type": "exercise_start",
+      "name": "discriminate_ex3",
+      "stars": 1,
+      "category": "standard"
+    },
+    {
+      "start": 11057,
+      "end": 11177,
+      "content": "\nExample discriminate_ex3 :\n  forall (X : Type) (x y z : X) (l j : list X),\n    x :: y :: l = [] ->\n    x = z.\nProof.\n  ",
+      "type": "code",
+      "declarations": [
+        "discriminate_ex3"
+      ]
+    },
+    {
+      "start": 11177,
+      "end": 11195,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 11195,
+      "end": 11206,
+      "content": " Admitted.\n",
+      "type": "code"
+    },
+    {
+      "start": 11206,
+      "end": 11215,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 11215,
+      "end": 11217,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 11217,
+      "end": 11405,
+      "content": "(** For a more useful example, we can use [discriminate] to make a\n    connection between the two different notions of equality ([=] and\n    [=?]) that we have seen for natural numbers. *)",
+      "type": "prose"
+    },
+    {
+      "start": 11405,
+      "end": 11481,
+      "content": "\nTheorem eqb_0_l : forall n,\n   0 =? n = true -> n = 0.\nProof.\n  intros n.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 11481,
+      "end": 11558,
+      "content": "(** We can proceed by case analysis on [n]. The first case is\n    trivial. *)",
+      "type": "prose"
+    },
+    {
+      "start": 11558,
+      "end": 11594,
+      "content": "\n\n  destruct n as [| n'] eqn:E.\n  - ",
+      "type": "code"
+    },
+    {
+      "start": 11594,
+      "end": 11605,
+      "content": "(* n = 0 *)",
+      "type": "comment"
+    },
+    {
+      "start": 11605,
+      "end": 11634,
+      "content": "\n    intros H. reflexivity.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 11634,
+      "end": 11826,
+      "content": "(** However, the second one doesn't look so simple: assuming\n    [0 =? (S n') = true], we must show [S n' = 0]!  The way forward\n    is to observe that the assumption itself is nonsensical: *)",
+      "type": "prose"
+    },
+    {
+      "start": 11826,
+      "end": 11832,
+      "content": "\n\n  - ",
+      "type": "code"
+    },
+    {
+      "start": 11832,
+      "end": 11846,
+      "content": "(* n = S n' *)",
+      "type": "comment"
+    },
+    {
+      "start": 11846,
+      "end": 11859,
+      "content": "\n    simpl.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 11859,
+      "end": 12024,
+      "content": "(** If we use [discriminate] on this hypothesis, Rocq confirms\n    that the subgoal we are working on is impossible and removes it\n    from further consideration. *)",
+      "type": "prose"
+    },
+    {
+      "start": 12024,
+      "end": 12062,
+      "content": "\n\n    intros H. discriminate H.\nQed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 12062,
+      "end": 12323,
+      "content": "(** The injectivity of constructors allows us to reason that [forall\n    (n m : nat), S n = S m -> n = m].  The converse of this\n    implication is an instance of a more general fact about both\n    constructors and functions, which we will find useful below: *)",
+      "type": "prose"
+    },
+    {
+      "start": 12323,
+      "end": 12593,
+      "content": "\n\nTheorem f_equal : forall (A B : Type) (f: A -> B) (x y: A),\n  x = y -> f x = f y.\nProof. intros A B f x y eq. rewrite eq.  reflexivity.  Qed.\n\nTheorem eq_implies_succ_equal : forall (n m : nat),\n  n = m -> S n = S m.\nProof. intros n m H. apply f_equal. apply H. Qed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 12593,
+      "end": 12994,
+      "content": "(** Indeed, there is also a tactic named `f_equal` that can\n    prove such theorems directly.  Given a goal of the form [f a1\n    ... an = g b1 ... bn], the tactic [f_equal] will produce subgoals\n    of the form [f = g], [a1 = b1], ..., [an = bn]. At the same time,\n    any of these subgoals that are simple enough (e.g., immediately\n    provable by [reflexivity]) will be automatically discharged. *)",
+      "type": "prose"
+    },
+    {
+      "start": 12994,
+      "end": 13116,
+      "content": "\n\nTheorem eq_implies_succ_equal' : forall (n m : nat),\n  n = m -> S n = S m.\nProof. intros n m H. f_equal. apply H. Qed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 13116,
+      "end": 13187,
+      "content": "(* ################################################################# *)",
+      "type": "comment"
+    },
+    {
+      "start": 13187,
+      "end": 13188,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 13188,
+      "end": 13224,
+      "content": "(** * Using Tactics on Hypotheses *)",
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "start": 13224,
+      "end": 13226,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 13226,
+      "end": 13541,
+      "content": "(** By default, most tactics work on the goal formula and leave\n    the context unchanged.  However, most tactics also have a variant\n    that performs a similar operation on a statement in the context.\n\n    For example, the tactic \"[simpl in H]\" performs simplification on\n    the hypothesis [H] in the context. *)",
+      "type": "prose"
+    },
+    {
+      "start": 13541,
+      "end": 13686,
+      "content": "\n\nTheorem S_inj : forall (n m : nat) (b : bool),\n  ((S n) =? (S m)) = b  ->\n  (n =? m) = b.\nProof.\n  intros n m b H. simpl in H. apply H.  Qed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 13686,
+      "end": 14451,
+      "content": "(** Similarly, [apply L in H] matches some conditional statement\n    [L] (of the form [X -> Y], say) against a hypothesis [H] in the\n    context.  However, unlike ordinary [apply] (which rewrites a goal\n    matching [Y] into a subgoal [X]), [apply L in H] matches [H]\n    against [X] and, if successful, replaces it with [Y].\n\n    In other words, [apply L in H] gives us a form of \"forward\n    reasoning\": given [X -> Y] and a hypothesis matching [X], it\n    produces a hypothesis matching [Y].\n\n    By contrast, [apply L] is \"backward reasoning\": it says that if we\n    know [X -> Y] and we are trying to prove [Y], it suffices to prove\n    [X].\n\n    Here is a variant of a proof from above, using forward reasoning\n    throughout instead of backward reasoning. *)",
+      "type": "prose"
+    },
+    {
+      "start": 14451,
+      "end": 14631,
+      "content": "\n\nTheorem silly4 : forall (n m p q : nat),\n  (n = m -> p = q) ->\n  m = n ->\n  q = p.\nProof.\n  intros n m p q EQ H.\n  symmetry in H. apply EQ in H. symmetry in H.\n  apply H.  Qed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 14631,
+      "end": 15223,
+      "content": "(** Forward reasoning starts from what is _given_ (premises,\n    previously proven theorems) and iteratively draws conclusions from\n    them until the goal is reached.  Backward reasoning starts from\n    the _goal_ and iteratively reasons about what would imply the\n    goal, until premises or previously proven theorems are reached.\n\n    The informal proofs seen in math or computer science classes tend\n    to use forward reasoning.  By contrast, idiomatic use of Rocq\n    generally favors backward reasoning, though in some situations the\n    forward style can be easier to think about. *)",
+      "type": "prose"
+    },
+    {
+      "start": 15223,
+      "end": 15225,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 15225,
+      "end": 15296,
+      "content": "(* ################################################################# *)",
+      "type": "comment"
+    },
+    {
+      "start": 15296,
+      "end": 15297,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 15297,
+      "end": 15329,
+      "content": "(** * Specializing Hypotheses *)",
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "start": 15329,
+      "end": 15331,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 15331,
+      "end": 15809,
+      "content": "(** Another handy tactic for manipulating hypotheses is [specialize].\n    It is essentially just a combination of [assert] and [apply], but\n    it often provides a pleasingly smooth way to nail down overly\n    general assumptions.  It works like this:\n\n    If [H] is a quantified hypothesis in the current context -- i.e.,\n    [H : forall (x:T), P] -- then [specialize H with (x := e)] will\n    change [H] so that it looks like [P] with [x] replaced by [e].\n\n    For example: *)",
+      "type": "prose"
+    },
+    {
+      "start": 15809,
+      "end": 15979,
+      "content": "\n\nTheorem specialize_example: forall n,\n     (forall m, m*n = 0)\n  -> n = 0.\nProof.\n  intros n H.\n  specialize H with (m := 1).\n  rewrite mult_1_l in H.\n  apply H. Qed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 15979,
+      "end": 16042,
+      "content": "(** **** Exercise: 3 stars, standard (nth_error_always_none) *)",
+      "type": "exercise_start",
+      "name": "nth_error_always_none",
+      "stars": 3,
+      "category": "standard"
+    },
+    {
+      "start": 16042,
+      "end": 16044,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 16044,
+      "end": 16180,
+      "content": "(** Use [specialize] to prove the the following lemma, following the\n    model of [specialize_example] above. Do not use [induction]. *)",
+      "type": "prose"
+    },
+    {
+      "start": 16180,
+      "end": 16290,
+      "content": "\nLemma nth_error_always_none: forall (l : list nat),\n  (forall i, nth_error l i = None) ->\n  l = [].\nProof.\n  ",
+      "type": "code",
+      "declarations": [
+        "nth_error_always_none"
+      ]
+    },
+    {
+      "start": 16290,
+      "end": 16308,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 16308,
+      "end": 16319,
+      "content": " Admitted.\n",
+      "type": "code"
+    },
+    {
+      "start": 16319,
+      "end": 16328,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 16328,
+      "end": 16330,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 16330,
+      "end": 16439,
+      "content": "(** Using [specialize] before [apply] gives us yet another way to\n    control where [apply] does its work. *)",
+      "type": "prose"
+    },
+    {
+      "start": 16439,
+      "end": 16685,
+      "content": "\nExample trans_eq_example''' : forall (a b c d e f : nat),\n     [a;b] = [c;d] ->\n     [c;d] = [e;f] ->\n     [a;b] = [e;f].\nProof.\n  intros a b c d e f eq1 eq2.\n  specialize trans_eq with (y:=[c;d]) as H.\n  apply H.\n  apply eq1.\n  apply eq2. Qed.\n",
+      "type": "code"
+    },
+    {
+      "start": 16685,
+      "end": 16901,
+      "content": "(** Things to note:\n    - We can [specialize] facts in the global context, not just\n      local hypotheses.\n    - The [as...] clause at the end tells [specialize] how to name\n      the new hypothesis in this case. *)",
+      "type": "prose"
+    },
+    {
+      "start": 16901,
+      "end": 16903,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 16903,
+      "end": 16974,
+      "content": "(* ################################################################# *)",
+      "type": "comment"
+    },
+    {
+      "start": 16974,
+      "end": 16975,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 16975,
+      "end": 17016,
+      "content": "(** * Varying the Induction Hypothesis *)",
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "start": 17016,
+      "end": 17018,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 17018,
+      "end": 17840,
+      "content": "(** Sometimes it is important to control the exact form of the\n    induction hypothesis when carrying out inductive proofs in Rocq.\n    In particular, we may need to be careful about which of the\n    assumptions we move (using [intros]) from the goal to the context\n    before invoking the [induction] tactic.\n\n    For example, suppose we want to show that [double] is injective --\n    i.e., that it maps different arguments to different results:\n\n       Theorem double_injective: forall n m,\n         double n = double m ->\n         n = m.\n\n    The way we start this proof is a bit delicate: if we begin it with\n\n       intros n. induction n.\n\n    then all will be well.  But if we begin it with introducing _both_\n    variables\n\n       intros n m. induction n.\n\n    we get stuck in the middle of the inductive case... *)",
+      "type": "prose"
+    },
+    {
+      "start": 17840,
+      "end": 17975,
+      "content": "\n\nTheorem double_injective_FAILED : forall n m,\n  double n = double m ->\n  n = m.\nProof.\n  intros n m. induction n as [| n' IHn'].\n  - ",
+      "type": "code"
+    },
+    {
+      "start": 17975,
+      "end": 17986,
+      "content": "(* n = O *)",
+      "type": "comment"
+    },
+    {
+      "start": 17986,
+      "end": 18039,
+      "content": " simpl. intros eq. destruct m as [| m'] eqn:E.\n    + ",
+      "type": "code"
+    },
+    {
+      "start": 18039,
+      "end": 18050,
+      "content": "(* m = O *)",
+      "type": "comment"
+    },
+    {
+      "start": 18050,
+      "end": 18070,
+      "content": " reflexivity.\n    + ",
+      "type": "code"
+    },
+    {
+      "start": 18070,
+      "end": 18084,
+      "content": "(* m = S m' *)",
+      "type": "comment"
+    },
+    {
+      "start": 18084,
+      "end": 18106,
+      "content": " discriminate eq.\n  - ",
+      "type": "code"
+    },
+    {
+      "start": 18106,
+      "end": 18120,
+      "content": "(* n = S n' *)",
+      "type": "comment"
+    },
+    {
+      "start": 18120,
+      "end": 18166,
+      "content": " intros eq. destruct m as [| m'] eqn:E.\n    + ",
+      "type": "code"
+    },
+    {
+      "start": 18166,
+      "end": 18177,
+      "content": "(* m = O *)",
+      "type": "comment"
+    },
+    {
+      "start": 18177,
+      "end": 18201,
+      "content": " discriminate eq.\n    + ",
+      "type": "code"
+    },
+    {
+      "start": 18201,
+      "end": 18215,
+      "content": "(* m = S m' *)",
+      "type": "comment"
+    },
+    {
+      "start": 18215,
+      "end": 18226,
+      "content": " f_equal.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 18226,
+      "end": 18386,
+      "content": "(** At this point, the induction hypothesis ([IHn']) does _not_ give us\n    [n' = m'] -- there is an extra [S] in the way -- so the goal is\n    not provable. *)",
+      "type": "prose"
+    },
+    {
+      "start": 18386,
+      "end": 18396,
+      "content": "\n\nAbort.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 18396,
+      "end": 18419,
+      "content": "(** What went wrong? *)",
+      "type": "prose"
+    },
+    {
+      "start": 18419,
+      "end": 18421,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 18421,
+      "end": 20156,
+      "content": "(** The problem is that, at the point where we invoke the\n    induction hypothesis, we have already introduced [m] into the\n    context -- intuitively, we have told Rocq, \"Let's consider some\n    particular [n] and [m]...\" and we now have to prove that, if\n    [double n = double m] for _these particular_ [n] and [m], then\n    [n = m].\n\n    The next tactic, [induction n] says to Rocq: We are going to show\n    the goal by induction on [n].  That is, we are going to prove, for\n    _all_ [n], that the proposition\n\n      - [P n] = \"if [double n = double m], then [n = m]\"\n\n    holds, by showing\n\n      - [P O]\n\n         (i.e., \"if [double O = double m] then [O = m]\") and\n\n      - [P n -> P (S n)]\n\n        (i.e., \"if [double n = double m] then [n = m]\" implies \"if\n        [double (S n) = double m] then [S n = m]\").\n\n    If we look closely at the second statement, it is saying something\n    rather strange: that, for a _particular_ [m], if we know\n\n      - \"if [double n = double m] then [n = m]\"\n\n    then we can prove\n\n       - \"if [double (S n) = double m] then [S n = m]\".\n\n    To see why this is strange, let's think of a particular [m] --\n    say, [5].  The statement is then saying that, if we know\n\n      - [Q] = \"if [double n = 10] then [n = 5]\"\n\n    then we can prove\n\n      - [R] = \"if [double (S n) = 10] then [S n = 5]\".\n\n    But knowing [Q] doesn't give us any help at all with proving [R]!\n    If we tried to prove [R] from [Q], we would start with something\n    like \"Suppose [double (S n) = 10]...\" but then we'd be stuck:\n    knowing that [double (S n)] is [10] tells us nothing helpful about\n    whether [double n] is [10] (indeed, it strongly suggests that\n    [double n] is _not_ [10]!!), so [Q] is useless. *)",
+      "type": "prose"
+    },
+    {
+      "start": 20156,
+      "end": 20158,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 20158,
+      "end": 20374,
+      "content": "(** Trying to carry out this proof by induction on [n] when [m] is\n    already in the context doesn't work because we are then trying to\n    prove a statement involving _every_ [n] but just a _particular_\n    [m]. *)",
+      "type": "prose"
+    },
+    {
+      "start": 20374,
+      "end": 20376,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 20376,
+      "end": 20547,
+      "content": "(** A successful proof of [double_injective] keeps [m] universally\n    quantified in the goal statement at the point where the\n    [induction] tactic is invoked on [n]: *)",
+      "type": "prose"
+    },
+    {
+      "start": 20547,
+      "end": 20673,
+      "content": "\n\nTheorem double_injective : forall n m,\n  double n = double m ->\n  n = m.\nProof.\n  intros n. induction n as [| n' IHn'].\n  - ",
+      "type": "code"
+    },
+    {
+      "start": 20673,
+      "end": 20684,
+      "content": "(* n = O *)",
+      "type": "comment"
+    },
+    {
+      "start": 20684,
+      "end": 20739,
+      "content": " simpl. intros m eq. destruct m as [| m'] eqn:E.\n    + ",
+      "type": "code"
+    },
+    {
+      "start": 20739,
+      "end": 20750,
+      "content": "(* m = O *)",
+      "type": "comment"
+    },
+    {
+      "start": 20750,
+      "end": 20770,
+      "content": " reflexivity.\n    + ",
+      "type": "code"
+    },
+    {
+      "start": 20770,
+      "end": 20784,
+      "content": "(* m = S m' *)",
+      "type": "comment"
+    },
+    {
+      "start": 20784,
+      "end": 20806,
+      "content": " discriminate eq.\n  - ",
+      "type": "code"
+    },
+    {
+      "start": 20806,
+      "end": 20820,
+      "content": "(* n = S n' *)",
+      "type": "comment"
+    },
+    {
+      "start": 20820,
+      "end": 20822,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 20822,
+      "end": 21151,
+      "content": "(** Notice that both the goal and the induction hypothesis are\n    different this time: the goal asks us to prove something more\n    general (i.e., we must prove the statement for _every_ [m]), but\n    the induction hypothesis [IH'] is correspondingly more flexible,\n    allowing us to choose any [m] we like when we apply it. *)",
+      "type": "prose"
+    },
+    {
+      "start": 21151,
+      "end": 21171,
+      "content": "\n\n    intros m eq.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 21171,
+      "end": 21382,
+      "content": "(** Now we've chosen a particular [m] and introduced the assumption\n    that [double n = double m].  Since we are doing a case analysis on\n    [n], we also need a case analysis on [m] to keep the two in sync. *)",
+      "type": "prose"
+    },
+    {
+      "start": 21382,
+      "end": 21422,
+      "content": "\n\n    destruct m as [| m'] eqn:E.\n    + ",
+      "type": "code"
+    },
+    {
+      "start": 21422,
+      "end": 21433,
+      "content": "(* m = O *)",
+      "type": "comment"
+    },
+    {
+      "start": 21433,
+      "end": 21435,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 21435,
+      "end": 21464,
+      "content": "(** The 0 case is trivial: *)",
+      "type": "prose"
+    },
+    {
+      "start": 21464,
+      "end": 21493,
+      "content": "\n\n    discriminate eq.\n    + ",
+      "type": "code"
+    },
+    {
+      "start": 21493,
+      "end": 21507,
+      "content": "(* m = S m' *)",
+      "type": "comment"
+    },
+    {
+      "start": 21507,
+      "end": 21524,
+      "content": "\n      f_equal.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 21524,
+      "end": 21989,
+      "content": "(** Since we are now in the second branch of the [destruct m], the\n    [m'] mentioned in the context is the predecessor of the [m] we\n    started out talking about.  Since we are also in the [S] branch of\n    the induction, this is perfect: if we instantiate the generic [m]\n    in the IH with the current [m'] (this instantiation is performed\n    automatically by the [apply] in the next step), then [IHn'] gives\n    us exactly what we need to finish the proof. *)",
+      "type": "prose"
+    },
+    {
+      "start": 21989,
+      "end": 22062,
+      "content": "\n\n      apply IHn'. simpl in eq. injection eq as goal. apply goal. Qed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 22062,
+      "end": 22363,
+      "content": "(** The thing to take away from all this is that you need to be\n    careful, when using induction, that you are not trying to prove\n    something too specific: When proving a property quantified over\n    variables [n] and [m] by induction on [n], it is sometimes crucial\n    to leave [m] \"generic.\" *)",
+      "type": "prose"
+    },
+    {
+      "start": 22363,
+      "end": 22365,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 22365,
+      "end": 22482,
+      "content": "(** The following exercise, which further strengthens the link between\n    [=?] and [=], follows the same pattern. *)",
+      "type": "prose"
+    },
+    {
+      "start": 22482,
+      "end": 22483,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 22483,
+      "end": 22533,
+      "content": "(** **** Exercise: 2 stars, standard (eqb_true) *)",
+      "type": "exercise_start",
+      "name": "eqb_true",
+      "stars": 2,
+      "category": "standard"
+    },
+    {
+      "start": 22533,
+      "end": 22600,
+      "content": "\nTheorem eqb_true : forall n m,\n  n =? m = true -> n = m.\nProof.\n  ",
+      "type": "code",
+      "declarations": [
+        "eqb_true"
+      ]
+    },
+    {
+      "start": 22600,
+      "end": 22618,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 22618,
+      "end": 22629,
+      "content": " Admitted.\n",
+      "type": "code"
+    },
+    {
+      "start": 22629,
+      "end": 22638,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 22638,
+      "end": 22640,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 22640,
+      "end": 22876,
+      "content": "(** **** Exercise: 2 stars, advanced, optional (eqb_true_informal)\n\n    Give a careful informal proof of [eqb_true], stating the induction\n    hypothesis explicitly and being as explicit as possible about\n    quantifiers, everywhere. *)",
+      "type": "exercise_start",
+      "name": "eqb_true_informal",
+      "stars": 2,
+      "category": "optional"
+    },
+    {
+      "start": 22876,
+      "end": 22878,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 22878,
+      "end": 22896,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 22896,
+      "end": 22898,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 22898,
+      "end": 22937,
+      "content": "(* Do not modify the following line: *)",
+      "type": "comment"
+    },
+    {
+      "start": 22937,
+      "end": 23012,
+      "content": "\nDefinition manual_grade_for_informal_proof : option (nat*string) := None.\n",
+      "type": "code",
+      "declarations": [
+        "manual_grade_for_informal_proof"
+      ]
+    },
+    {
+      "start": 23012,
+      "end": 23021,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 23021,
+      "end": 23023,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 23023,
+      "end": 23238,
+      "content": "(** **** Exercise: 3 stars, standard, especially useful (plus_n_n_injective)\n\n    In addition to being careful about how you use [intros], practice\n    using \"in\" variants in this proof.  (Hint: use [plus_n_Sm].) *)",
+      "type": "heading",
+      "level": 4
+    },
+    {
+      "start": 23238,
+      "end": 23317,
+      "content": "\nTheorem plus_n_n_injective : forall n m,\n  n + n = m + m ->\n  n = m.\nProof.\n  ",
+      "type": "code"
+    },
+    {
+      "start": 23317,
+      "end": 23335,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 23335,
+      "end": 23346,
+      "content": " Admitted.\n",
+      "type": "code"
+    },
+    {
+      "start": 23346,
+      "end": 23355,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 23355,
+      "end": 23357,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 23357,
+      "end": 23655,
+      "content": "(** The strategy of doing fewer [intros] before an [induction] to\n    obtain a more general IH doesn't always work; sometimes some\n    _rearrangement_ of quantified variables is needed.  Suppose, for\n    example, that we wanted to prove [double_injective] by induction\n    on [m] instead of [n]. *)",
+      "type": "prose"
+    },
+    {
+      "start": 23655,
+      "end": 23796,
+      "content": "\n\nTheorem double_injective_take2_FAILED : forall n m,\n  double n = double m ->\n  n = m.\nProof.\n  intros n m. induction m as [| m' IHm'].\n  - ",
+      "type": "code"
+    },
+    {
+      "start": 23796,
+      "end": 23807,
+      "content": "(* m = O *)",
+      "type": "comment"
+    },
+    {
+      "start": 23807,
+      "end": 23860,
+      "content": " simpl. intros eq. destruct n as [| n'] eqn:E.\n    + ",
+      "type": "code"
+    },
+    {
+      "start": 23860,
+      "end": 23871,
+      "content": "(* n = O *)",
+      "type": "comment"
+    },
+    {
+      "start": 23871,
+      "end": 23891,
+      "content": " reflexivity.\n    + ",
+      "type": "code"
+    },
+    {
+      "start": 23891,
+      "end": 23905,
+      "content": "(* n = S n' *)",
+      "type": "comment"
+    },
+    {
+      "start": 23905,
+      "end": 23927,
+      "content": " discriminate eq.\n  - ",
+      "type": "code"
+    },
+    {
+      "start": 23927,
+      "end": 23941,
+      "content": "(* m = S m' *)",
+      "type": "comment"
+    },
+    {
+      "start": 23941,
+      "end": 23987,
+      "content": " intros eq. destruct n as [| n'] eqn:E.\n    + ",
+      "type": "code"
+    },
+    {
+      "start": 23987,
+      "end": 23998,
+      "content": "(* n = O *)",
+      "type": "comment"
+    },
+    {
+      "start": 23998,
+      "end": 24022,
+      "content": " discriminate eq.\n    + ",
+      "type": "code"
+    },
+    {
+      "start": 24022,
+      "end": 24036,
+      "content": "(* n = S n' *)",
+      "type": "comment"
+    },
+    {
+      "start": 24036,
+      "end": 24054,
+      "content": " f_equal.\n        ",
+      "type": "code"
+    },
+    {
+      "start": 24054,
+      "end": 24096,
+      "content": "(* We are stuck here, just like before. *)",
+      "type": "comment"
+    },
+    {
+      "start": 24096,
+      "end": 24105,
+      "content": "\nAbort.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 24105,
+      "end": 24314,
+      "content": "(** The problem is that, to do induction on [m], we must first\n    introduce [n].  (If we simply say [induction m] without\n    introducing anything first, Rocq will automatically introduce [n]\n    for us!)  *)",
+      "type": "prose"
+    },
+    {
+      "start": 24314,
+      "end": 24316,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 24316,
+      "end": 24681,
+      "content": "(** What can we do about this?  One possibility is to rewrite the\n    statement of the lemma so that [m] is quantified before [n].  This\n    works, but it's not nice: We don't want to have to twist the\n    statements of lemmas to fit the needs of a particular strategy for\n    proving them!  Rather we want to state them in the clearest and\n    most natural way. *)",
+      "type": "prose"
+    },
+    {
+      "start": 24681,
+      "end": 24683,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 24683,
+      "end": 24971,
+      "content": "(** What we can do instead is to first introduce all the quantified\n    variables and then _re-generalize_ one or more of them,\n    selectively taking variables out of the context and putting them\n    back at the beginning of the goal.  The [generalize dependent]\n    tactic does this. *)",
+      "type": "prose"
+    },
+    {
+      "start": 24971,
+      "end": 25075,
+      "content": "\n\nTheorem double_injective_take2 : forall n m,\n  double n = double m ->\n  n = m.\nProof.\n  intros n m.\n  ",
+      "type": "code"
+    },
+    {
+      "start": 25075,
+      "end": 25116,
+      "content": "(* [n] and [m] are both in the context *)",
+      "type": "comment"
+    },
+    {
+      "start": 25116,
+      "end": 25145,
+      "content": "\n  generalize dependent n.\n  ",
+      "type": "code"
+    },
+    {
+      "start": 25145,
+      "end": 25249,
+      "content": "(* Now [n] is back in the goal and we can do induction on\n     [m] and get a sufficiently general IH. *)",
+      "type": "comment"
+    },
+    {
+      "start": 25249,
+      "end": 25284,
+      "content": "\n  induction m as [| m' IHm'].\n  - ",
+      "type": "code"
+    },
+    {
+      "start": 25284,
+      "end": 25295,
+      "content": "(* m = O *)",
+      "type": "comment"
+    },
+    {
+      "start": 25295,
+      "end": 25350,
+      "content": " simpl. intros n eq. destruct n as [| n'] eqn:E.\n    + ",
+      "type": "code"
+    },
+    {
+      "start": 25350,
+      "end": 25361,
+      "content": "(* n = O *)",
+      "type": "comment"
+    },
+    {
+      "start": 25361,
+      "end": 25381,
+      "content": " reflexivity.\n    + ",
+      "type": "code"
+    },
+    {
+      "start": 25381,
+      "end": 25395,
+      "content": "(* n = S n' *)",
+      "type": "comment"
+    },
+    {
+      "start": 25395,
+      "end": 25417,
+      "content": " discriminate eq.\n  - ",
+      "type": "code"
+    },
+    {
+      "start": 25417,
+      "end": 25431,
+      "content": "(* m = S m' *)",
+      "type": "comment"
+    },
+    {
+      "start": 25431,
+      "end": 25479,
+      "content": " intros n eq. destruct n as [| n'] eqn:E.\n    + ",
+      "type": "code"
+    },
+    {
+      "start": 25479,
+      "end": 25490,
+      "content": "(* n = O *)",
+      "type": "comment"
+    },
+    {
+      "start": 25490,
+      "end": 25514,
+      "content": " discriminate eq.\n    + ",
+      "type": "code"
+    },
+    {
+      "start": 25514,
+      "end": 25528,
+      "content": "(* n = S n' *)",
+      "type": "comment"
+    },
+    {
+      "start": 25528,
+      "end": 25596,
+      "content": " f_equal.\n      apply IHm'. injection eq as goal. apply goal. Qed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 25596,
+      "end": 27535,
+      "content": "(** Let's look at an informal proof of this theorem.  Note that\n    the proposition we prove by induction leaves [n] quantified,\n    corresponding to the use of generalize dependent in our formal\n    proof.\n\n    _Theorem_: For any nats [n] and [m], if [double n = double m], then\n      [n = m].\n\n    _Proof_: Let [m] be a [nat]. We prove by induction on [m] that, for\n      any [n], if [double n = double m] then [n = m].\n\n      - First, suppose [m = 0], and suppose [n] is a number such\n        that [double n = double m].  We must show that [n = 0].\n\n        Since [m = 0], by the definition of [double] we have [double n =\n        0].  There are two cases to consider for [n].  If [n = 0] we are\n        done, since [m = 0 = n], as required.  Otherwise, if [n = S n']\n        for some [n'], we derive a contradiction: by the definition of\n        [double], we can calculate [double n = S (S (double n'))], but\n        this contradicts the assumption that [double n = 0].\n\n      - Second, suppose [m = S m'] and that [n] is again a number such\n        that [double n = double m].  We must show that [n = S m'], with\n        the induction hypothesis that for every number [s], if [double s =\n        double m'] then [s = m'].\n\n        By the fact that [m = S m'] and the definition of [double], we\n        have [double n = S (S (double m'))].  There are two cases to\n        consider for [n].\n\n        If [n = 0], then by definition [double n = 0], a contradiction.\n\n        Thus, we may assume that [n = S n'] for some [n'], and again by\n        the definition of [double] we have [S (S (double n')) =\n        S (S (double m'))], which implies by injectivity that [double n' =\n        double m'].  Instantiating the induction hypothesis with [n'] thus\n        allows us to conclude that [n' = m'], and it follows immediately\n        that [S n' = S m'].  Since [S n' = n] and [S m' = m], this is just\n        what we wanted to show. [] *)",
+      "type": "prose"
+    },
+    {
+      "start": 27535,
+      "end": 27537,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 27537,
+      "end": 27608,
+      "content": "(* ################################################################# *)",
+      "type": "comment"
+    },
+    {
+      "start": 27608,
+      "end": 27609,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 27609,
+      "end": 27655,
+      "content": "(** * Rewriting with conditional statements *)",
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "start": 27655,
+      "end": 27657,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 27657,
+      "end": 28175,
+      "content": "(** Suppose that we want to show that [plus] is the inverse of\n    [minus].  Since we are working with natural numbers, we need an\n    assumption to prevent [minus] from truncating its result. With\n    this assumption, the induction hypothesis becomes [forall m, n'\n    <=? m = true -> (m - n') + n' = m].  The beginning of the proof\n    uses techniques we have already seen -- in particular, notice how\n    we induct on [n] before introducing [m], so that the induction\n    hypothesis becomes sufficiently general. *)",
+      "type": "prose"
+    },
+    {
+      "start": 28175,
+      "end": 28297,
+      "content": "\n\nLemma sub_add_leb : forall n m, n <=? m = true -> (m - n) + n = m.\nProof.\n  intros n.\n  induction n as [| n' IHn'].\n  - ",
+      "type": "code"
+    },
+    {
+      "start": 28297,
+      "end": 28308,
+      "content": "(* n = 0 *)",
+      "type": "comment"
+    },
+    {
+      "start": 28308,
+      "end": 28370,
+      "content": "\n    intros m H. rewrite add_0_r. destruct m as [| m'].\n    + ",
+      "type": "code"
+    },
+    {
+      "start": 28370,
+      "end": 28381,
+      "content": "(* m = 0 *)",
+      "type": "comment"
+    },
+    {
+      "start": 28381,
+      "end": 28407,
+      "content": "\n      reflexivity.\n    + ",
+      "type": "code"
+    },
+    {
+      "start": 28407,
+      "end": 28421,
+      "content": "(* m = S m' *)",
+      "type": "comment"
+    },
+    {
+      "start": 28421,
+      "end": 28445,
+      "content": "\n      reflexivity.\n  - ",
+      "type": "code"
+    },
+    {
+      "start": 28445,
+      "end": 28459,
+      "content": "(* n = S n' *)",
+      "type": "comment"
+    },
+    {
+      "start": 28459,
+      "end": 28504,
+      "content": "\n    intros m H. destruct m as [| m'].\n    + ",
+      "type": "code"
+    },
+    {
+      "start": 28504,
+      "end": 28515,
+      "content": "(* m = 0 *)",
+      "type": "comment"
+    },
+    {
+      "start": 28515,
+      "end": 28542,
+      "content": "\n      discriminate.\n    + ",
+      "type": "code"
+    },
+    {
+      "start": 28542,
+      "end": 28556,
+      "content": "(* m = S m' *)",
+      "type": "comment"
+    },
+    {
+      "start": 28556,
+      "end": 28605,
+      "content": "\n      simpl in H. simpl. rewrite <- plus_n_Sm.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 28605,
+      "end": 29137,
+      "content": "(** At this point, we need to show [S ((m' - n') + n') = S m'] from\n    the assumption [(n' <=? m') = true].  We could use the [assert]\n    tactic to prove [(m' - n') + n' = m'] from the induction\n    hypothesis. However, we can also just use [rewrite] directly: if\n    we rewrite with a conditional statement of the form [P -> a = b],\n    then Rocq tries to rewrite with [a = b], and then asks us to prove\n    [P] in a new subgoal.  If the statement has more than one\n    assumption, then we get one subgoal for each assumption. *)",
+      "type": "prose"
+    },
+    {
+      "start": 29137,
+      "end": 29203,
+      "content": "\n\n      rewrite IHn'.\n      * reflexivity.\n      * apply H.\nQed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 29203,
+      "end": 29317,
+      "content": "(** **** Exercise: 3 stars, standard, especially useful (gen_dep_practice)\n\n    Prove this by induction on [l]. *)",
+      "type": "heading",
+      "level": 4
+    },
+    {
+      "start": 29317,
+      "end": 29442,
+      "content": "\n\nTheorem nth_error_after_last: forall (n : nat) (X : Type) (l : list X),\n  length l = n ->\n  nth_error l n = None.\nProof.\n  ",
+      "type": "code"
+    },
+    {
+      "start": 29442,
+      "end": 29460,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 29460,
+      "end": 29471,
+      "content": " Admitted.\n",
+      "type": "code"
+    },
+    {
+      "start": 29471,
+      "end": 29480,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 29480,
+      "end": 29482,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 29482,
+      "end": 29553,
+      "content": "(* ################################################################# *)",
+      "type": "comment"
+    },
+    {
+      "start": 29553,
+      "end": 29554,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 29554,
+      "end": 29584,
+      "content": "(** * Unfolding Definitions *)",
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "start": 29584,
+      "end": 29586,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 29586,
+      "end": 29793,
+      "content": "(** It sometimes happens that we need to manually unfold a name that\n    has been introduced by a [Definition] so that we can manipulate\n    the expression it stands for.\n\n    For example, if we define... *)",
+      "type": "prose"
+    },
+    {
+      "start": 29793,
+      "end": 29826,
+      "content": "\n\nDefinition square n := n * n.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 29826,
+      "end": 29884,
+      "content": "(** ...and try to prove a simple fact about [square]... *)",
+      "type": "prose"
+    },
+    {
+      "start": 29884,
+      "end": 29987,
+      "content": "\n\nLemma square_mult : forall n m, square (n * m) = square n * square m.\nProof.\n  intros n m.\n  simpl.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 29987,
+      "end": 30173,
+      "content": "(** ...we appear to be stuck: [simpl] doesn't simplify anything, and\n    since we haven't proved any other facts about [square], there is\n    nothing we can [apply] or [rewrite] with. *)",
+      "type": "prose"
+    },
+    {
+      "start": 30173,
+      "end": 30175,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 30175,
+      "end": 30256,
+      "content": "(** To make progress, we can manually [unfold] the definition of\n    [square]: *)",
+      "type": "prose"
+    },
+    {
+      "start": 30256,
+      "end": 30276,
+      "content": "\n\n  unfold square.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 30276,
+      "end": 30579,
+      "content": "(** Now we have plenty to work with: both sides of the equality are\n    expressions involving multiplication, and we have lots of facts\n    about multiplication at our disposal.  In particular, we know that\n    it is commutative and associative, and from these it is not hard\n    to finish the proof. *)",
+      "type": "prose"
+    },
+    {
+      "start": 30579,
+      "end": 30737,
+      "content": "\n\n  rewrite mult_assoc.\n  assert (H : n * m * n = n * n * m).\n    { rewrite mul_comm. apply mult_assoc. }\n  rewrite H. rewrite mult_assoc. reflexivity.\nQed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 30737,
+      "end": 31089,
+      "content": "(** At this point, a bit deeper discussion of unfolding and\n    simplification is in order.\n\n    We already have observed that tactics like [simpl], [reflexivity],\n    and [apply] will often unfold the definitions of functions\n    automatically when this allows them to make progress.  For\n    example, if we define [foo m] to be the constant [5]... *)",
+      "type": "prose"
+    },
+    {
+      "start": 31089,
+      "end": 31122,
+      "content": "\n\nDefinition foo (x: nat) := 5.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 31122,
+      "end": 31322,
+      "content": "(** .... then the [simpl] in the following proof (or the\n    [reflexivity], if we omit the [simpl]) will unfold [foo m] to\n    [(fun x => 5) m] and further simplify this expression to just\n    [5]. *)",
+      "type": "prose"
+    },
+    {
+      "start": 31322,
+      "end": 31432,
+      "content": "\n\nFact silly_fact_1 : forall m, foo m + 1 = foo (m + 1) + 1.\nProof.\n  intros m.\n  simpl.\n  reflexivity.\nQed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 31432,
+      "end": 31594,
+      "content": "(** But this automatic unfolding is somewhat conservative.  For\n    example, if we define a slightly more complicated function\n    involving a pattern match... *)",
+      "type": "prose"
+    },
+    {
+      "start": 31594,
+      "end": 31663,
+      "content": "\n\nDefinition bar x :=\n  match x with\n  | O => 5\n  | S _ => 5\n  end.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 31663,
+      "end": 31713,
+      "content": "(** ...then the analogous proof will get stuck: *)",
+      "type": "prose"
+    },
+    {
+      "start": 31713,
+      "end": 31809,
+      "content": "\n\nFact silly_fact_2_FAILED : forall m, bar m + 1 = bar (m + 1) + 1.\nProof.\n  intros m.\n  simpl. ",
+      "type": "code"
+    },
+    {
+      "start": 31809,
+      "end": 31828,
+      "content": "(* Does nothing! *)",
+      "type": "comment"
+    },
+    {
+      "start": 31828,
+      "end": 31837,
+      "content": "\nAbort.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 31837,
+      "end": 32454,
+      "content": "(** The reason that [simpl] doesn't make progress here is that it\n    notices that, after tentatively unfolding [bar m], it is left with\n    a match whose scrutinee, [m], is a variable, so the [match] cannot\n    be simplified further.  It is not smart enough to notice that the\n    two branches of the [match] are identical, so it gives up on\n    unfolding [bar m] and leaves it alone.\n\n    Similarly, tentatively unfolding [bar (m+1)] leaves a [match]\n    whose scrutinee is a function application (that cannot itself be\n    simplified, even after unfolding the definition of [+]), so\n    [simpl] leaves it alone. *)",
+      "type": "prose"
+    },
+    {
+      "start": 32454,
+      "end": 32456,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 32456,
+      "end": 32757,
+      "content": "(** At this point, there are two ways to make progress.  One is to use\n    [destruct m] to break the proof into two cases, each focusing on a\n    more concrete choice of [m] ([O] vs [S _]).  In each case, the\n    [match] inside of [bar] can now make progress, and the proof is\n    easy to complete. *)",
+      "type": "prose"
+    },
+    {
+      "start": 32757,
+      "end": 32911,
+      "content": "\n\nFact silly_fact_2 : forall m, bar m + 1 = bar (m + 1) + 1.\nProof.\n  intros m.\n  destruct m eqn:E.\n  - simpl. reflexivity.\n  - simpl. reflexivity.\nQed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 32911,
+      "end": 33065,
+      "content": "(** This approach works, but it depends on our recognizing that the\n    [match] hidden inside [bar] is what was preventing us from making\n    progress. *)",
+      "type": "prose"
+    },
+    {
+      "start": 33065,
+      "end": 33067,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 33067,
+      "end": 33156,
+      "content": "(** A more straightforward way forward is to explicitly tell Rocq to\n    unfold [bar]. *)",
+      "type": "prose"
+    },
+    {
+      "start": 33156,
+      "end": 33252,
+      "content": "\n\nFact silly_fact_2' : forall m, bar m + 1 = bar (m + 1) + 1.\nProof.\n  intros m.\n  unfold bar.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 33252,
+      "end": 33428,
+      "content": "(** Now it is apparent that we are stuck on the [match] expressions on\n    both sides of the [=], and we can use [destruct] to finish the\n    proof without thinking so hard. *)",
+      "type": "prose"
+    },
+    {
+      "start": 33428,
+      "end": 33490,
+      "content": "\n\n  destruct m eqn:E.\n  - reflexivity.\n  - reflexivity.\nQed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 33490,
+      "end": 33561,
+      "content": "(* ################################################################# *)",
+      "type": "comment"
+    },
+    {
+      "start": 33561,
+      "end": 33562,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 33562,
+      "end": 33611,
+      "content": "(** * Using [destruct] on Compound Expressions *)",
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "start": 33611,
+      "end": 33613,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 33613,
+      "end": 33880,
+      "content": "(** We have seen many examples where [destruct] is used to\n    perform case analysis of the value of some variable.  Sometimes we\n    need to reason by cases on the result of some _expression_.  We\n    can also do this with [destruct].\n\n    Here are some examples: *)",
+      "type": "prose"
+    },
+    {
+      "start": 33880,
+      "end": 34123,
+      "content": "\n\nDefinition sillyfun (n : nat) : bool :=\n  if n =? 3 then false\n  else if n =? 5 then false\n  else false.\n\nTheorem sillyfun_false : forall (n : nat),\n  sillyfun n = false.\nProof.\n  intros n. unfold sillyfun.\n  destruct (n =? 3) eqn:E1.\n    - ",
+      "type": "code"
+    },
+    {
+      "start": 34123,
+      "end": 34142,
+      "content": "(* n =? 3 = true *)",
+      "type": "comment"
+    },
+    {
+      "start": 34142,
+      "end": 34162,
+      "content": " reflexivity.\n    - ",
+      "type": "code"
+    },
+    {
+      "start": 34162,
+      "end": 34182,
+      "content": "(* n =? 3 = false *)",
+      "type": "comment"
+    },
+    {
+      "start": 34182,
+      "end": 34217,
+      "content": " destruct (n =? 5) eqn:E2.\n      + ",
+      "type": "code"
+    },
+    {
+      "start": 34217,
+      "end": 34236,
+      "content": "(* n =? 5 = true *)",
+      "type": "comment"
+    },
+    {
+      "start": 34236,
+      "end": 34258,
+      "content": " reflexivity.\n      + ",
+      "type": "code"
+    },
+    {
+      "start": 34258,
+      "end": 34278,
+      "content": "(* n =? 5 = false *)",
+      "type": "comment"
+    },
+    {
+      "start": 34278,
+      "end": 34299,
+      "content": " reflexivity.  Qed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 34299,
+      "end": 34914,
+      "content": "(** After unfolding [sillyfun] in the above proof, we find that\n    we are stuck on [if (n =? 3) then ... else ...].  But either\n    [n] is equal to [3] or it isn't, so we can use [destruct (eqb\n    n 3)] to let us reason about the two cases.\n\n    In general, the [destruct] tactic can be used to perform case\n    analysis of the results of arbitrary computations.  If [e] is an\n    expression whose type is some inductively defined type [T], then,\n    for each constructor [c] of [T], [destruct e] generates a subgoal\n    in which all occurrences of [e] (in the goal and in the context)\n    are replaced by [c]. *)",
+      "type": "prose"
+    },
+    {
+      "start": 34914,
+      "end": 34916,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 34916,
+      "end": 35059,
+      "content": "(** **** Exercise: 3 stars, standard (combine_split)\n\n    Here is an implementation of the [split] function mentioned in\n    chapter [Poly]: *)",
+      "type": "exercise_start",
+      "name": "combine_split",
+      "stars": 3,
+      "category": "standard"
+    },
+    {
+      "start": 35059,
+      "end": 35281,
+      "content": "\n\nFixpoint split {X Y : Type} (l : list (X*Y))\n               : (list X) * (list Y) :=\n  match l with\n  | [] => ([], [])\n  | (x, y) :: t =>\n      match split t with\n      | (lx, ly) => (x :: lx, y :: ly)\n      end\n  end.\n\n",
+      "type": "code",
+      "declarations": [
+        "split"
+      ]
+    },
+    {
+      "start": 35281,
+      "end": 35361,
+      "content": "(** Prove that [split] and [combine] are inverses in the following\n    sense: *)",
+      "type": "prose"
+    },
+    {
+      "start": 35361,
+      "end": 35478,
+      "content": "\n\nTheorem combine_split : forall X Y (l : list (X * Y)) l1 l2,\n  split l = (l1, l2) ->\n  combine l1 l2 = l.\nProof.\n  ",
+      "type": "code",
+      "declarations": [
+        "combine_split"
+      ]
+    },
+    {
+      "start": 35478,
+      "end": 35496,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 35496,
+      "end": 35507,
+      "content": " Admitted.\n",
+      "type": "code"
+    },
+    {
+      "start": 35507,
+      "end": 35516,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 35516,
+      "end": 35518,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 35518,
+      "end": 35981,
+      "content": "(** The [eqn:] part of the [destruct] tactic is optional; although\n    we've chosen to include it most of the time, for the sake of\n    documentation, it can often be omitted without harm.\n\n    One example where it _cannot_ be omitted is when we are\n    [destruct]ing compound expressions; here, the information recorded\n    by the [eqn:] can actually be critical, and, if we leave it out,\n    then [destruct] can erase information we need to complete a proof. *)",
+      "type": "prose"
+    },
+    {
+      "start": 35981,
+      "end": 35986,
+      "content": "\n    ",
+      "type": "code"
+    },
+    {
+      "start": 35986,
+      "end": 36061,
+      "content": "(** For example, suppose we define a function [sillyfun1] like\n    this: *)",
+      "type": "prose"
+    },
+    {
+      "start": 36061,
+      "end": 36168,
+      "content": "\n\nDefinition sillyfun1 (n : nat) : bool :=\n  if n =? 3 then true\n  else if n =? 5 then true\n  else false.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 36168,
+      "end": 36350,
+      "content": "(** Now suppose that we want to convince Rocq that [sillyfun1 n]\n    yields [true] only when [n] is odd.  If we start the proof like\n    this (with no [eqn:] on the [destruct])... *)",
+      "type": "prose"
+    },
+    {
+      "start": 36350,
+      "end": 36510,
+      "content": "\n\nTheorem sillyfun1_odd_FAILED : forall (n : nat),\n  sillyfun1 n = true ->\n  odd n = true.\nProof.\n  intros n eq. unfold sillyfun1 in eq.\n  destruct (n =? 3).\n  ",
+      "type": "code"
+    },
+    {
+      "start": 36510,
+      "end": 36524,
+      "content": "(* stuck... *)",
+      "type": "comment"
+    },
+    {
+      "start": 36524,
+      "end": 36533,
+      "content": "\nAbort.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 36533,
+      "end": 37311,
+      "content": "(** ... then we are stuck at this point because the context does\n    not contain enough information to prove the goal!  The problem is\n    that the substitution performed by [destruct] is quite brutal --\n    in this case, it throws away every occurrence of [n =? 3], but we\n    need to keep some memory of this expression and how it was\n    destructed, because we need to be able to reason that, since we\n    are assuming [n =? 3 = true] in this branch of the case analysis,\n    it must be that [n = 3], from which it follows that [n] is odd.\n\n    What we want here is to substitute away all existing occurrences\n    of [n =? 3], but at the same time add an equation to the context\n    that records which case we are in.  This is precisely what the\n    [eqn:] qualifier does. *)",
+      "type": "prose"
+    },
+    {
+      "start": 37311,
+      "end": 37474,
+      "content": "\n\nTheorem sillyfun1_odd : forall (n : nat),\n  sillyfun1 n = true ->\n  odd n = true.\nProof.\n  intros n eq. unfold sillyfun1 in eq.\n  destruct (n =? 3) eqn:Heqe3.\n  ",
+      "type": "code"
+    },
+    {
+      "start": 37474,
+      "end": 37678,
+      "content": "(** Now we have the same state as at the point where we got\n      stuck above, except that the context contains an extra\n      equality assumption, which is exactly what we need to\n      make progress. *)",
+      "type": "prose"
+    },
+    {
+      "start": 37678,
+      "end": 37685,
+      "content": "\n    - ",
+      "type": "code"
+    },
+    {
+      "start": 37685,
+      "end": 37700,
+      "content": "(* e3 = true *)",
+      "type": "comment"
+    },
+    {
+      "start": 37700,
+      "end": 37769,
+      "content": " apply eqb_true in Heqe3.\n      rewrite -> Heqe3. reflexivity.\n    - ",
+      "type": "code"
+    },
+    {
+      "start": 37769,
+      "end": 37785,
+      "content": "(* e3 = false *)",
+      "type": "comment"
+    },
+    {
+      "start": 37785,
+      "end": 37791,
+      "content": "\n     ",
+      "type": "code"
+    },
+    {
+      "start": 37791,
+      "end": 37991,
+      "content": "(** When we come to the second equality test in the body\n         of the function we are reasoning about, we can use\n         [eqn:] again in the same way, allowing us to finish the\n         proof. *)",
+      "type": "prose"
+    },
+    {
+      "start": 37991,
+      "end": 38037,
+      "content": "\n      destruct (n =? 5) eqn:Heqe5.\n        + ",
+      "type": "code"
+    },
+    {
+      "start": 38037,
+      "end": 38052,
+      "content": "(* e5 = true *)",
+      "type": "comment"
+    },
+    {
+      "start": 38052,
+      "end": 38139,
+      "content": "\n          apply eqb_true in Heqe5.\n          rewrite -> Heqe5. reflexivity.\n        + ",
+      "type": "code"
+    },
+    {
+      "start": 38139,
+      "end": 38155,
+      "content": "(* e5 = false *)",
+      "type": "comment"
+    },
+    {
+      "start": 38155,
+      "end": 38180,
+      "content": " discriminate eq.  Qed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 38180,
+      "end": 38243,
+      "content": "(** **** Exercise: 2 stars, standard (destruct_eqn_practice) *)",
+      "type": "exercise_start",
+      "name": "destruct_eqn_practice",
+      "stars": 2,
+      "category": "standard"
+    },
+    {
+      "start": 38243,
+      "end": 38347,
+      "content": "\nTheorem bool_fn_applied_thrice :\n  forall (f : bool -> bool) (b : bool),\n  f (f (f b)) = f b.\nProof.\n  ",
+      "type": "code",
+      "declarations": [
+        "bool_fn_applied_thrice"
+      ]
+    },
+    {
+      "start": 38347,
+      "end": 38365,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 38365,
+      "end": 38376,
+      "content": " Admitted.\n",
+      "type": "code"
+    },
+    {
+      "start": 38376,
+      "end": 38385,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 38385,
+      "end": 38387,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 38387,
+      "end": 38458,
+      "content": "(* ################################################################# *)",
+      "type": "comment"
+    },
+    {
+      "start": 38458,
+      "end": 38459,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 38459,
+      "end": 38474,
+      "content": "(** * Review *)",
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "start": 38474,
+      "end": 38476,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 38476,
+      "end": 41047,
+      "content": "(** We've now talked about many of Rocq's most fundamental tactics.\n    We'll introduce a few more in the coming chapters, and later on\n    we'll see some more powerful _automation_ tactics that make Rocq\n    help us with low-level details.  But basically we've got what we\n    need to get work done.\n\n    Here are the ones we've seen:\n\n      - [intros]: move hypotheses/variables from goal to context\n\n      - [reflexivity]: finish the proof (when the goal looks like [e =\n        e])\n\n      - [apply]: prove goal using a hypothesis, lemma, or constructor\n\n      - [apply... in H]: apply a hypothesis, lemma, or constructor to\n        a hypothesis in the context (forward reasoning)\n\n      - [apply... with...]: explicitly specify values for variables\n        that cannot be determined by pattern matching\n\n      - [specialize (H ...)]: refine a hypothesis by fixing some of\n        its variables\n\n      - [simpl]: simplify computations in the goal\n\n      - [simpl in H]: ... or a hypothesis\n\n      - [rewrite]: use an equality hypothesis (or lemma) to rewrite\n        the goal\n\n      - [rewrite ... in H]: ... or a hypothesis\n\n      - [symmetry]: changes a goal of the form [t=u] into [u=t]\n\n      - [symmetry in H]: changes a hypothesis of the form [t=u] into\n        [u=t]\n\n      - [transitivity y]: prove a goal [x=z] by proving two new subgoals,\n        [x=y] and [y=z]\n\n      - [unfold]: replace a defined constant by its right-hand side in\n        the goal\n\n      - [unfold... in H]: ... or a hypothesis\n\n      - [destruct... as...]: case analysis on values of inductively\n        defined types\n\n      - [destruct... eqn:...]: specify the name of an equation to be\n        added to the context, recording the result of the case\n        analysis\n\n      - [induction... as...]: induction on values of inductively\n        defined types\n\n      - [injection... as...]: reason by injectivity on equalities\n        between values of inductively defined types\n\n      - [discriminate]: reason by disjointness of constructors on\n        equalities between values of inductively defined types\n\n      - [replace x with y]: replaces [x] with [y] everywhere for the\n        current goal, creating a subgoal that [x = y].\n\n      - [assert (H: e)] (or [assert (e) as H]): introduce a \"local\n        lemma\" [e] and call it [H]\n\n      - [generalize dependent x]: move the variable [x] (and anything\n        else that depends on it) from the context back to an explicit\n        hypothesis in the goal formula\n\n      - [f_equal]: change a goal of the form [f x = f y] into [x = y] *)",
+      "type": "prose"
+    },
+    {
+      "start": 41047,
+      "end": 41049,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 41049,
+      "end": 41120,
+      "content": "(* ################################################################# *)",
+      "type": "comment"
+    },
+    {
+      "start": 41120,
+      "end": 41121,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 41121,
+      "end": 41150,
+      "content": "(** * Additional Exercises *)",
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "start": 41150,
+      "end": 41152,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 41152,
+      "end": 41201,
+      "content": "(** **** Exercise: 3 stars, standard (eqb_sym) *)",
+      "type": "exercise_start",
+      "name": "eqb_sym",
+      "stars": 3,
+      "category": "standard"
+    },
+    {
+      "start": 41201,
+      "end": 41272,
+      "content": "\nTheorem eqb_sym : forall (n m : nat),\n  (n =? m) = (m =? n).\nProof.\n  ",
+      "type": "code",
+      "declarations": [
+        "eqb_sym"
+      ]
+    },
+    {
+      "start": 41272,
+      "end": 41290,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 41290,
+      "end": 41301,
+      "content": " Admitted.\n",
+      "type": "code"
+    },
+    {
+      "start": 41301,
+      "end": 41310,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 41310,
+      "end": 41312,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 41312,
+      "end": 41542,
+      "content": "(** **** Exercise: 3 stars, advanced, optional (eqb_sym_informal)\n\n    Give an informal proof of this lemma that corresponds to your\n    formal proof above:\n\n   Theorem: For any [nat]s [n] [m], [(n =? m) = (m =? n)].\n\n   Proof: *)",
+      "type": "exercise_start",
+      "name": "eqb_sym_informal",
+      "stars": 3,
+      "category": "optional"
+    },
+    {
+      "start": 41542,
+      "end": 41546,
+      "content": "\n   ",
+      "type": "code"
+    },
+    {
+      "start": 41546,
+      "end": 41572,
+      "content": "(* FILL IN HERE\n\n    [] *)",
+      "type": "comment"
+    },
+    {
+      "start": 41572,
+      "end": 41574,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 41574,
+      "end": 41635,
+      "content": "(** **** Exercise: 3 stars, standard, optional (eqb_trans) *)",
+      "type": "exercise_start",
+      "name": "eqb_trans",
+      "stars": 3,
+      "category": "optional"
+    },
+    {
+      "start": 41635,
+      "end": 41734,
+      "content": "\nTheorem eqb_trans : forall n m p,\n  n =? m = true ->\n  m =? p = true ->\n  n =? p = true.\nProof.\n  ",
+      "type": "code",
+      "declarations": [
+        "eqb_trans"
+      ]
+    },
+    {
+      "start": 41734,
+      "end": 41752,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 41752,
+      "end": 41763,
+      "content": " Admitted.\n",
+      "type": "code"
+    },
+    {
+      "start": 41763,
+      "end": 41772,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 41772,
+      "end": 41774,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 41774,
+      "end": 42285,
+      "content": "(** **** Exercise: 3 stars, advanced (split_combine)\n\n    We proved, in an exercise above, that [combine] is the inverse of\n    [split].  Complete the definition of [split_combine_statement]\n    below with a property that states that [split] is the inverse of\n    [combine]. Then, prove that the property holds.\n\n    Hint: Take a look at the definition of [combine] in [Poly].\n    Your property will need to account for the behavior of [combine]\n    in its base cases, which possibly drop some list elements. *)",
+      "type": "exercise_start",
+      "name": "split_combine",
+      "stars": 3,
+      "category": "advanced"
+    },
+    {
+      "start": 42285,
+      "end": 42331,
+      "content": "\n\nDefinition split_combine_statement : Prop\n  ",
+      "type": "code",
+      "declarations": [
+        "split_combine_statement"
+      ]
+    },
+    {
+      "start": 42331,
+      "end": 42417,
+      "content": "(* (\"[: Prop]\" means that we are giving a name to a\n     logical proposition here.) *)",
+      "type": "comment"
+    },
+    {
+      "start": 42417,
+      "end": 42420,
+      "content": "\n  ",
+      "type": "code"
+    },
+    {
+      "start": 42420,
+      "end": 42473,
+      "content": "(* REPLACE THIS LINE WITH \":= _your_definition_ .\" *)",
+      "type": "comment"
+    },
+    {
+      "start": 42473,
+      "end": 42542,
+      "content": ". Admitted.\n\nTheorem split_combine : split_combine_statement.\nProof.\n",
+      "type": "code",
+      "declarations": [
+        "split_combine"
+      ]
+    },
+    {
+      "start": 42542,
+      "end": 42560,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 42560,
+      "end": 42572,
+      "content": " Admitted.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 42572,
+      "end": 42611,
+      "content": "(* Do not modify the following line: *)",
+      "type": "comment"
+    },
+    {
+      "start": 42611,
+      "end": 42685,
+      "content": "\nDefinition manual_grade_for_split_combine : option (nat*string) := None.\n",
+      "type": "code",
+      "declarations": [
+        "manual_grade_for_split_combine"
+      ]
+    },
+    {
+      "start": 42685,
+      "end": 42694,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 42694,
+      "end": 42696,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 42696,
+      "end": 42753,
+      "content": "(** **** Exercise: 3 stars, advanced (filter_exercise) *)",
+      "type": "exercise_start",
+      "name": "filter_exercise",
+      "stars": 3,
+      "category": "advanced"
+    },
+    {
+      "start": 42753,
+      "end": 42930,
+      "content": "\nTheorem filter_exercise : forall (X : Type) (test : X -> bool)\n                                 (x : X) (l lf : list X),\n  filter test l = x :: lf ->\n  test x = true.\nProof.\n  ",
+      "type": "code",
+      "declarations": [
+        "filter_exercise"
+      ]
+    },
+    {
+      "start": 42930,
+      "end": 42948,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 42948,
+      "end": 42959,
+      "content": " Admitted.\n",
+      "type": "code"
+    },
+    {
+      "start": 42959,
+      "end": 42968,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 42968,
+      "end": 42970,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 42970,
+      "end": 43846,
+      "content": "(** **** Exercise: 4 stars, advanced, especially useful (forall_exists_challenge)\n\n    Define two recursive [Fixpoints], [forallb] and [existsb].  The\n    first checks whether every element in a list satisfies a given\n    predicate:\n\n      forallb odd [1;3;5;7;9] = true\n      forallb negb [false;false] = true\n      forallb even [0;2;4;5] = false\n      forallb (eqb 5) [] = true\n\n    The second checks whether there exists an element in the list that\n    satisfies a given predicate:\n\n      existsb (eqb 5) [0;2;3;6] = false\n      existsb (andb true) [true;true;false] = true\n      existsb odd [1;0;0;0;0;3] = true\n      existsb even [] = false\n\n    Next, define a _nonrecursive_ version of [existsb] -- call it\n    [existsb'] -- using [forallb] and [negb].\n\n    Finally, prove a theorem [existsb_existsb'] stating that\n    [existsb'] and [existsb] have the same behavior.\n*)",
+      "type": "heading",
+      "level": 4
+    },
+    {
+      "start": 43846,
+      "end": 43917,
+      "content": "\n\nFixpoint forallb {X : Type} (test : X -> bool) (l : list X) : bool\n  ",
+      "type": "code"
+    },
+    {
+      "start": 43917,
+      "end": 43970,
+      "content": "(* REPLACE THIS LINE WITH \":= _your_definition_ .\" *)",
+      "type": "comment"
+    },
+    {
+      "start": 43970,
+      "end": 44047,
+      "content": ". Admitted.\n\nExample test_forallb_1 : forallb odd [1;3;5;7;9] = true.\nProof. ",
+      "type": "code"
+    },
+    {
+      "start": 44047,
+      "end": 44065,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 44065,
+      "end": 44144,
+      "content": " Admitted.\n\nExample test_forallb_2 : forallb negb [false;false] = true.\nProof. ",
+      "type": "code"
+    },
+    {
+      "start": 44144,
+      "end": 44162,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 44162,
+      "end": 44238,
+      "content": " Admitted.\n\nExample test_forallb_3 : forallb even [0;2;4;5] = false.\nProof. ",
+      "type": "code"
+    },
+    {
+      "start": 44238,
+      "end": 44256,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 44256,
+      "end": 44327,
+      "content": " Admitted.\n\nExample test_forallb_4 : forallb (eqb 5) [] = true.\nProof. ",
+      "type": "code"
+    },
+    {
+      "start": 44327,
+      "end": 44345,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 44345,
+      "end": 44426,
+      "content": " Admitted.\n\nFixpoint existsb {X : Type} (test : X -> bool) (l : list X) : bool\n  ",
+      "type": "code"
+    },
+    {
+      "start": 44426,
+      "end": 44479,
+      "content": "(* REPLACE THIS LINE WITH \":= _your_definition_ .\" *)",
+      "type": "comment"
+    },
+    {
+      "start": 44479,
+      "end": 44559,
+      "content": ". Admitted.\n\nExample test_existsb_1 : existsb (eqb 5) [0;2;3;6] = false.\nProof. ",
+      "type": "code"
+    },
+    {
+      "start": 44559,
+      "end": 44577,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 44577,
+      "end": 44667,
+      "content": " Admitted.\n\nExample test_existsb_2 : existsb (andb true) [true;true;false] = true.\nProof. ",
+      "type": "code"
+    },
+    {
+      "start": 44667,
+      "end": 44685,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 44685,
+      "end": 44763,
+      "content": " Admitted.\n\nExample test_existsb_3 : existsb odd [1;0;0;0;0;3] = true.\nProof. ",
+      "type": "code"
+    },
+    {
+      "start": 44763,
+      "end": 44781,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 44781,
+      "end": 44850,
+      "content": " Admitted.\n\nExample test_existsb_4 : existsb even [] = false.\nProof. ",
+      "type": "code"
+    },
+    {
+      "start": 44850,
+      "end": 44868,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 44868,
+      "end": 44952,
+      "content": " Admitted.\n\nDefinition existsb' {X : Type} (test : X -> bool) (l : list X) : bool\n  ",
+      "type": "code"
+    },
+    {
+      "start": 44952,
+      "end": 45005,
+      "content": "(* REPLACE THIS LINE WITH \":= _your_definition_ .\" *)",
+      "type": "comment"
+    },
+    {
+      "start": 45005,
+      "end": 45139,
+      "content": ". Admitted.\n\nTheorem existsb_existsb' : forall (X : Type) (test : X -> bool) (l : list X),\n  existsb test l = existsb' test l.\nProof. ",
+      "type": "code"
+    },
+    {
+      "start": 45139,
+      "end": 45157,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 45157,
+      "end": 45169,
+      "content": " Admitted.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 45169,
+      "end": 45178,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 45178,
+      "end": 45180,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 45180,
+      "end": 45202,
+      "content": "(* 2026-08-24 10:03 *)",
+      "type": "comment"
+    },
+    {
+      "start": 45202,
+      "end": 45203,
+      "content": "\n",
+      "type": "code"
+    }
+  ]
+}

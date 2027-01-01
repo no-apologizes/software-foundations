@@ -1,0 +1,4084 @@
+{
+  "volume": "lf",
+  "chapter": "Imp",
+  "title": "Imp: Simple Imperative Programs",
+  "order": 13,
+  "imports": "Set Warnings \"-notation-overridden\".\nFrom Stdlib Require Import Bool.\nFrom Stdlib Require Import Init.Nat.\nFrom Stdlib Require Import Arith.\nFrom Stdlib Require Import EqNat. Import Nat.\nFrom Stdlib Require Import Lia.\nFrom Stdlib Require Import List. Import ListNotations.\nFrom Stdlib Require Import Strings.String.\nFrom LF Require Import Maps.\nModule AExp.",
+  "blocks": [
+    {
+      "start": 0,
+      "end": 40,
+      "content": "(** * Imp: Simple Imperative Programs *)",
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "start": 40,
+      "end": 42,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 42,
+      "end": 487,
+      "content": "(** In this chapter, we take a more serious look at how to use Rocq as\n    a tool to study other things.  Our case study is a _simple\n    imperative programming language_ called Imp, embodying a tiny core\n    fragment of conventional mainstream languages such as C and Java.\n\n    Here is a familiar mathematical function written in Imp.\n\n       Z := X;\n       Y := 1;\n       while Z <> 0 do\n         Y := Y * Z;\n         Z := Z - 1\n       end\n*)",
+      "type": "prose"
+    },
+    {
+      "start": 487,
+      "end": 489,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 489,
+      "end": 792,
+      "content": "(** We concentrate here on defining the _syntax_ and _semantics_ of\n    Imp; later, in _Programming Language Foundations_ (_Software\n    Foundations_, volume 2), we develop a theory of _program\n    equivalence_ and introduce _Hoare Logic_, a popular logic for\n    reasoning about imperative programs. *)",
+      "type": "prose"
+    },
+    {
+      "start": 792,
+      "end": 1141,
+      "content": "\n\nSet Warnings \"-notation-overridden\".\nFrom Stdlib Require Import Bool.\nFrom Stdlib Require Import Init.Nat.\nFrom Stdlib Require Import Arith.\nFrom Stdlib Require Import EqNat. Import Nat.\nFrom Stdlib Require Import Lia.\nFrom Stdlib Require Import List. Import ListNotations.\nFrom Stdlib Require Import Strings.String.\nFrom LF Require Import Maps.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 1141,
+      "end": 1212,
+      "content": "(* ################################################################# *)",
+      "type": "comment"
+    },
+    {
+      "start": 1212,
+      "end": 1213,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 1213,
+      "end": 1256,
+      "content": "(** * Arithmetic and Boolean Expressions *)",
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "start": 1256,
+      "end": 1258,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 1258,
+      "end": 1514,
+      "content": "(** We'll present Imp in three parts: first a core language of\n    _arithmetic and boolean expressions_, then an extension of these\n    with _variables_, and finally a language of _commands_ including\n    assignment, conditionals, sequencing, and loops. *)",
+      "type": "prose"
+    },
+    {
+      "start": 1514,
+      "end": 1516,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 1516,
+      "end": 1587,
+      "content": "(* ================================================================= *)",
+      "type": "comment"
+    },
+    {
+      "start": 1587,
+      "end": 1588,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 1588,
+      "end": 1604,
+      "content": "(** ** Syntax *)",
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "start": 1604,
+      "end": 1620,
+      "content": "\n\nModule AExp.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 1620,
+      "end": 1721,
+      "content": "(** These two definitions specify the _abstract syntax_ of\n    arithmetic and boolean expressions. *)",
+      "type": "prose"
+    },
+    {
+      "start": 1721,
+      "end": 2030,
+      "content": "\n\nInductive aexp : Type :=\n  | ANum (n : nat)\n  | APlus (a1 a2 : aexp)\n  | AMinus (a1 a2 : aexp)\n  | AMult (a1 a2 : aexp).\n\nInductive bexp : Type :=\n  | BTrue\n  | BFalse\n  | BEq (a1 a2 : aexp)\n  | BNeq (a1 a2 : aexp)\n  | BLe (a1 a2 : aexp)\n  | BGt (a1 a2 : aexp)\n  | BNot (b : bexp)\n  | BAnd (b1 b2 : bexp).\n\n",
+      "type": "code"
+    },
+    {
+      "start": 2030,
+      "end": 2665,
+      "content": "(** In this chapter, we'll mostly elide the translation from the\n    concrete syntax that a programmer would actually write to these\n    abstract syntax trees -- the process that, for example, would\n    translate the string [\"1 + 2 * 3\"] to the AST\n\n      APlus (ANum 1) (AMult (ANum 2) (ANum 3)).\n\n    The optional chapter [ImpParser] develops a simple lexical\n    analyzer and parser that can perform this translation.  You do not\n    need to understand that chapter to understand this one, but if you\n    haven't already taken a course where these techniques are\n    covered (e.g., a course on compilers) you may want to skim it. *)",
+      "type": "prose"
+    },
+    {
+      "start": 2665,
+      "end": 2667,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 2667,
+      "end": 2971,
+      "content": "(** For comparison, here's a conventional BNF (Backus-Naur Form)\n    grammar defining the same abstract syntax:\n\n    a := nat\n        | a + a\n        | a - a\n        | a * a\n\n    b := true\n        | false\n        | a = a\n        | a <> a\n        | a <= a\n        | a > a\n        | ~ b\n        | b && b\n*)",
+      "type": "prose"
+    },
+    {
+      "start": 2971,
+      "end": 2973,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 2973,
+      "end": 4505,
+      "content": "(** Compared to the Rocq version above...\n\n       - The BNF is more informal -- for example, it gives some\n         suggestions about the surface syntax of expressions (like the\n         fact that the addition operation is written with an infix\n         [+]) while leaving other aspects of lexical analysis and\n         parsing (like the relative precedence of [+], [-], and [*],\n         the use of parens to group subexpressions, etc.)\n         unspecified.  Some additional information -- and human\n         intelligence -- would be required to turn this description\n         into a formal definition, e.g., for implementing a compiler.\n\n         The Rocq version consistently omits all this information and\n         concentrates on the abstract syntax only.\n\n       - Conversely, the BNF version is lighter and easier to read.\n         Its informality makes it flexible, a big advantage in\n         situations like discussions at the blackboard, where\n         conveying general ideas is more important than nailing down\n         every detail precisely.\n\n         Indeed, there are dozens of BNF-like notations and people\n         switch freely among them -- usually without bothering to say\n         which kind of BNF they're using, because there is no need to:\n         a rough-and-ready informal understanding is all that's\n         important.\n\n    It's good to be comfortable with both sorts of notations: informal\n    ones for communicating between humans and formal ones for carrying\n    out implementations and proofs. *)",
+      "type": "prose"
+    },
+    {
+      "start": 4505,
+      "end": 4507,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 4507,
+      "end": 4578,
+      "content": "(* ================================================================= *)",
+      "type": "comment"
+    },
+    {
+      "start": 4578,
+      "end": 4579,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 4579,
+      "end": 4599,
+      "content": "(** ** Evaluation *)",
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "start": 4599,
+      "end": 4601,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 4601,
+      "end": 4664,
+      "content": "(** _Evaluating_ an arithmetic expression produces a number. *)",
+      "type": "prose"
+    },
+    {
+      "start": 4664,
+      "end": 4958,
+      "content": "\n\nFixpoint aeval (a : aexp) : nat :=\n  match a with\n  | ANum n => n\n  | APlus  a1 a2 => (aeval a1) + (aeval a2)\n  | AMinus a1 a2 => (aeval a1) - (aeval a2)\n  | AMult  a1 a2 => (aeval a1) * (aeval a2)\n  end.\n\nExample test_aeval1:\n  aeval (APlus (ANum 2) (ANum 2)) = 4.\nProof. reflexivity. Qed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 4958,
+      "end": 5025,
+      "content": "(** Similarly, evaluating a boolean expression yields a boolean. *)",
+      "type": "prose"
+    },
+    {
+      "start": 5025,
+      "end": 5408,
+      "content": "\n\nFixpoint beval (b : bexp) : bool :=\n  match b with\n  | BTrue       => true\n  | BFalse      => false\n  | BEq a1 a2   => (aeval a1) =? (aeval a2)\n  | BNeq a1 a2  => negb ((aeval a1) =? (aeval a2))\n  | BLe a1 a2   => (aeval a1) <=? (aeval a2)\n  | BGt a1 a2   => negb ((aeval a1) <=? (aeval a2))\n  | BNot b1     => negb (beval b1)\n  | BAnd b1 b2  => andb (beval b1) (beval b2)\n  end.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 5408,
+      "end": 5479,
+      "content": "(* ================================================================= *)",
+      "type": "comment"
+    },
+    {
+      "start": 5479,
+      "end": 5480,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 5480,
+      "end": 5502,
+      "content": "(** ** Optimization *)",
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "start": 5502,
+      "end": 5504,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 5504,
+      "end": 5794,
+      "content": "(** We haven't defined very much yet, but we can already get\n    some mileage out of the definitions.  Suppose we define a function\n    that takes an arithmetic expression and slightly simplifies it,\n    changing every occurrence of [0 + e] (i.e., [(APlus (ANum 0) e])\n    into just [e]. *)",
+      "type": "prose"
+    },
+    {
+      "start": 5794,
+      "end": 6127,
+      "content": "\n\nFixpoint optimize_0plus (a:aexp) : aexp :=\n  match a with\n  | ANum n => ANum n\n  | APlus (ANum 0) e2 => optimize_0plus e2\n  | APlus  e1 e2 => APlus  (optimize_0plus e1) (optimize_0plus e2)\n  | AMinus e1 e2 => AMinus (optimize_0plus e1) (optimize_0plus e2)\n  | AMult  e1 e2 => AMult  (optimize_0plus e1) (optimize_0plus e2)\n  end.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 6127,
+      "end": 6271,
+      "content": "(** To gain confidence that our optimization is doing the right\n    thing we can test it on some examples and see if the output looks\n    OK. *)",
+      "type": "prose"
+    },
+    {
+      "start": 6271,
+      "end": 6489,
+      "content": "\n\nExample test_optimize_0plus:\n  optimize_0plus (APlus (ANum 2)\n                        (APlus (ANum 0)\n                               (APlus (ANum 0) (ANum 1))))\n  = APlus (ANum 2) (ANum 1).\nProof. reflexivity. Qed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 6489,
+      "end": 6673,
+      "content": "(** But if we want to be certain the optimization is correct --\n    that evaluating an optimized expression _always_ gives the same\n    result as the original -- we should prove it! *)",
+      "type": "prose"
+    },
+    {
+      "start": 6673,
+      "end": 6789,
+      "content": "\n\nTheorem optimize_0plus_sound: forall a,\n  aeval (optimize_0plus a) = aeval a.\nProof.\n  intros a. induction a.\n  - ",
+      "type": "code"
+    },
+    {
+      "start": 6789,
+      "end": 6799,
+      "content": "(* ANum *)",
+      "type": "comment"
+    },
+    {
+      "start": 6799,
+      "end": 6817,
+      "content": " reflexivity.\n  - ",
+      "type": "code"
+    },
+    {
+      "start": 6817,
+      "end": 6828,
+      "content": "(* APlus *)",
+      "type": "comment"
+    },
+    {
+      "start": 6828,
+      "end": 6856,
+      "content": " destruct a1 eqn:Ea1.\n    + ",
+      "type": "code"
+    },
+    {
+      "start": 6856,
+      "end": 6873,
+      "content": "(* a1 = ANum n *)",
+      "type": "comment"
+    },
+    {
+      "start": 6873,
+      "end": 6901,
+      "content": " destruct n eqn:En.\n      * ",
+      "type": "code"
+    },
+    {
+      "start": 6901,
+      "end": 6912,
+      "content": "(* n = 0 *)",
+      "type": "comment"
+    },
+    {
+      "start": 6912,
+      "end": 6941,
+      "content": "  simpl. apply IHa2.\n      * ",
+      "type": "code"
+    },
+    {
+      "start": 6941,
+      "end": 6953,
+      "content": "(* n <> 0 *)",
+      "type": "comment"
+    },
+    {
+      "start": 6953,
+      "end": 6994,
+      "content": " simpl. rewrite IHa2. reflexivity.\n    + ",
+      "type": "code"
+    },
+    {
+      "start": 6994,
+      "end": 7020,
+      "content": "(* a1 = APlus a1_1 a1_2 *)",
+      "type": "comment"
+    },
+    {
+      "start": 7020,
+      "end": 7102,
+      "content": "\n      simpl. simpl in IHa1. rewrite IHa1.\n      rewrite IHa2. reflexivity.\n    + ",
+      "type": "code"
+    },
+    {
+      "start": 7102,
+      "end": 7129,
+      "content": "(* a1 = AMinus a1_1 a1_2 *)",
+      "type": "comment"
+    },
+    {
+      "start": 7129,
+      "end": 7211,
+      "content": "\n      simpl. simpl in IHa1. rewrite IHa1.\n      rewrite IHa2. reflexivity.\n    + ",
+      "type": "code"
+    },
+    {
+      "start": 7211,
+      "end": 7237,
+      "content": "(* a1 = AMult a1_1 a1_2 *)",
+      "type": "comment"
+    },
+    {
+      "start": 7237,
+      "end": 7317,
+      "content": "\n      simpl. simpl in IHa1. rewrite IHa1.\n      rewrite IHa2. reflexivity.\n  - ",
+      "type": "code"
+    },
+    {
+      "start": 7317,
+      "end": 7329,
+      "content": "(* AMinus *)",
+      "type": "comment"
+    },
+    {
+      "start": 7329,
+      "end": 7386,
+      "content": "\n    simpl. rewrite IHa1. rewrite IHa2. reflexivity.\n  - ",
+      "type": "code"
+    },
+    {
+      "start": 7386,
+      "end": 7397,
+      "content": "(* AMult *)",
+      "type": "comment"
+    },
+    {
+      "start": 7397,
+      "end": 7457,
+      "content": "\n    simpl. rewrite IHa1. rewrite IHa2. reflexivity.  Qed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 7457,
+      "end": 7528,
+      "content": "(* ################################################################# *)",
+      "type": "comment"
+    },
+    {
+      "start": 7528,
+      "end": 7529,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 7529,
+      "end": 7553,
+      "content": "(** * Rocq Automation *)",
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "start": 7553,
+      "end": 7555,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 7555,
+      "end": 8384,
+      "content": "(** The amount of repetition in this last proof is a little\n    annoying.  And if either the language of arithmetic expressions or\n    the optimization being proved sound were significantly more\n    complex, it would start to be a real problem.\n\n    So far, we've been doing all our proofs using just a small handful\n    of Rocq's tactics and completely ignoring its powerful facilities\n    for constructing parts of proofs automatically.  This section\n    introduces some of these facilities, and we will see more over the\n    next several chapters.  Getting used to them will take some\n    energy -- Rocq's automation is a power tool -- but it will allow us\n    to scale up our efforts to more complex definitions and more\n    interesting properties without becoming overwhelmed by boring,\n    repetitive, low-level details. *)",
+      "type": "prose"
+    },
+    {
+      "start": 8384,
+      "end": 8386,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 8386,
+      "end": 8457,
+      "content": "(* ================================================================= *)",
+      "type": "comment"
+    },
+    {
+      "start": 8457,
+      "end": 8458,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 8458,
+      "end": 8477,
+      "content": "(** ** Tacticals *)",
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "start": 8477,
+      "end": 8479,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 8479,
+      "end": 8606,
+      "content": "(** _Tacticals_ is Rocq's term for tactics that take other tactics as\n    arguments -- \"higher-order tactics,\" if you will.  *)",
+      "type": "prose"
+    },
+    {
+      "start": 8606,
+      "end": 8608,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 8608,
+      "end": 8679,
+      "content": "(* ----------------------------------------------------------------- *)",
+      "type": "comment"
+    },
+    {
+      "start": 8679,
+      "end": 8680,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 8680,
+      "end": 8709,
+      "content": "(** *** The [try] Tactical *)",
+      "type": "heading",
+      "level": 3
+    },
+    {
+      "start": 8709,
+      "end": 8711,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 8711,
+      "end": 8885,
+      "content": "(** If [T] is a tactic, then [try T] is a tactic that is just like [T]\n    except that, if [T] fails, [try T] _successfully_ does nothing at\n    all (rather than failing). *)",
+      "type": "prose"
+    },
+    {
+      "start": 8885,
+      "end": 8971,
+      "content": "\nTheorem silly1 : forall (P : Prop), P -> P.\nProof.\n  intros P HP.\n  try reflexivity. ",
+      "type": "code"
+    },
+    {
+      "start": 8971,
+      "end": 9015,
+      "content": "(* Plain [reflexivity] would have failed. *)",
+      "type": "comment"
+    },
+    {
+      "start": 9015,
+      "end": 9028,
+      "content": "\n  apply HP. ",
+      "type": "code"
+    },
+    {
+      "start": 9028,
+      "end": 9082,
+      "content": "(* We can still finish the proof in some other way. *)",
+      "type": "comment"
+    },
+    {
+      "start": 9082,
+      "end": 9166,
+      "content": "\nQed.\n\nTheorem silly2 : forall ae, aeval ae = aeval ae.\nProof.\n    try reflexivity. ",
+      "type": "code"
+    },
+    {
+      "start": 9166,
+      "end": 9201,
+      "content": "(* This just does [reflexivity]. *)",
+      "type": "comment"
+    },
+    {
+      "start": 9201,
+      "end": 9208,
+      "content": "\nQed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 9208,
+      "end": 9411,
+      "content": "(** There is not much reason to use [try] in completely manual\n    proofs like these, but it is very useful for doing automated\n    proofs in conjunction with the [;] tactical, which we show\n    next. *)",
+      "type": "prose"
+    },
+    {
+      "start": 9411,
+      "end": 9413,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 9413,
+      "end": 9484,
+      "content": "(* ----------------------------------------------------------------- *)",
+      "type": "comment"
+    },
+    {
+      "start": 9484,
+      "end": 9485,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 9485,
+      "end": 9526,
+      "content": "(** *** The [;] Tactical (Simple Form) *)",
+      "type": "heading",
+      "level": 3
+    },
+    {
+      "start": 9526,
+      "end": 9528,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 9528,
+      "end": 9722,
+      "content": "(** In its most common form, the [;] tactical takes two tactics as\n    arguments.  The compound tactic [T;T'] first performs [T] and then\n    performs [T'] on _each subgoal_ generated by [T]. *)",
+      "type": "prose"
+    },
+    {
+      "start": 9722,
+      "end": 9724,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 9724,
+      "end": 9781,
+      "content": "(** For example, consider the following trivial lemma: *)",
+      "type": "prose"
+    },
+    {
+      "start": 9781,
+      "end": 9856,
+      "content": "\n\nLemma foo : forall n, 0 <=? n = true.\nProof.\n  intros.\n  destruct n.\n    ",
+      "type": "code"
+    },
+    {
+      "start": 9856,
+      "end": 9919,
+      "content": "(* Leaves two subgoals, which are discharged identically...  *)",
+      "type": "comment"
+    },
+    {
+      "start": 9919,
+      "end": 9926,
+      "content": "\n    - ",
+      "type": "code"
+    },
+    {
+      "start": 9926,
+      "end": 9935,
+      "content": "(* n=0 *)",
+      "type": "comment"
+    },
+    {
+      "start": 9935,
+      "end": 9962,
+      "content": " simpl. reflexivity.\n    - ",
+      "type": "code"
+    },
+    {
+      "start": 9962,
+      "end": 9973,
+      "content": "(* n=Sn' *)",
+      "type": "comment"
+    },
+    {
+      "start": 9973,
+      "end": 10000,
+      "content": " simpl. reflexivity.\nQed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 10000,
+      "end": 10057,
+      "content": "(** We can simplify this proof using the [;] tactical: *)",
+      "type": "prose"
+    },
+    {
+      "start": 10057,
+      "end": 10117,
+      "content": "\n\nLemma foo' : forall n, 0 <=? n = true.\nProof.\n  intros.\n  ",
+      "type": "code"
+    },
+    {
+      "start": 10117,
+      "end": 10150,
+      "content": "(* [destruct] the current goal *)",
+      "type": "comment"
+    },
+    {
+      "start": 10150,
+      "end": 10167,
+      "content": "\n  destruct n;\n  ",
+      "type": "code"
+    },
+    {
+      "start": 10167,
+      "end": 10208,
+      "content": "(* then [simpl] each resulting subgoal *)",
+      "type": "comment"
+    },
+    {
+      "start": 10208,
+      "end": 10220,
+      "content": "\n  simpl;\n  ",
+      "type": "code"
+    },
+    {
+      "start": 10220,
+      "end": 10272,
+      "content": "(* and do [reflexivity] on each resulting subgoal *)",
+      "type": "comment"
+    },
+    {
+      "start": 10272,
+      "end": 10294,
+      "content": "\n  reflexivity.\nQed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 10294,
+      "end": 10422,
+      "content": "(** Using [try] and [;] together, we can get rid of the repetition in\n    the proof that was bothering us a little while ago. *)",
+      "type": "prose"
+    },
+    {
+      "start": 10422,
+      "end": 10541,
+      "content": "\n\nTheorem optimize_0plus_sound': forall a,\n  aeval (optimize_0plus a) = aeval a.\nProof.\n  intros a.\n  induction a;\n    ",
+      "type": "code"
+    },
+    {
+      "start": 10541,
+      "end": 10586,
+      "content": "(* Most cases follow directly by the IH... *)",
+      "type": "comment"
+    },
+    {
+      "start": 10586,
+      "end": 10649,
+      "content": "\n    try (simpl; rewrite IHa1; rewrite IHa2; reflexivity).\n    ",
+      "type": "code"
+    },
+    {
+      "start": 10649,
+      "end": 10725,
+      "content": "(* ... but the remaining cases -- ANum and APlus --\n       are different: *)",
+      "type": "comment"
+    },
+    {
+      "start": 10725,
+      "end": 10730,
+      "content": "\n  - ",
+      "type": "code"
+    },
+    {
+      "start": 10730,
+      "end": 10740,
+      "content": "(* ANum *)",
+      "type": "comment"
+    },
+    {
+      "start": 10740,
+      "end": 10758,
+      "content": " reflexivity.\n  - ",
+      "type": "code"
+    },
+    {
+      "start": 10758,
+      "end": 10769,
+      "content": "(* APlus *)",
+      "type": "comment"
+    },
+    {
+      "start": 10769,
+      "end": 10801,
+      "content": "\n    destruct a1 eqn:Ea1;\n      ",
+      "type": "code"
+    },
+    {
+      "start": 10801,
+      "end": 10851,
+      "content": "(* Again, most cases follow directly by the IH: *)",
+      "type": "comment"
+    },
+    {
+      "start": 10851,
+      "end": 10942,
+      "content": "\n      try (simpl; simpl in IHa1; rewrite IHa1;\n           rewrite IHa2; reflexivity).\n    ",
+      "type": "code"
+    },
+    {
+      "start": 10942,
+      "end": 11179,
+      "content": "(* The interesting case, on which the [try...]\n       does nothing, is when [e1 = ANum n]. In this\n       case, we have to destruct [n] (to see whether\n       the optimization applies) and rewrite with the\n       induction hypothesis. *)",
+      "type": "comment"
+    },
+    {
+      "start": 11179,
+      "end": 11186,
+      "content": "\n    + ",
+      "type": "code"
+    },
+    {
+      "start": 11186,
+      "end": 11203,
+      "content": "(* a1 = ANum n *)",
+      "type": "comment"
+    },
+    {
+      "start": 11203,
+      "end": 11271,
+      "content": " destruct n eqn:En;\n      simpl; rewrite IHa2; reflexivity.   Qed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 11271,
+      "end": 12808,
+      "content": "(** Rocq experts often use this \"[...; try... ]\" idiom after a tactic\n    like [induction] to take care of many similar cases all at once.\n    Indeed, this practice has an analog in informal proofs.  For\n    example, here is an informal proof of the optimization theorem\n    that matches the structure of the formal one:\n\n    _Theorem_: For all arithmetic expressions [a],\n\n       aeval (optimize_0plus a) = aeval a.\n\n    _Proof_: By induction on [a].  Most cases follow directly from the\n    IH.  The remaining cases are as follows:\n\n      - Suppose [a = ANum n] for some [n].  We must show\n\n          aeval (optimize_0plus (ANum n)) = aeval (ANum n).\n\n        This is immediate from the definition of [optimize_0plus].\n\n      - Suppose [a = APlus a1 a2] for some [a1] and [a2].  We must\n        show\n\n          aeval (optimize_0plus (APlus a1 a2)) = aeval (APlus a1 a2).\n\n        Consider the possible forms of [a1].  For most of them,\n        [optimize_0plus] simply calls itself recursively for the\n        subexpressions and rebuilds a new expression of the same form\n        as [a1]; in these cases, the result follows directly from the\n        IH.\n\n        The interesting case is when [a1 = ANum n] for some [n].  If\n        [n = 0], then\n\n          optimize_0plus (APlus a1 a2) = optimize_0plus a2\n\n        and the IH for [a2] is exactly what we need.  On the other\n        hand, if [n = S n'] for some [n'], then again [optimize_0plus]\n        simply calls itself recursively, and the result follows from\n        the IH.  [] *)",
+      "type": "prose"
+    },
+    {
+      "start": 12808,
+      "end": 12810,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 12810,
+      "end": 13321,
+      "content": "(** However, this proof can still be improved: the first case (for\n    [a = ANum n]) is very trivial -- even more trivial than the cases\n    that we said simply followed from the IH -- yet we have chosen to\n    write it out in full.  It would be better and clearer to drop it\n    and just say, at the top, \"Most cases are either immediate or\n    direct from the IH.  The only interesting case is the one for\n    [APlus]...\"  We can make the same improvement in our formal proof\n    too.  Here's how it looks: *)",
+      "type": "prose"
+    },
+    {
+      "start": 13321,
+      "end": 13441,
+      "content": "\n\nTheorem optimize_0plus_sound'': forall a,\n  aeval (optimize_0plus a) = aeval a.\nProof.\n  intros a.\n  induction a;\n    ",
+      "type": "code"
+    },
+    {
+      "start": 13441,
+      "end": 13483,
+      "content": "(* Most cases follow directly by the IH *)",
+      "type": "comment"
+    },
+    {
+      "start": 13483,
+      "end": 13546,
+      "content": "\n    try (simpl; rewrite IHa1; rewrite IHa2; reflexivity);\n    ",
+      "type": "code"
+    },
+    {
+      "start": 13546,
+      "end": 13586,
+      "content": "(* ... or are immediate by definition *)",
+      "type": "comment"
+    },
+    {
+      "start": 13586,
+      "end": 13610,
+      "content": "\n    try reflexivity.\n  ",
+      "type": "code"
+    },
+    {
+      "start": 13610,
+      "end": 13661,
+      "content": "(* The interesting case is when a = APlus a1 a2. *)",
+      "type": "comment"
+    },
+    {
+      "start": 13661,
+      "end": 13666,
+      "content": "\n  - ",
+      "type": "code"
+    },
+    {
+      "start": 13666,
+      "end": 13677,
+      "content": "(* APlus *)",
+      "type": "comment"
+    },
+    {
+      "start": 13677,
+      "end": 13792,
+      "content": "\n    destruct a1; try (simpl; simpl in IHa1; rewrite IHa1;\n                      rewrite IHa2; reflexivity).\n    + ",
+      "type": "code"
+    },
+    {
+      "start": 13792,
+      "end": 13809,
+      "content": "(* a1 = ANum n *)",
+      "type": "comment"
+    },
+    {
+      "start": 13809,
+      "end": 13868,
+      "content": " destruct n;\n      simpl; rewrite IHa2; reflexivity. Qed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 13868,
+      "end": 13939,
+      "content": "(* ----------------------------------------------------------------- *)",
+      "type": "comment"
+    },
+    {
+      "start": 13939,
+      "end": 13940,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 13940,
+      "end": 13982,
+      "content": "(** *** The [;] Tactical (General Form) *)",
+      "type": "heading",
+      "level": 3
+    },
+    {
+      "start": 13982,
+      "end": 13984,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 13984,
+      "end": 14475,
+      "content": "(** The [;] tactical also has a more general form than the simple\n    [T;T'] we've seen above.  If [T], [T1], ..., [Tn] are tactics,\n    then\n\n      T; [T1 | T2 | ... | Tn]\n\n    is a tactic that first performs [T] and then performs [T1] on the\n    first subgoal generated by [T], performs [T2] on the second\n    subgoal, etc.\n\n    So [T;T'] is just special notation for the case when all of the\n    [Ti]'s are the same tactic; i.e., [T;T'] is shorthand for:\n\n      T; [T' | T' | ... | T']\n*)",
+      "type": "prose"
+    },
+    {
+      "start": 14475,
+      "end": 14477,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 14477,
+      "end": 14548,
+      "content": "(* ----------------------------------------------------------------- *)",
+      "type": "comment"
+    },
+    {
+      "start": 14548,
+      "end": 14549,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 14549,
+      "end": 14581,
+      "content": "(** *** The [repeat] Tactical *)",
+      "type": "heading",
+      "level": 3
+    },
+    {
+      "start": 14581,
+      "end": 14583,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 14583,
+      "end": 14818,
+      "content": "(** The [repeat] tactical takes another tactic and keeps applying this\n    tactic until it fails or until it succeeds but doesn't make any\n    progress.\n\n    Here is an example proving that [10] is in a long list using\n    [repeat]. *)",
+      "type": "prose"
+    },
+    {
+      "start": 14818,
+      "end": 14921,
+      "content": "\n\nTheorem In10 : In 10 [1;2;3;4;5;6;7;8;9;10].\nProof.\n  repeat (try (left; reflexivity); right).\nQed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 14921,
+      "end": 15111,
+      "content": "(** The tactic [repeat T] never fails: if the tactic [T] doesn't apply\n    to the original goal, then repeat _succeeds_ without changing the\n    goal at all (i.e., it repeats zero times). *)",
+      "type": "prose"
+    },
+    {
+      "start": 15111,
+      "end": 15261,
+      "content": "\n\nTheorem In10' : In 10 [1;2;3;4;5;6;7;8;9;10].\nProof.\n  repeat simpl.\n  repeat (left; reflexivity).\n  repeat (right; try (left; reflexivity)).\nQed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 15261,
+      "end": 15470,
+      "content": "(** The tactic [repeat T] does not have any upper bound on the\n    number of times it applies [T].  If [T] is a tactic that _always_\n    succeeds (and makes progress), then repeat [T] will loop\n    forever. *)",
+      "type": "prose"
+    },
+    {
+      "start": 15470,
+      "end": 15554,
+      "content": "\n\nTheorem repeat_loop : forall (m n : nat),\n  m + n = n + m.\nProof.\n  intros m n.\n  ",
+      "type": "code"
+    },
+    {
+      "start": 15554,
+      "end": 15737,
+      "content": "(* Uncomment the next line to see the infinite loop occur.  You will\n     then need to interrupt Rocq to make it listen to you again.  (In\n     Proof General, [C-c C-c] does this.) *)",
+      "type": "comment"
+    },
+    {
+      "start": 15737,
+      "end": 15740,
+      "content": "\n  ",
+      "type": "code"
+    },
+    {
+      "start": 15740,
+      "end": 15774,
+      "content": "(* repeat rewrite Nat.add_comm. *)",
+      "type": "comment"
+    },
+    {
+      "start": 15774,
+      "end": 15786,
+      "content": "\nAdmitted.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 15786,
+      "end": 16318,
+      "content": "(** Wait -- did we just write an infinite loop in Rocq?!?!\n\n    Sort of.\n\n    While evaluation in Rocq's term language, Gallina, is guaranteed to\n    terminate, _tactic_ evaluation is not.  This does not affect Rocq's\n    logical consistency, however, since the job of [repeat] and other\n    tactics is to guide Rocq in constructing proofs; if the\n    construction process diverges (i.e., it does not terminate), this\n    simply means that we have failed to construct a proof at all, not\n    that we have constructed a bad proof. *)",
+      "type": "prose"
+    },
+    {
+      "start": 16318,
+      "end": 16320,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 16320,
+      "end": 16771,
+      "content": "(** **** Exercise: 3 stars, standard (optimize_0plus_b_sound)\n\n    Since the [optimize_0plus] transformation doesn't change the value\n    of [aexp]s, we should be able to apply it to all the [aexp]s that\n    appear in a [bexp] without changing the [bexp]'s value.  Write a\n    function that performs this transformation on [bexp]s and prove\n    it is sound.  Use the tacticals we've just seen to make the proof\n    as short and elegant as possible. *)",
+      "type": "exercise_start",
+      "name": "optimize_0plus_b_sound",
+      "stars": 3,
+      "category": "standard"
+    },
+    {
+      "start": 16771,
+      "end": 16819,
+      "content": "\n\nFixpoint optimize_0plus_b (b : bexp) : bexp\n  ",
+      "type": "code",
+      "declarations": [
+        "optimize_0plus_b"
+      ]
+    },
+    {
+      "start": 16819,
+      "end": 16872,
+      "content": "(* REPLACE THIS LINE WITH \":= _your_definition_ .\" *)",
+      "type": "comment"
+    },
+    {
+      "start": 16872,
+      "end": 17044,
+      "content": ". Admitted.\n\nExample optimize_0plus_b_test1:\n  optimize_0plus_b (BNot (BGt (APlus (ANum 0) (ANum 4)) (ANum 8))) =\n                   (BNot (BGt (ANum 4) (ANum 8))).\nProof. ",
+      "type": "code",
+      "declarations": [
+        "optimize_0plus_b_test1"
+      ]
+    },
+    {
+      "start": 17044,
+      "end": 17062,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 17062,
+      "end": 17245,
+      "content": " Admitted.\n\nExample optimize_0plus_b_test2:\n  optimize_0plus_b (BAnd (BLe (APlus (ANum 0) (ANum 4)) (ANum 5)) BTrue) =\n                   (BAnd (BLe (ANum 4) (ANum 5)) BTrue).\nProof. ",
+      "type": "code",
+      "declarations": [
+        "optimize_0plus_b_test2"
+      ]
+    },
+    {
+      "start": 17245,
+      "end": 17263,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 17263,
+      "end": 17367,
+      "content": " Admitted.\n\nTheorem optimize_0plus_b_sound : forall b,\n  beval (optimize_0plus_b b) = beval b.\nProof.\n  ",
+      "type": "code",
+      "declarations": [
+        "optimize_0plus_b_sound"
+      ]
+    },
+    {
+      "start": 17367,
+      "end": 17385,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 17385,
+      "end": 17396,
+      "content": " Admitted.\n",
+      "type": "code"
+    },
+    {
+      "start": 17396,
+      "end": 17405,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 17405,
+      "end": 17407,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 17407,
+      "end": 17901,
+      "content": "(** **** Exercise: 4 stars, standard, optional (optimize)\n\n    _Design exercise_: The optimization implemented by our\n    [optimize_0plus] function is only one of many possible\n    optimizations on arithmetic and boolean expressions.  Write a more\n    sophisticated optimizer and prove it correct.  (You will probably\n    find it easiest to start small -- add just a single, simple\n    optimization and its correctness proof -- and build up\n    incrementally to something more interesting.)  *)",
+      "type": "exercise_start",
+      "name": "optimize",
+      "stars": 4,
+      "category": "optional"
+    },
+    {
+      "start": 17901,
+      "end": 17903,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 17903,
+      "end": 17929,
+      "content": "(* FILL IN HERE\n\n    [] *)",
+      "type": "comment"
+    },
+    {
+      "start": 17929,
+      "end": 17931,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 17931,
+      "end": 18002,
+      "content": "(* ================================================================= *)",
+      "type": "comment"
+    },
+    {
+      "start": 18002,
+      "end": 18003,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 18003,
+      "end": 18033,
+      "content": "(** ** Defining New Tactics *)",
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "start": 18033,
+      "end": 18035,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 18035,
+      "end": 19230,
+      "content": "(** Rocq also provides facilities for \"programming\" in tactic\n    scripts.\n\n    The [Ltac] idiom illustrated below gives a handy way to define\n    \"shorthand tactics\" that bundle several tactics into a single\n    command.\n\n    Ltac also includes syntactic pattern-matching on the goal and\n    context, as well as general programming facilities.\n\n    It is useful for proof automation and there are several idioms for\n    programming with Ltac. Because it is a language style you might\n    not have seen before, a good reference is the textbook \"Certified\n    Programming with dependent types\" [CPDT], which is more advanced\n    that what we will need in this course, but is considered by many\n    the best reference for Ltac programming.\n\n    Just for future reference: Rocq provides two other ways of defining\n    new tactics.  There is a [Tactic Notation] command that allows\n    defining new tactics with custom control over their concrete\n    syntax. And there is also a low-level API that can be used to\n    build tactics that directly manipulate Rocq's internal structures.\n    We will not need either of these for present purposes.\n\n    Here's an example [Ltac] script called [invert]. *)",
+      "type": "prose"
+    },
+    {
+      "start": 19230,
+      "end": 19281,
+      "content": "\n\nLtac invert H :=\n  inversion H; subst; clear H.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 19281,
+      "end": 19613,
+      "content": "(** This defines a new tactic called [invert] that takes a hypothesis\n    [H] as an argument and performs the sequence of commands\n    [inversion H; subst; clear H]. This gives us quick way to do\n    inversion on evidence and constructors, rewrite with the generated\n    equations, and remove the redundant hypothesis at the end. *)",
+      "type": "prose"
+    },
+    {
+      "start": 19613,
+      "end": 19727,
+      "content": "\n\nLemma invert_example1: forall {a b c: nat}, [a ;b] = [a;c] -> b = c.\n  intros.\n  invert H.\n  reflexivity.\nQed.\n\n",
+      "type": "code",
+      "declarations": [
+        "invert_example1"
+      ]
+    },
+    {
+      "start": 19727,
+      "end": 19798,
+      "content": "(* ================================================================= *)",
+      "type": "comment"
+    },
+    {
+      "start": 19798,
+      "end": 19799,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 19799,
+      "end": 19825,
+      "content": "(** ** The [lia] Tactic *)",
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "start": 19825,
+      "end": 19827,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 19827,
+      "end": 20498,
+      "content": "(** The [lia] tactic implements a decision procedure for integer linear\n    arithmetic, a subset of propositional logic and arithmetic.\n\n    If the goal is a universally quantified formula made out of\n\n      - numeric constants, addition ([+] and [S]), subtraction ([-]\n        and [pred]), and multiplication by constants (this is what\n        makes it Presburger arithmetic),\n\n      - equality ([=] and [<>]) and ordering ([<=] and [>]), and\n\n      - the logical connectives [/\\], [\\/], [~], and [->],\n\n    then invoking [lia] will either solve the goal or fail, meaning\n    that the goal is actually false.  (If the goal is _not_ of this\n    form, [lia] will fail.) *)",
+      "type": "prose"
+    },
+    {
+      "start": 20498,
+      "end": 20805,
+      "content": "\n\nExample silly_presburger_example : forall m n o p,\n  m + n <= n + o /\\ o + 3 = p + 3 ->\n  m <= p.\nProof.\n  intros. lia.\nQed.\n\nExample add_comm__lia : forall m n,\n    m + n = n + m.\nProof.\n  intros. lia.\nQed.\n\nExample add_assoc__lia : forall m n p,\n    m + (n + p) = m + n + p.\nProof.\n  intros. lia.\nQed.\n\n",
+      "type": "code",
+      "declarations": [
+        "silly_presburger_example",
+        "add_comm__lia",
+        "add_assoc__lia"
+      ]
+    },
+    {
+      "start": 20805,
+      "end": 20914,
+      "content": "(** (Note the [From Stdlib Require Import Lia.] at the top of\n    this file, which makes [lia] available.) *)",
+      "type": "prose"
+    },
+    {
+      "start": 20914,
+      "end": 20916,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 20916,
+      "end": 20987,
+      "content": "(* ================================================================= *)",
+      "type": "comment"
+    },
+    {
+      "start": 20987,
+      "end": 20988,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 20988,
+      "end": 21022,
+      "content": "(** ** A Few More Handy Tactics *)",
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "start": 21022,
+      "end": 21024,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 21024,
+      "end": 22286,
+      "content": "(** Finally, here are some miscellaneous tactics that you may find\n    convenient.\n\n     - [clear H]: Delete hypothesis [H] from the context.\n\n     - [subst x]: Given a variable [x], find an assumption [x = e] or\n       [e = x] in the context, replace [x] with [e] throughout the\n       context and current goal, and clear the assumption.\n\n     - [subst]: Substitute away _all_ assumptions of the form [x = e]\n       or [e = x] (where [x] is a variable).\n\n     - [rename... into...]: Change the name of a hypothesis in the\n       proof context.  For example, if the context includes a variable\n       named [x], then [rename x into y] will change all occurrences\n       of [x] to [y].\n\n     - [assumption]: Try to find a hypothesis [H] in the context that\n       exactly matches the goal; if one is found, solve the goal.\n\n     - [contradiction]: Try to find a hypothesis [H] in the context\n       that is logically equivalent to [False].  If one is found,\n       solve the goal.\n\n     - [constructor]: Try to find a constructor [c] (from some\n       [Inductive] definition in the current environment) that can be\n       applied to solve the current goal.  If one is found, behave\n       like [apply c].\n\n    We'll see examples of all of these as we go along. *)",
+      "type": "prose"
+    },
+    {
+      "start": 22286,
+      "end": 22288,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 22288,
+      "end": 22359,
+      "content": "(* ################################################################# *)",
+      "type": "comment"
+    },
+    {
+      "start": 22359,
+      "end": 22360,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 22360,
+      "end": 22393,
+      "content": "(** * Evaluation as a Relation *)",
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "start": 22393,
+      "end": 22395,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 22395,
+      "end": 22699,
+      "content": "(** We have presented [aeval] and [beval] as functions defined by\n    [Fixpoint]s.  Another way to think about evaluation -- one that is\n    often more flexible -- is as a _relation_ between expressions and\n    their values.  This perspective leads to [Inductive] definitions\n    like the following... *)",
+      "type": "prose"
+    },
+    {
+      "start": 22699,
+      "end": 23217,
+      "content": "\n\nModule aevalR_first_try.\n\nInductive aevalR : aexp -> nat -> Prop :=\n  | E_ANum (n : nat) :\n      aevalR (ANum n) n\n  | E_APlus (e1 e2 : aexp) (n1 n2 : nat) :\n      aevalR e1 n1 ->\n      aevalR e2 n2 ->\n      aevalR (APlus e1 e2) (n1 + n2)\n  | E_AMinus (e1 e2 : aexp) (n1 n2 : nat) :\n      aevalR e1 n1 ->\n      aevalR e2 n2 ->\n      aevalR (AMinus e1 e2) (n1 - n2)\n  | E_AMult (e1 e2 : aexp) (n1 n2 : nat) :\n      aevalR e1 n1 ->\n      aevalR e2 n2 ->\n      aevalR (AMult e1 e2) (n1 * n2).\n\nModule HypothesisNames.\n\n",
+      "type": "code",
+      "declarations": [
+        "aevalR"
+      ]
+    },
+    {
+      "start": 23217,
+      "end": 23368,
+      "content": "(** A small notational aside. We could also write the definition of\n    [aevalR] as follow, with explicit names for the hypotheses in each\n    case: *)",
+      "type": "prose"
+    },
+    {
+      "start": 23368,
+      "end": 23859,
+      "content": "\n\nInductive aevalR : aexp -> nat -> Prop :=\n  | E_ANum (n : nat) :\n      aevalR (ANum n) n\n  | E_APlus (e1 e2 : aexp) (n1 n2 : nat)\n      (H1 : aevalR e1 n1)\n      (H2 : aevalR e2 n2) :\n      aevalR (APlus e1 e2) (n1 + n2)\n  | E_AMinus (e1 e2 : aexp) (n1 n2 : nat)\n      (H1 : aevalR e1 n1)\n      (H2 : aevalR e2 n2) :\n      aevalR (AMinus e1 e2) (n1 - n2)\n  | E_AMult (e1 e2 : aexp) (n1 n2 : nat)\n      (H1 : aevalR e1 n1)\n      (H2 : aevalR e2 n2) :\n      aevalR (AMult e1 e2) (n1 * n2).\n\n",
+      "type": "code",
+      "declarations": [
+        "aevalR"
+      ]
+    },
+    {
+      "start": 23859,
+      "end": 24033,
+      "content": "(** This style gives us more control over the names that Rocq chooses\n    during proofs involving [aevalR], at the cost of making the\n    definition a little more verbose. *)",
+      "type": "prose"
+    },
+    {
+      "start": 24033,
+      "end": 24057,
+      "content": "\n\nEnd HypothesisNames.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 24057,
+      "end": 24219,
+      "content": "(** It will be convenient to have an infix notation for\n    [aevalR].  We'll write [e ==> n] to mean that arithmetic expression\n    [e] evaluates to value [n]. *)",
+      "type": "prose"
+    },
+    {
+      "start": 24219,
+      "end": 24360,
+      "content": "\n\nNotation \"e '==>' n\"\n         := (aevalR e n)\n            (at level 90, left associativity)\n         : type_scope.\n\nEnd aevalR_first_try.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 24360,
+      "end": 24526,
+      "content": "(** As we saw in our case study of regular expressions in\n    chapter [IndProp], Rocq provides a way to use this notation in\n    the definition of [aevalR] itself. *)",
+      "type": "prose"
+    },
+    {
+      "start": 24526,
+      "end": 25093,
+      "content": "\n\nReserved Notation \"e '==>' n\" (at level 90, left associativity).\n\nInductive aevalR : aexp -> nat -> Prop :=\n  | E_ANum (n : nat) :\n      (ANum n) ==> n\n  | E_APlus (e1 e2 : aexp) (n1 n2 : nat) :\n      (e1 ==> n1) ->\n      (e2 ==> n2) ->\n      (APlus e1 e2)  ==> (n1 + n2)\n  | E_AMinus (e1 e2 : aexp) (n1 n2 : nat) :\n      (e1 ==> n1) ->\n      (e2 ==> n2) ->\n      (AMinus e1 e2) ==> (n1 - n2)\n  | E_AMult (e1 e2 : aexp) (n1 n2 : nat) :\n      (e1 ==> n1) ->\n      (e2 ==> n2) ->\n      (AMult e1 e2)  ==> (n1 * n2)\n\n  where \"e '==>' n\" := (aevalR e n) : type_scope.\n\n",
+      "type": "code",
+      "declarations": [
+        "aevalR"
+      ]
+    },
+    {
+      "start": 25093,
+      "end": 25164,
+      "content": "(* ================================================================= *)",
+      "type": "comment"
+    },
+    {
+      "start": 25164,
+      "end": 25165,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 25165,
+      "end": 25198,
+      "content": "(** ** Inference Rule Notation *)",
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "start": 25198,
+      "end": 25200,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 25200,
+      "end": 25897,
+      "content": "(** In informal discussions, it is convenient to write the rules\n    for [aevalR] and similar relations in the more readable graphical\n    form of _inference rules_, where the premises above the line\n    justify the conclusion below the line.\n\n    For example, the constructor [E_APlus]...\n\n      | E_APlus : forall (e1 e2 : aexp) (n1 n2 : nat),\n          aevalR e1 n1 ->\n          aevalR e2 n2 ->\n          aevalR (APlus e1 e2) (n1 + n2)\n\n    ...can be written like this as an inference rule:\n\n                               e1 ==> n1\n                               e2 ==> n2\n                         --------------------                (E_APlus)\n                         APlus e1 e2 ==> n1+n2\n*)",
+      "type": "prose"
+    },
+    {
+      "start": 25897,
+      "end": 25899,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 25899,
+      "end": 26810,
+      "content": "(** Formally, there is nothing deep about inference rules: they\n    are just implications.\n\n    You can read the rule name on the right as the name of the\n    constructor and read each of the linebreaks between the premises\n    above the line (as well as the line itself) as [->].\n\n    All the variables mentioned in the rule ([e1], [n1], etc.) are\n    implicitly bound by universal quantifiers at the beginning. (Such\n    variables are often called _metavariables_ to distinguish them\n    from the variables of the language we are defining.  At the\n    moment, our arithmetic expressions don't include variables, but\n    we'll soon be adding them.)\n\n    The whole collection of rules is understood as being wrapped in an\n    [Inductive] declaration.  In informal prose, this is sometimes\n    indicated by saying something like \"Let [aevalR] be the smallest\n    relation closed under the following rules...\". *)",
+      "type": "prose"
+    },
+    {
+      "start": 26810,
+      "end": 26812,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 26812,
+      "end": 27661,
+      "content": "(** For example, we could define [==>] as the smallest relation\n    closed under these rules:\n\n                             -----------                               (E_ANum)\n                             ANum n ==> n\n\n                               e1 ==> n1\n                               e2 ==> n2\n                         --------------------                         (E_APlus)\n                         APlus e1 e2 ==> n1+n2\n\n                               e1 ==> n1\n                               e2 ==> n2\n                        ---------------------                        (E_AMinus)\n                        AMinus e1 e2 ==> n1-n2\n\n                               e1 ==> n1\n                               e2 ==> n2\n                         --------------------                         (E_AMult)\n                         AMult e1 e2 ==> n1*n2\n*)",
+      "type": "prose"
+    },
+    {
+      "start": 27661,
+      "end": 27663,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 27663,
+      "end": 28305,
+      "content": "(** **** Exercise: 1 star, standard, optional (beval_rules)\n\n    Here, again, is the Rocq definition of the [beval] function:\n\n  Fixpoint beval (e : bexp) : bool :=\n    match e with\n    | BTrue       => true\n    | BFalse      => false\n    | BEq a1 a2   => (aeval a1) =? (aeval a2)\n    | BNeq a1 a2  => negb ((aeval a1) =? (aeval a2))\n    | BLe a1 a2   => (aeval a1) <=? (aeval a2)\n    | BGt a1 a2   => negb ((aeval a1) <=? (aeval a2))\n    | BNot b      => negb (beval b)\n    | BAnd b1 b2  => andb (beval b1) (beval b2)\n    end.\n\n    Write out a corresponding definition of boolean evaluation as a\n    relation (in inference rule notation). *)",
+      "type": "exercise_start",
+      "name": "beval_rules",
+      "stars": 1,
+      "category": "optional"
+    },
+    {
+      "start": 28305,
+      "end": 28306,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 28306,
+      "end": 28324,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 28324,
+      "end": 28326,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 28326,
+      "end": 28365,
+      "content": "(* Do not modify the following line: *)",
+      "type": "comment"
+    },
+    {
+      "start": 28365,
+      "end": 28437,
+      "content": "\nDefinition manual_grade_for_beval_rules : option (nat*string) := None.\n",
+      "type": "code",
+      "declarations": [
+        "manual_grade_for_beval_rules"
+      ]
+    },
+    {
+      "start": 28437,
+      "end": 28446,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 28446,
+      "end": 28448,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 28448,
+      "end": 28519,
+      "content": "(* ================================================================= *)",
+      "type": "comment"
+    },
+    {
+      "start": 28519,
+      "end": 28520,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 28520,
+      "end": 28560,
+      "content": "(** ** Equivalence of the Definitions *)",
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "start": 28560,
+      "end": 28562,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 28562,
+      "end": 28671,
+      "content": "(** It is straightforward to prove that the relational and functional\n    definitions of evaluation agree: *)",
+      "type": "prose"
+    },
+    {
+      "start": 28671,
+      "end": 28761,
+      "content": "\n\nTheorem aevalR_iff_aeval : forall a n,\n  (a ==> n) <-> aeval a = n.\nProof.\n  split.\n  - ",
+      "type": "code"
+    },
+    {
+      "start": 28761,
+      "end": 28769,
+      "content": "(* -> *)",
+      "type": "comment"
+    },
+    {
+      "start": 28769,
+      "end": 28814,
+      "content": "\n    intros H.\n    induction H; simpl.\n    + ",
+      "type": "code"
+    },
+    {
+      "start": 28814,
+      "end": 28826,
+      "content": "(* E_ANum *)",
+      "type": "comment"
+    },
+    {
+      "start": 28826,
+      "end": 28852,
+      "content": "\n      reflexivity.\n    + ",
+      "type": "code"
+    },
+    {
+      "start": 28852,
+      "end": 28865,
+      "content": "(* E_APlus *)",
+      "type": "comment"
+    },
+    {
+      "start": 28865,
+      "end": 28931,
+      "content": "\n      rewrite IHaevalR1.  rewrite IHaevalR2.  reflexivity.\n    + ",
+      "type": "code"
+    },
+    {
+      "start": 28931,
+      "end": 28945,
+      "content": "(* E_AMinus *)",
+      "type": "comment"
+    },
+    {
+      "start": 28945,
+      "end": 29011,
+      "content": "\n      rewrite IHaevalR1.  rewrite IHaevalR2.  reflexivity.\n    + ",
+      "type": "code"
+    },
+    {
+      "start": 29011,
+      "end": 29024,
+      "content": "(* E_AMult *)",
+      "type": "comment"
+    },
+    {
+      "start": 29024,
+      "end": 29088,
+      "content": "\n      rewrite IHaevalR1.  rewrite IHaevalR2.  reflexivity.\n  - ",
+      "type": "code"
+    },
+    {
+      "start": 29088,
+      "end": 29096,
+      "content": "(* <- *)",
+      "type": "comment"
+    },
+    {
+      "start": 29096,
+      "end": 29177,
+      "content": "\n    generalize dependent n.\n    induction a;\n       simpl; intros; subst.\n    + ",
+      "type": "code"
+    },
+    {
+      "start": 29177,
+      "end": 29187,
+      "content": "(* ANum *)",
+      "type": "comment"
+    },
+    {
+      "start": 29187,
+      "end": 29214,
+      "content": "\n      apply E_ANum.\n    + ",
+      "type": "code"
+    },
+    {
+      "start": 29214,
+      "end": 29225,
+      "content": "(* APlus *)",
+      "type": "comment"
+    },
+    {
+      "start": 29225,
+      "end": 29319,
+      "content": "\n      apply E_APlus.\n      * apply IHa1. reflexivity.\n      * apply IHa2. reflexivity.\n    + ",
+      "type": "code"
+    },
+    {
+      "start": 29319,
+      "end": 29331,
+      "content": "(* AMinus *)",
+      "type": "comment"
+    },
+    {
+      "start": 29331,
+      "end": 29426,
+      "content": "\n      apply E_AMinus.\n      * apply IHa1. reflexivity.\n      * apply IHa2. reflexivity.\n    + ",
+      "type": "code"
+    },
+    {
+      "start": 29426,
+      "end": 29437,
+      "content": "(* AMult *)",
+      "type": "comment"
+    },
+    {
+      "start": 29437,
+      "end": 29531,
+      "content": "\n      apply E_AMult.\n      * apply IHa1. reflexivity.\n      * apply IHa2. reflexivity.\nQed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 29531,
+      "end": 29612,
+      "content": "(** Again, we can make the proof quite a bit shorter using some\n    tacticals. *)",
+      "type": "prose"
+    },
+    {
+      "start": 29612,
+      "end": 29692,
+      "content": "\n\nTheorem aevalR_iff_aeval' : forall a n,\n  (a ==> n) <-> aeval a = n.\nProof.\n  ",
+      "type": "code"
+    },
+    {
+      "start": 29692,
+      "end": 29713,
+      "content": "(* WORKED IN CLASS *)",
+      "type": "comment"
+    },
+    {
+      "start": 29713,
+      "end": 29727,
+      "content": "\n  split.\n  - ",
+      "type": "code"
+    },
+    {
+      "start": 29727,
+      "end": 29735,
+      "content": "(* -> *)",
+      "type": "comment"
+    },
+    {
+      "start": 29735,
+      "end": 29787,
+      "content": "\n    intros H; induction H; subst; reflexivity.\n  - ",
+      "type": "code"
+    },
+    {
+      "start": 29787,
+      "end": 29795,
+      "content": "(* <- *)",
+      "type": "comment"
+    },
+    {
+      "start": 29795,
+      "end": 29934,
+      "content": "\n    generalize dependent n.\n    induction a; simpl; intros; subst; constructor;\n       try apply IHa1; try apply IHa2; reflexivity.\nQed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 29934,
+      "end": 30092,
+      "content": "(** **** Exercise: 3 stars, standard (bevalR)\n\n    Write a relation [bevalR] in the same style as\n    [aevalR], and prove that it is equivalent to [beval]. *)",
+      "type": "exercise_start",
+      "name": "bevalR",
+      "stars": 3,
+      "category": "standard"
+    },
+    {
+      "start": 30092,
+      "end": 30202,
+      "content": "\n\nReserved Notation \"e '==>b' b\" (at level 90, left associativity).\nInductive bevalR: bexp -> bool -> Prop :=\n",
+      "type": "code",
+      "declarations": [
+        "bevalR"
+      ]
+    },
+    {
+      "start": 30202,
+      "end": 30220,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 30220,
+      "end": 30349,
+      "content": "\nwhere \"e '==>b' b\" := (bevalR e b) : type_scope\n.\n\nLemma bevalR_iff_beval : forall b bv,\n  b ==>b bv <-> beval b = bv.\nProof.\n  ",
+      "type": "code",
+      "declarations": [
+        "bevalR_iff_beval"
+      ]
+    },
+    {
+      "start": 30349,
+      "end": 30367,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 30367,
+      "end": 30378,
+      "content": " Admitted.\n",
+      "type": "code"
+    },
+    {
+      "start": 30378,
+      "end": 30387,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 30387,
+      "end": 30400,
+      "content": "\n\nEnd AExp.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 30400,
+      "end": 30471,
+      "content": "(* ================================================================= *)",
+      "type": "comment"
+    },
+    {
+      "start": 30471,
+      "end": 30472,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 30472,
+      "end": 30522,
+      "content": "(** ** Computational vs. Relational Definitions *)",
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "start": 30522,
+      "end": 30524,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 30524,
+      "end": 30857,
+      "content": "(** For the definitions of evaluation for arithmetic and boolean\n    expressions, the choice of whether to use functional or relational\n    definitions is mainly a matter of taste: either way works fine.\n\n    However, there are many situations where relational definitions of\n    evaluation work much better than functional ones.  *)",
+      "type": "prose"
+    },
+    {
+      "start": 30857,
+      "end": 30884,
+      "content": "\n\nModule aevalR_division.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 30884,
+      "end": 30981,
+      "content": "(** For example, suppose that we wanted to extend the arithmetic\n    operations with division: *)",
+      "type": "prose"
+    },
+    {
+      "start": 30981,
+      "end": 31136,
+      "content": "\n\nInductive aexp : Type :=\n  | ANum (n : nat)\n  | APlus (a1 a2 : aexp)\n  | AMinus (a1 a2 : aexp)\n  | AMult (a1 a2 : aexp)\n  | ADiv (a1 a2 : aexp).         ",
+      "type": "code"
+    },
+    {
+      "start": 31136,
+      "end": 31150,
+      "content": "(* <--- NEW *)",
+      "type": "comment"
+    },
+    {
+      "start": 31150,
+      "end": 31152,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 31152,
+      "end": 31370,
+      "content": "(** Extending the definition of [aeval] to handle this new\n    operation would not be straightforward (what should we return as\n    the result of [ADiv (ANum 5) (ANum 0)]?).  But extending [aevalR]\n    is very easy. *)",
+      "type": "prose"
+    },
+    {
+      "start": 31370,
+      "end": 31919,
+      "content": "\n\nReserved Notation \"e '==>' n\"\n                  (at level 90, left associativity).\n\nInductive aevalR : aexp -> nat -> Prop :=\n  | E_ANum (n : nat) :\n      (ANum n) ==> n\n  | E_APlus (a1 a2 : aexp) (n1 n2 : nat) :\n      (a1 ==> n1) -> (a2 ==> n2) -> (APlus a1 a2) ==> (n1 + n2)\n  | E_AMinus (a1 a2 : aexp) (n1 n2 : nat) :\n      (a1 ==> n1) -> (a2 ==> n2) -> (AMinus a1 a2) ==> (n1 - n2)\n  | E_AMult (a1 a2 : aexp) (n1 n2 : nat) :\n      (a1 ==> n1) -> (a2 ==> n2) -> (AMult a1 a2) ==> (n1 * n2)\n  | E_ADiv (a1 a2 : aexp) (n1 n2 n3 : nat) :          ",
+      "type": "code"
+    },
+    {
+      "start": 31919,
+      "end": 31935,
+      "content": "(* <----- NEW *)",
+      "type": "comment"
+    },
+    {
+      "start": 31935,
+      "end": 32081,
+      "content": "\n      (a1 ==> n1) -> (a2 ==> n2) -> (n2 > 0) ->\n      (mult n2 n3 = n1) -> (ADiv a1 a2) ==> n3\n\nwhere \"a '==>' n\" := (aevalR a n) : type_scope.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 32081,
+      "end": 32232,
+      "content": "(** Notice that this evaluation relation corresponds to a _partial_\n    function: There are some inputs for which it does not specify an\n    output. *)",
+      "type": "prose"
+    },
+    {
+      "start": 32232,
+      "end": 32281,
+      "content": "\n\nEnd aevalR_division.\n\nModule aevalR_extended.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 32281,
+      "end": 32678,
+      "content": "(** Or suppose that we want to extend the arithmetic operations\n    by a nondeterministic number generator [any] that, when evaluated,\n    may yield any number.\n\n    (Note that this is not the same as making a _probabilistic_ choice\n    among all possible numbers -- we're not specifying any particular\n    probability distribution for the results, just saying what results\n    are _possible_.) *)",
+      "type": "prose"
+    },
+    {
+      "start": 32678,
+      "end": 32806,
+      "content": "\n\nReserved Notation \"e '==>' n\" (at level 90, left associativity).\n\nInductive aexp : Type :=\n  | AAny                           ",
+      "type": "code"
+    },
+    {
+      "start": 32806,
+      "end": 32820,
+      "content": "(* <--- NEW *)",
+      "type": "comment"
+    },
+    {
+      "start": 32820,
+      "end": 32918,
+      "content": "\n  | ANum (n : nat)\n  | APlus (a1 a2 : aexp)\n  | AMinus (a1 a2 : aexp)\n  | AMult (a1 a2 : aexp).\n\n",
+      "type": "code"
+    },
+    {
+      "start": 32918,
+      "end": 33098,
+      "content": "(** Again, extending [aeval] would be tricky, since now\n    evaluation is _not_ a deterministic function from expressions to\n    numbers; but extending [aevalR] is no problem... *)",
+      "type": "prose"
+    },
+    {
+      "start": 33098,
+      "end": 33204,
+      "content": "\n\nInductive aevalR : aexp -> nat -> Prop :=\n  | E_Any (n : nat) :\n      AAny ==> n                        ",
+      "type": "code"
+    },
+    {
+      "start": 33204,
+      "end": 33218,
+      "content": "(* <--- NEW *)",
+      "type": "comment"
+    },
+    {
+      "start": 33218,
+      "end": 33658,
+      "content": "\n  | E_ANum (n : nat) :\n      (ANum n) ==> n\n  | E_APlus (a1 a2 : aexp) (n1 n2 : nat) :\n      (a1 ==> n1) -> (a2 ==> n2) -> (APlus a1 a2) ==> (n1 + n2)\n  | E_AMinus (a1 a2 : aexp) (n1 n2 : nat) :\n      (a1 ==> n1) -> (a2 ==> n2) -> (AMinus a1 a2) ==> (n1 - n2)\n  | E_AMult (a1 a2 : aexp) (n1 n2 : nat) :\n      (a1 ==> n1) -> (a2 ==> n2) -> (AMult a1 a2) ==> (n1 * n2)\n\nwhere \"a '==>' n\" := (aevalR a n) : type_scope.\n\nEnd aevalR_extended.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 33658,
+      "end": 35199,
+      "content": "(** At this point you maybe wondering: Which of these styles\n    should I use by default?\n\n    In the examples we've just seen, relational definitions turned out\n    to be more useful than functional ones.  For situations like\n    these, where the thing being defined is not easy to express as a\n    function, or indeed where it is _not_ a function, there is no real\n    choice.  But what about when both styles are workable?\n\n    One point in favor of relational definitions is that they can be\n    more elegant and easier to understand.\n\n    Another is that Rocq automatically generates nice inversion and\n    induction principles from [Inductive] definitions.\n\n    On the other hand, functional definitions can often be more\n    convenient:\n     - Functions are automatically deterministic and total; for a\n       relational definition, we have to _prove_ these properties\n       explicitly if we need them.\n     - With functions we can also take advantage of Rocq's computation\n       mechanism to simplify expressions during proofs.\n\n    Furthermore, functions can be directly \"extracted\" from Gallina to\n    executable code in OCaml or Haskell.\n\n    Ultimately, the choice often comes down to either the specifics of\n    a particular situation or simply a question of taste.  Indeed, in\n    large Rocq developments it is common to see a definition given in\n    _both_ functional and relational styles, plus a lemma stating that\n    the two coincide, allowing further proofs to switch from one point\n    of view to the other at will. *)",
+      "type": "prose"
+    },
+    {
+      "start": 35199,
+      "end": 35201,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 35201,
+      "end": 35272,
+      "content": "(* ################################################################# *)",
+      "type": "comment"
+    },
+    {
+      "start": 35272,
+      "end": 35273,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 35273,
+      "end": 35308,
+      "content": "(** * Expressions With Variables *)",
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "start": 35308,
+      "end": 35310,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 35310,
+      "end": 35565,
+      "content": "(** Let's return to defining Imp, where the next thing we need to do\n    is to enrich our arithmetic and boolean expressions with\n    variables.\n\n    To keep things simple, we'll assume that all variables are global\n    and that they only hold numbers. *)",
+      "type": "prose"
+    },
+    {
+      "start": 35565,
+      "end": 35567,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 35567,
+      "end": 35638,
+      "content": "(* ================================================================= *)",
+      "type": "comment"
+    },
+    {
+      "start": 35638,
+      "end": 35639,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 35639,
+      "end": 35655,
+      "content": "(** ** States *)",
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "start": 35655,
+      "end": 35657,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 35657,
+      "end": 35922,
+      "content": "(** Since we'll want to look variables up to find out their current\n    values, we'll use total maps from the [Maps] chapter.\n\n    A _machine state_ (or just _state_) represents the current values\n    of all variables at some point in the execution of a program. *)",
+      "type": "prose"
+    },
+    {
+      "start": 35922,
+      "end": 35924,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 35924,
+      "end": 36280,
+      "content": "(** For simplicity, we assume that the state is defined for\n    _all_ variables, even though any given program is only able to\n    mention a finite number of them.  Because each variable stores a\n    natural number, we can represent the state as a total map from\n    strings (variable names) to [nat], and will use [0] as default\n    value in the store. *)",
+      "type": "prose"
+    },
+    {
+      "start": 36280,
+      "end": 36318,
+      "content": "\n\nDefinition state := total_map nat.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 36318,
+      "end": 36389,
+      "content": "(* ================================================================= *)",
+      "type": "comment"
+    },
+    {
+      "start": 36389,
+      "end": 36390,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 36390,
+      "end": 36407,
+      "content": "(** ** Syntax  *)",
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "start": 36407,
+      "end": 36409,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 36409,
+      "end": 36526,
+      "content": "(** We can add variables to the arithmetic expressions we had before\n    simply by including one more constructor: *)",
+      "type": "prose"
+    },
+    {
+      "start": 36526,
+      "end": 36606,
+      "content": "\n\nInductive aexp : Type :=\n  | ANum (n : nat)\n  | AId (x : string)              ",
+      "type": "code"
+    },
+    {
+      "start": 36606,
+      "end": 36620,
+      "content": "(* <--- NEW *)",
+      "type": "comment"
+    },
+    {
+      "start": 36620,
+      "end": 36699,
+      "content": "\n  | APlus (a1 a2 : aexp)\n  | AMinus (a1 a2 : aexp)\n  | AMult (a1 a2 : aexp).\n\n",
+      "type": "code"
+    },
+    {
+      "start": 36699,
+      "end": 36799,
+      "content": "(** Defining a few variable names as notational shorthands will make\n    examples easier to read: *)",
+      "type": "prose"
+    },
+    {
+      "start": 36799,
+      "end": 36922,
+      "content": "\n\nDefinition W : string := \"W\".\nDefinition X : string := \"X\".\nDefinition Y : string := \"Y\".\nDefinition Z : string := \"Z\".\n\n",
+      "type": "code"
+    },
+    {
+      "start": 36922,
+      "end": 37193,
+      "content": "(** (This convention for naming program variables ([X], [Y],\n    [Z]) clashes a bit with our earlier use of uppercase letters for\n    types.  Since we're not using polymorphism heavily in the chapters\n    developed to Imp, this overloading should not cause confusion.) *)",
+      "type": "prose"
+    },
+    {
+      "start": 37193,
+      "end": 37195,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 37195,
+      "end": 37292,
+      "content": "(** The definition of [bexp]s is unchanged (except that it now refers\n    to the new [aexp]s): *)",
+      "type": "prose"
+    },
+    {
+      "start": 37292,
+      "end": 37479,
+      "content": "\n\nInductive bexp : Type :=\n  | BTrue\n  | BFalse\n  | BEq (a1 a2 : aexp)\n  | BNeq (a1 a2 : aexp)\n  | BLe (a1 a2 : aexp)\n  | BGt (a1 a2 : aexp)\n  | BNot (b : bexp)\n  | BAnd (b1 b2 : bexp).\n\n",
+      "type": "code"
+    },
+    {
+      "start": 37479,
+      "end": 37550,
+      "content": "(* ================================================================= *)",
+      "type": "comment"
+    },
+    {
+      "start": 37550,
+      "end": 37551,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 37551,
+      "end": 37570,
+      "content": "(** ** Notations *)",
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "start": 37570,
+      "end": 37572,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 37572,
+      "end": 37682,
+      "content": "(** To make Imp programs easier to read and write, we introduce some\n    notations and implicit coercions.  *)",
+      "type": "prose"
+    },
+    {
+      "start": 37682,
+      "end": 37684,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 37684,
+      "end": 38728,
+      "content": "(** You do not need to understand exactly what these declarations do.\n\n    Briefly, though:\n       - The [Coercion] declaration stipulates that a function (or\n         constructor) can be implicitly used by the type system to\n         coerce a value of the input type to a value of the output\n         type.  For instance, the coercion declaration for [AId]\n         allows us to use plain strings when an [aexp] is expected;\n         the string will implicitly be wrapped with [AId].\n       - [Declare Custom Entry com] tells Rocq to create a new \"custom\n         grammar\" for parsing Imp expressions and programs. The first\n         notation declaration after this tells Rocq that anything\n         between [<{] and [}>] should be parsed using the Imp\n         grammar. Again, it is not necessary to understand the\n         details, but it is important to recognize that we are\n         defining _new_ interpretations for some familiar operators\n         like [+], [-], [*], [=], [<=], etc., when they occur between\n         [<{] and [}>]. *)",
+      "type": "prose"
+    },
+    {
+      "start": 38728,
+      "end": 40221,
+      "content": "\n\nCoercion AId : string >-> aexp.\nCoercion ANum : nat >-> aexp.\n\nDeclare Custom Entry com.\nDeclare Scope com_scope.\n\nNotation \"<{ e }>\" := e\n  (e custom com, format \"'[hv' <{ '/  ' '[v' e ']' '/' }> ']'\") : com_scope.\n\nNotation \"( x )\" := x (in custom com, x at level 99).\nNotation \"x\" := x (in custom com at level 0, x constr at level 0).\n\nNotation \"f x .. y\" := (.. (f x) .. y)\n                  (in custom com at level 0, only parsing,\n                  f constr at level 0, x constr at level 1,\n                      y constr at level 1).\nNotation \"x + y\"   := (APlus x y) (in custom com at level 50, left associativity).\nNotation \"x - y\"   := (AMinus x y) (in custom com at level 50, left associativity).\nNotation \"x * y\"   := (AMult x y) (in custom com at level 40, left associativity).\nNotation \"'true'\"  := true (at level 1).\nNotation \"'true'\"  := BTrue (in custom com at level 0).\nNotation \"'false'\" := false (at level 1).\nNotation \"'false'\" := BFalse (in custom com at level 0).\nNotation \"x <= y\"  := (BLe x y) (in custom com at level 70, no associativity).\nNotation \"x > y\"   := (BGt x y) (in custom com at level 70, no associativity).\nNotation \"x = y\"   := (BEq x y) (in custom com at level 70, no associativity).\nNotation \"x <> y\"  := (BNeq x y) (in custom com at level 70, no associativity).\nNotation \"x && y\"  := (BAnd x y) (in custom com at level 80, left associativity).\nNotation \"'~' b\"   := (BNot b) (in custom com at level 75, right associativity).\n\nOpen Scope com_scope.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 40221,
+      "end": 40362,
+      "content": "(** We can now write [3 + (X * 2)] instead  of [APlus 3 (AMult X 2)],\n    and [true && ~(X <= 4)] instead of [BAnd true (BNot (BLe X 4))]. *)",
+      "type": "prose"
+    },
+    {
+      "start": 40362,
+      "end": 40477,
+      "content": "\n\nDefinition example_aexp : aexp := <{ 3 + (X * 2) }>.\nDefinition example_bexp : bexp := <{ true && ~(X <= 4) }>.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 40477,
+      "end": 40548,
+      "content": "(* ================================================================= *)",
+      "type": "comment"
+    },
+    {
+      "start": 40548,
+      "end": 40549,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 40549,
+      "end": 40569,
+      "content": "(** ** Evaluation *)",
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "start": 40569,
+      "end": 40571,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 40571,
+      "end": 40721,
+      "content": "(** The arith and boolean evaluators must now be extended to\n    handle variables in the obvious way, taking a state [st] as an\n    extra argument: *)",
+      "type": "prose"
+    },
+    {
+      "start": 40721,
+      "end": 40751,
+      "content": "\n\nFixpoint aeval (st : state) ",
+      "type": "code"
+    },
+    {
+      "start": 40751,
+      "end": 40765,
+      "content": "(* <--- NEW *)",
+      "type": "comment"
+    },
+    {
+      "start": 40765,
+      "end": 40881,
+      "content": "\n               (a : aexp) : nat :=\n  match a with\n  | ANum n => n\n  | AId x => st x                                ",
+      "type": "code"
+    },
+    {
+      "start": 40881,
+      "end": 40895,
+      "content": "(* <--- NEW *)",
+      "type": "comment"
+    },
+    {
+      "start": 40895,
+      "end": 41079,
+      "content": "\n  | <{a1 + a2}> => (aeval st a1) + (aeval st a2)\n  | <{a1 - a2}> => (aeval st a1) - (aeval st a2)\n  | <{a1 * a2}> => (aeval st a1) * (aeval st a2)\n  end.\n\nFixpoint beval (st : state) ",
+      "type": "code"
+    },
+    {
+      "start": 41079,
+      "end": 41093,
+      "content": "(* <--- NEW *)",
+      "type": "comment"
+    },
+    {
+      "start": 41093,
+      "end": 41524,
+      "content": "\n               (b : bexp) : bool :=\n  match b with\n  | <{true}>      => true\n  | <{false}>     => false\n  | <{a1 = a2}>   => (aeval st a1) =? (aeval st a2)\n  | <{a1 <> a2}>  => negb ((aeval st a1) =? (aeval st a2))\n  | <{a1 <= a2}>  => (aeval st a1) <=? (aeval st a2)\n  | <{a1 > a2}>   => negb ((aeval st a1) <=? (aeval st a2))\n  | <{~ b1}>      => negb (beval st b1)\n  | <{b1 && b2}>  => andb (beval st b1) (beval st b2)\n  end.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 41524,
+      "end": 41655,
+      "content": "(** We can use our notation for total maps in the specific case of\n    states -- i.e., we write the empty state as [(__ !-> 0)]. *)",
+      "type": "prose"
+    },
+    {
+      "start": 41655,
+      "end": 41693,
+      "content": "\n\nDefinition empty_st := (__ !-> 0).\n\n",
+      "type": "code"
+    },
+    {
+      "start": 41693,
+      "end": 41796,
+      "content": "(** Also, we can add a notation for a \"singleton state\" with just one\n    variable bound to a value. *)",
+      "type": "prose"
+    },
+    {
+      "start": 41796,
+      "end": 42161,
+      "content": "\nNotation \"x '!->' v\" := (x !-> v ; empty_st) (at level 100, right associativity).\n\nExample aexp1 :\n    aeval (X !-> 5) <{ 3 + (X * 2) }>\n  = 13.\nProof. reflexivity. Qed.\nExample aexp2 :\n    aeval (X !-> 5 ; Y !-> 4) <{ Z + (X * Y) }>\n  = 20.\nProof. reflexivity. Qed.\n\nExample bexp1 :\n    beval (X !-> 5) <{ true && ~(X <= 4) }>\n  = true.\nProof. reflexivity. Qed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 42161,
+      "end": 42232,
+      "content": "(* ################################################################# *)",
+      "type": "comment"
+    },
+    {
+      "start": 42232,
+      "end": 42233,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 42233,
+      "end": 42250,
+      "content": "(** * Commands *)",
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "start": 42250,
+      "end": 42252,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 42252,
+      "end": 42350,
+      "content": "(** Now we are ready to define the syntax and behavior of Imp\n    _commands_ (or _statements_). *)",
+      "type": "prose"
+    },
+    {
+      "start": 42350,
+      "end": 42352,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 42352,
+      "end": 42423,
+      "content": "(* ================================================================= *)",
+      "type": "comment"
+    },
+    {
+      "start": 42423,
+      "end": 42424,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 42424,
+      "end": 42440,
+      "content": "(** ** Syntax *)",
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "start": 42440,
+      "end": 42442,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 42442,
+      "end": 42630,
+      "content": "(** Informally, commands [c] are described by the following BNF\n    grammar.\n\n     c := skip\n        | x := a\n        | c ; c\n        | if b then c else c end\n        | while b do c end\n*)",
+      "type": "prose"
+    },
+    {
+      "start": 42630,
+      "end": 42632,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 42632,
+      "end": 42708,
+      "content": "(** Here is the formal definition of the abstract syntax of\n    commands: *)",
+      "type": "prose"
+    },
+    {
+      "start": 42708,
+      "end": 42868,
+      "content": "\n\nInductive com : Type :=\n  | CSkip\n  | CAsgn (x : string) (a : aexp)\n  | CSeq (c1 c2 : com)\n  | CIf (b : bexp) (c1 c2 : com)\n  | CWhile (b : bexp) (c : com).\n\n",
+      "type": "code"
+    },
+    {
+      "start": 42868,
+      "end": 43008,
+      "content": "(** As we did for expressions, we can use a few [Notation]\n    declarations to make reading and writing Imp programs more\n    convenient. *)",
+      "type": "prose"
+    },
+    {
+      "start": 43008,
+      "end": 43768,
+      "content": "\n\nNotation \"'skip'\"  := CSkip\n  (in custom com at level 0) : com_scope.\nNotation \"x := y\"  := (CAsgn x y)\n  (in custom com at level 0, x constr at level 0, y at level 85, no associativity,\n    format \"x  :=  y\") : com_scope.\nNotation \"x ; y\" := (CSeq x y)\n  (in custom com at level 90,\n    right associativity,\n    format \"'[v' x ; '/' y ']'\") : com_scope.\nNotation \"'if' x 'then' y 'else' z 'end'\" := (CIf x y z)\n  (in custom com at level 89, x at level 99, y at level 99, z at level 99,\n    format \"'[v' 'if'  x  'then' '/  ' y '/' 'else' '/  ' z '/' 'end' ']'\") : com_scope.\nNotation \"'while' x 'do' y 'end'\" := (CWhile x y)\n  (in custom com at level 89, x at level 99, y at level 99,\n    format \"'[v' 'while'  x  'do' '/  ' y '/' 'end' ']'\") : com_scope.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 43768,
+      "end": 43974,
+      "content": "(** For example, here is the factorial function again, written as a\n    formal Rocq definition.  When this command terminates, the variable\n    [Y] will contain the factorial of the initial value of [X]. *)",
+      "type": "prose"
+    },
+    {
+      "start": 43974,
+      "end": 44126,
+      "content": "\n\nDefinition fact_in_coq : com :=\n  <{ Z := X;\n     Y := 1;\n     while Z <> 0 do\n       Y := Y * Z;\n       Z := Z - 1\n     end }>.\n\nPrint fact_in_coq.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 44126,
+      "end": 44197,
+      "content": "(* ================================================================= *)",
+      "type": "comment"
+    },
+    {
+      "start": 44197,
+      "end": 44198,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 44198,
+      "end": 44228,
+      "content": "(** ** Desugaring Notations *)",
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "start": 44228,
+      "end": 44230,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 44230,
+      "end": 44951,
+      "content": "(** Rocq offers a rich set of features to manage the increasing\n    complexity of the objects we work with, such as coercions and\n    notations. However, their heavy usage can make it hard to\n    understand what the expressions we enter actually mean. In such\n    situations it is often instructive to \"turn off\" those features to\n    get a more elementary picture of things, using the following\n    commands:\n\n    - [Unset Printing Notations] (undo with [Set Printing Notations])\n    - [Set Printing Coercions] (undo with [Unset Printing Coercions])\n    - [Set Printing All] (undo with [Unset Printing All])\n\n    These commands can also be used in the middle of a proof, to\n    elaborate the current goal and context. *)",
+      "type": "prose"
+    },
+    {
+      "start": 44951,
+      "end": 44998,
+      "content": "\n\nUnset Printing Notations.\nPrint fact_in_coq.\n",
+      "type": "code"
+    },
+    {
+      "start": 44998,
+      "end": 45236,
+      "content": "(* ===>\n   fact_in_coq =\n   CSeq (CAsgn Z X)\n        (CSeq (CAsgn Y (S O))\n              (CWhile (BNot (BEq Z O))\n                      (CSeq (CAsgn Y (AMult Y Z))\n                            (CAsgn Z (AMinus Z (S O))))))\n        : com *)",
+      "type": "comment"
+    },
+    {
+      "start": 45236,
+      "end": 45282,
+      "content": "\nSet Printing Notations.\n\nPrint example_bexp.\n",
+      "type": "code"
+    },
+    {
+      "start": 45282,
+      "end": 45332,
+      "content": "(* ===> example_bexp = <{(true && ~ (X <= 4))}> *)",
+      "type": "comment"
+    },
+    {
+      "start": 45332,
+      "end": 45378,
+      "content": "\n\nSet Printing Coercions.\nPrint example_bexp.\n",
+      "type": "code"
+    },
+    {
+      "start": 45378,
+      "end": 45437,
+      "content": "(* ===> example_bexp = <{(true && ~ (AId X <= ANum 4))}> *)",
+      "type": "comment"
+    },
+    {
+      "start": 45437,
+      "end": 45458,
+      "content": "\n\nPrint fact_in_coq.\n",
+      "type": "code"
+    },
+    {
+      "start": 45458,
+      "end": 45645,
+      "content": "(* ===>\n  fact_in_coq =\n  <{ Z := (AId X);\n     Y := (ANum 1);\n     while ~ (AId Z) = (ANum 0) do\n       Y := (AId Y) * (AId Z);\n       Z := (AId Z) - (ANum 1)\n     end }>\n       : com *)",
+      "type": "comment"
+    },
+    {
+      "start": 45645,
+      "end": 45673,
+      "content": "\nUnset Printing Coercions.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 45673,
+      "end": 45744,
+      "content": "(* ================================================================= *)",
+      "type": "comment"
+    },
+    {
+      "start": 45744,
+      "end": 45745,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 45745,
+      "end": 45769,
+      "content": "(** ** [Locate] Again *)",
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "start": 45769,
+      "end": 45771,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 45771,
+      "end": 45842,
+      "content": "(* ----------------------------------------------------------------- *)",
+      "type": "comment"
+    },
+    {
+      "start": 45842,
+      "end": 45843,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 45843,
+      "end": 45873,
+      "content": "(** *** Finding identifiers *)",
+      "type": "heading",
+      "level": 3
+    },
+    {
+      "start": 45873,
+      "end": 45875,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 45875,
+      "end": 46065,
+      "content": "(** When used with an identifier, the [Locate] prints the full path to\n    every value in scope with the same name.  This is useful to\n    troubleshoot problems due to variable shadowing. *)",
+      "type": "prose"
+    },
+    {
+      "start": 46065,
+      "end": 46079,
+      "content": "\nLocate aexp.\n",
+      "type": "code"
+    },
+    {
+      "start": 46079,
+      "end": 46463,
+      "content": "(* ===>\n     Inductive LF.Imp.aexp\n     Inductive LF.Imp.AExp.aexp\n       (shorter name to refer to it in current context is AExp.aexp)\n     Inductive LF.Imp.aevalR_division.aexp\n       (shorter name to refer to it in current context is aevalR_division.aexp)\n     Inductive LF.Imp.aevalR_extended.aexp\n       (shorter name to refer to it in current context is aevalR_extended.aexp)\n*)",
+      "type": "comment"
+    },
+    {
+      "start": 46463,
+      "end": 46464,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 46464,
+      "end": 46535,
+      "content": "(* ----------------------------------------------------------------- *)",
+      "type": "comment"
+    },
+    {
+      "start": 46535,
+      "end": 46536,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 46536,
+      "end": 46564,
+      "content": "(** *** Finding notations *)",
+      "type": "heading",
+      "level": 3
+    },
+    {
+      "start": 46564,
+      "end": 46566,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 46566,
+      "end": 46719,
+      "content": "(** When faced with an unknown notation, you can use [Locate] with a\n    string containing one of its symbols to see its possible\n    interpretations. *)",
+      "type": "prose"
+    },
+    {
+      "start": 46719,
+      "end": 46733,
+      "content": "\nLocate \"&&\".\n",
+      "type": "code"
+    },
+    {
+      "start": 46733,
+      "end": 46873,
+      "content": "(* ===>\n    Notation\n      \"x && y\" := BAnd x y (default interpretation)\n      \"x && y\" := andb x y : bool_scope (default interpretation)\n*)",
+      "type": "comment"
+    },
+    {
+      "start": 46873,
+      "end": 46886,
+      "content": "\nLocate \";\".\n",
+      "type": "code"
+    },
+    {
+      "start": 46886,
+      "end": 47207,
+      "content": "(* ===>\n    Notation\n      \"x '|->' v ';' m\" := (update m x v) (default interpretation)\n      \"x ; y\" := (CSeq x y) (default interpretation)\n      \"x '!->' v ';' m\" := (t_update m x v) (default interpretation)\n      \"[ x ; y ; .. ; z ]\" := cons x (cons y .. (cons z nil) ..) : list_scope\n      (default interpretation) *)",
+      "type": "comment"
+    },
+    {
+      "start": 47207,
+      "end": 47225,
+      "content": "\n\nLocate \"while\".\n",
+      "type": "code"
+    },
+    {
+      "start": 47225,
+      "end": 47330,
+      "content": "(* ===>\n    Notation\n      \"'while' x 'do' y 'end'\" :=\n          (CWhile x y) (default interpretation)\n*)",
+      "type": "comment"
+    },
+    {
+      "start": 47330,
+      "end": 47332,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 47332,
+      "end": 47403,
+      "content": "(* ================================================================= *)",
+      "type": "comment"
+    },
+    {
+      "start": 47403,
+      "end": 47404,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 47404,
+      "end": 47427,
+      "content": "(** ** More Examples *)",
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "start": 47427,
+      "end": 47429,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 47429,
+      "end": 47500,
+      "content": "(* ----------------------------------------------------------------- *)",
+      "type": "comment"
+    },
+    {
+      "start": 47500,
+      "end": 47501,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 47501,
+      "end": 47523,
+      "content": "(** *** Assignment: *)",
+      "type": "heading",
+      "level": 3
+    },
+    {
+      "start": 47523,
+      "end": 47624,
+      "content": "\n\nDefinition plus2 : com :=\n  <{ X := X + 2 }>.\n\nDefinition XtimesYinZ : com :=\n  <{ Z := X * Y }>.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 47624,
+      "end": 47695,
+      "content": "(* ----------------------------------------------------------------- *)",
+      "type": "comment"
+    },
+    {
+      "start": 47695,
+      "end": 47696,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 47696,
+      "end": 47712,
+      "content": "(** *** Loops *)",
+      "type": "heading",
+      "level": 3
+    },
+    {
+      "start": 47712,
+      "end": 47992,
+      "content": "\n\nDefinition subtract_slowly_body : com :=\n  <{ Z := Z - 1 ;\n     X := X - 1 }>.\n\nDefinition subtract_slowly : com :=\n  <{ while X <> 0 do\n       subtract_slowly_body\n     end }>.\n\nDefinition subtract_3_from_5_slowly : com :=\n  <{ X := 3 ;\n     Z := 5 ;\n     subtract_slowly }>.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 47992,
+      "end": 48063,
+      "content": "(* ----------------------------------------------------------------- *)",
+      "type": "comment"
+    },
+    {
+      "start": 48063,
+      "end": 48064,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 48064,
+      "end": 48092,
+      "content": "(** *** An infinite loop: *)",
+      "type": "heading",
+      "level": 3
+    },
+    {
+      "start": 48092,
+      "end": 48164,
+      "content": "\n\nDefinition loop : com :=\n  <{ while true do\n       skip\n     end }>.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 48164,
+      "end": 48235,
+      "content": "(* ################################################################# *)",
+      "type": "comment"
+    },
+    {
+      "start": 48235,
+      "end": 48236,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 48236,
+      "end": 48264,
+      "content": "(** * Evaluating Commands *)",
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "start": 48264,
+      "end": 48266,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 48266,
+      "end": 48449,
+      "content": "(** Next we need to define what it means to evaluate an Imp command.\n    The fact that [while] loops don't necessarily terminate makes\n    defining an evaluation function tricky... *)",
+      "type": "prose"
+    },
+    {
+      "start": 48449,
+      "end": 48451,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 48451,
+      "end": 48522,
+      "content": "(* ================================================================= *)",
+      "type": "comment"
+    },
+    {
+      "start": 48522,
+      "end": 48523,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 48523,
+      "end": 48574,
+      "content": "(** ** Evaluation as a Function (Failed Attempt) *)",
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "start": 48574,
+      "end": 48576,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 48576,
+      "end": 48681,
+      "content": "(** Here's an attempt at defining an evaluation function for commands\n    (with a bogus [while] case). *)",
+      "type": "prose"
+    },
+    {
+      "start": 48681,
+      "end": 49136,
+      "content": "\n\nFixpoint ceval_fun_no_while (st : state) (c : com) : state :=\n  match c with\n    | <{ skip }> =>\n        st\n    | <{ x := a }> =>\n        (x !-> aeval st a ; st)\n    | <{ c1 ; c2 }> =>\n        let st' := ceval_fun_no_while st c1 in\n        ceval_fun_no_while st' c2\n    | <{ if b then c1 else c2 end}> =>\n        if (beval st b)\n          then ceval_fun_no_while st c1\n          else ceval_fun_no_while st c2\n    | <{ while b do c end }> =>\n        st  ",
+      "type": "code"
+    },
+    {
+      "start": 49136,
+      "end": 49147,
+      "content": "(* bogus *)",
+      "type": "comment"
+    },
+    {
+      "start": 49147,
+      "end": 49156,
+      "content": "\n  end.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 49156,
+      "end": 50635,
+      "content": "(** In a more conventional functional programming language like OCaml or\n    Haskell we could add the [while] case as follows:\n\n        Fixpoint ceval_fun (st : state) (c : com) : state :=\n          match c with\n            ...\n            | <{ while b do c end}> =>\n                if (beval st b)\n                  then ceval_fun st <{c ; while b do c end}>\n                  else st\n          end.\n\n    Rocq doesn't accept such a definition (\"Error: Cannot guess\n    decreasing argument of fix\") because the function we want to\n    define is not guaranteed to terminate. Indeed, it _doesn't_ always\n    terminate: for example, the full version of the [ceval_fun]\n    function applied to the [loop] program above would never\n    terminate. Since Rocq aims to be not just a functional programming\n    language but also a consistent logic, any potentially\n    non-terminating function needs to be rejected.\n\n    Here is an example showing what would go wrong if Rocq allowed\n    non-terminating recursive functions:\n\n         Fixpoint loop_false (n : nat) : False := loop_false n.\n\n    That is, propositions like [False] would become provable\n    ([loop_false 0] would be a proof of [False]), which would be\n    a disaster for Rocq's logical consistency.\n\n    Thus, because it doesn't terminate on all inputs, [ceval_fun]\n    cannot be written in Rocq -- at least not without additional tricks\n    and workarounds (see chapter [ImpCEvalFun] if you're curious\n    about those). *)",
+      "type": "prose"
+    },
+    {
+      "start": 50635,
+      "end": 50637,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 50637,
+      "end": 50708,
+      "content": "(* ================================================================= *)",
+      "type": "comment"
+    },
+    {
+      "start": 50708,
+      "end": 50709,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 50709,
+      "end": 50743,
+      "content": "(** ** Evaluation as a Relation *)",
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "start": 50743,
+      "end": 50745,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 50745,
+      "end": 50936,
+      "content": "(** Here's a better way: define [ceval] as a _relation_ rather than a\n    _function_ -- i.e., make its result a [Prop] rather than a\n    [state], similar to what we did for [aevalR] above. *)",
+      "type": "prose"
+    },
+    {
+      "start": 50936,
+      "end": 50938,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 50938,
+      "end": 51302,
+      "content": "(** This is an important change.  Besides freeing us from awkward\n    workarounds, it gives us a ton more flexibility in the definition.\n    For example, if we add nondeterministic features like [any] to the\n    language, we want the definition of evaluation to be\n    nondeterministic -- i.e., not only will it not be total, it will\n    not even be a function! *)",
+      "type": "prose"
+    },
+    {
+      "start": 51302,
+      "end": 51304,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 51304,
+      "end": 51556,
+      "content": "(** We'll use the notation [st =[ c ]=> st'] for the [ceval] relation:\n    [st =[ c ]=> st'] means that executing program [c] in a starting\n    state [st] results in an ending state [st'].  This can be\n    pronounced \"[c] takes state [st] to [st']\". *)",
+      "type": "prose"
+    },
+    {
+      "start": 51556,
+      "end": 51558,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 51558,
+      "end": 51629,
+      "content": "(* ----------------------------------------------------------------- *)",
+      "type": "comment"
+    },
+    {
+      "start": 51629,
+      "end": 51630,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 51630,
+      "end": 51662,
+      "content": "(** *** Operational Semantics *)",
+      "type": "heading",
+      "level": 3
+    },
+    {
+      "start": 51662,
+      "end": 51664,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 51664,
+      "end": 53182,
+      "content": "(** Here is an informal definition of evaluation, presented as inference\n    rules for readability:\n\n                           -----------------                            (E_Skip)\n                           st =[ skip ]=> st\n\n                           aeval st a = n\n                   -------------------------------                      (E_Asgn)\n                   st =[ x := a ]=> (x !-> n ; st)\n\n                           st  =[ c1 ]=> st'\n                           st' =[ c2 ]=> st''\n                         ---------------------                           (E_Seq)\n                         st =[ c1;c2 ]=> st''\n\n                          beval st b = true\n                           st =[ c1 ]=> st'\n                --------------------------------------               (E_IfTrue)\n                st =[ if b then c1 else c2 end ]=> st'\n\n                         beval st b = false\n                           st =[ c2 ]=> st'\n                --------------------------------------              (E_IfFalse)\n                st =[ if b then c1 else c2 end ]=> st'\n\n                         beval st b = false\n                    -----------------------------                 (E_WhileFalse)\n                    st =[ while b do c end ]=> st\n\n                          beval st b = true\n                           st =[ c ]=> st'\n                  st' =[ while b do c end ]=> st''\n                  --------------------------------                 (E_WhileTrue)\n                  st  =[ while b do c end ]=> st''\n*)",
+      "type": "prose"
+    },
+    {
+      "start": 53182,
+      "end": 53184,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 53184,
+      "end": 53294,
+      "content": "(** Here is the formal definition.  Make sure you understand\n    how it corresponds to the inference rules. *)",
+      "type": "prose"
+    },
+    {
+      "start": 53294,
+      "end": 54425,
+      "content": "\n\nReserved Notation\n         \"st0 '=[' c ']=>' st1\"\n         (at level 40, c custom com at level 99,\n          st0 constr, st1 constr at next level,\n          format \"'[hv' st0  =[ '/  ' '[' c ']' '/' ]=>  st1 ']'\").\n\nInductive ceval : com -> state -> state -> Prop :=\n  | E_Skip : forall st,\n      st =[ skip ]=> st\n  | E_Asgn  : forall st a n x,\n      aeval st a = n ->\n      st =[ x := a ]=> (x !-> n ; st)\n  | E_Seq : forall c1 c2 st st' st'',\n      st  =[ c1 ]=> st'  ->\n      st' =[ c2 ]=> st'' ->\n      st  =[ c1 ; c2 ]=> st''\n  | E_IfTrue : forall st st' b c1 c2,\n      beval st b = true ->\n      st =[ c1 ]=> st' ->\n      st =[ if b then c1 else c2 end]=> st'\n  | E_IfFalse : forall st st' b c1 c2,\n      beval st b = false ->\n      st =[ c2 ]=> st' ->\n      st =[ if b then c1 else c2 end]=> st'\n  | E_WhileFalse : forall b st c,\n      beval st b = false ->\n      st =[ while b do c end ]=> st\n  | E_WhileTrue : forall st st' st'' b c,\n      beval st b = true ->\n      st  =[ c ]=> st' ->\n      st' =[ while b do c end ]=> st'' ->\n      st  =[ while b do c end ]=> st''\n\n  where \"st0 =[ c ]=> st1\" := (ceval c st0 st1).\n\n",
+      "type": "code"
+    },
+    {
+      "start": 54425,
+      "end": 54672,
+      "content": "(** The cost of defining evaluation as a relation instead of a\n    function is that we now need to construct a _proof_ that some\n    program evaluates to some result state, rather than just letting\n    Rocq's computation mechanism do it for us. *)",
+      "type": "prose"
+    },
+    {
+      "start": 54672,
+      "end": 54825,
+      "content": "\n\nExample ceval_example1:\n  empty_st =[\n     X := 2;\n     if (X <= 1)\n       then Y := 3\n       else Z := 4\n     end\n  ]=> (Z !-> 4 ; X !-> 2).\nProof.\n  ",
+      "type": "code"
+    },
+    {
+      "start": 54825,
+      "end": 54868,
+      "content": "(* We must supply the intermediate state *)",
+      "type": "comment"
+    },
+    {
+      "start": 54868,
+      "end": 54903,
+      "content": "\n  apply E_Seq with (X !-> 2).\n  - ",
+      "type": "code"
+    },
+    {
+      "start": 54903,
+      "end": 54927,
+      "content": "(* assignment command *)",
+      "type": "comment"
+    },
+    {
+      "start": 54927,
+      "end": 54963,
+      "content": "\n    apply E_Asgn. reflexivity.\n  - ",
+      "type": "code"
+    },
+    {
+      "start": 54963,
+      "end": 54979,
+      "content": "(* if command *)",
+      "type": "comment"
+    },
+    {
+      "start": 54979,
+      "end": 55059,
+      "content": "\n    apply E_IfFalse.\n    + reflexivity.\n    + apply E_Asgn. reflexivity.\nQed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 55059,
+      "end": 55115,
+      "content": "(** **** Exercise: 2 stars, standard (ceval_example2) *)",
+      "type": "exercise_start",
+      "name": "ceval_example2",
+      "stars": 2,
+      "category": "standard"
+    },
+    {
+      "start": 55115,
+      "end": 55235,
+      "content": "\nExample ceval_example2:\n  empty_st =[\n    X := 0;\n    Y := 1;\n    Z := 2\n  ]=> (Z !-> 2 ; Y !-> 1 ; X !-> 0).\nProof.\n  ",
+      "type": "code",
+      "declarations": [
+        "ceval_example2"
+      ]
+    },
+    {
+      "start": 55235,
+      "end": 55253,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 55253,
+      "end": 55264,
+      "content": " Admitted.\n",
+      "type": "code"
+    },
+    {
+      "start": 55264,
+      "end": 55273,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 55273,
+      "end": 55322,
+      "content": "\n\nSet Printing Implicit.\nCheck @ceval_example2.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 55322,
+      "end": 55716,
+      "content": "(** **** Exercise: 3 stars, standard, optional (pup_to_n)\n\n    Write an Imp program that sums the numbers from [1] to [X]\n    (inclusive: [1 + 2 + ... + X]) in the variable [Y].  Your program\n    should update the state as shown in theorem [pup_to_2_ceval],\n    which you can reverse-engineer to discover the program you should\n    write.  The proof of that theorem will be somewhat lengthy. *)",
+      "type": "exercise_start",
+      "name": "pup_to_n",
+      "stars": 3,
+      "category": "optional"
+    },
+    {
+      "start": 55716,
+      "end": 55746,
+      "content": "\n\nDefinition pup_to_n : com\n  ",
+      "type": "code",
+      "declarations": [
+        "pup_to_n"
+      ]
+    },
+    {
+      "start": 55746,
+      "end": 55799,
+      "content": "(* REPLACE THIS LINE WITH \":= _your_definition_ .\" *)",
+      "type": "comment"
+    },
+    {
+      "start": 55799,
+      "end": 55941,
+      "content": ". Admitted.\n\nTheorem pup_to_2_ceval :\n  (X !-> 2) =[\n    pup_to_n\n  ]=> (X !-> 0 ; Y !-> 3 ; X !-> 1 ; Y !-> 2 ; Y !-> 0 ; X !-> 2).\nProof.\n  ",
+      "type": "code",
+      "declarations": [
+        "pup_to_2_ceval"
+      ]
+    },
+    {
+      "start": 55941,
+      "end": 55959,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 55959,
+      "end": 55970,
+      "content": " Admitted.\n",
+      "type": "code"
+    },
+    {
+      "start": 55970,
+      "end": 55979,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 55979,
+      "end": 55981,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 55981,
+      "end": 56052,
+      "content": "(* ================================================================= *)",
+      "type": "comment"
+    },
+    {
+      "start": 56052,
+      "end": 56053,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 56053,
+      "end": 56088,
+      "content": "(** ** Determinism of Evaluation *)",
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "start": 56088,
+      "end": 56090,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 56090,
+      "end": 56641,
+      "content": "(** Changing from a computational to a relational definition of\n    evaluation is a good move because it frees us from the artificial\n    requirement that evaluation should be a total function.  But it\n    also raises a question: Is the second definition of evaluation\n    really a partial _function_?  Or is it possible that, beginning from\n    the same state [st], we could evaluate some command [c] in\n    different ways to reach two different output states [st1] and\n    [st2]?\n\n    In fact, this cannot happen: [ceval] _is_ a partial function: *)",
+      "type": "prose"
+    },
+    {
+      "start": 56641,
+      "end": 56878,
+      "content": "\n\nTheorem ceval_deterministic: forall c st st1 st2,\n     st =[ c ]=> st1  ->\n     st =[ c ]=> st2 ->\n     st1 = st2.\nProof.\n  intros c st st1 st2 E1 E2.\n  generalize dependent st2.\n  induction E1; intros st2 E2; inversion E2; subst.\n  - ",
+      "type": "code"
+    },
+    {
+      "start": 56878,
+      "end": 56890,
+      "content": "(* E_Skip *)",
+      "type": "comment"
+    },
+    {
+      "start": 56890,
+      "end": 56908,
+      "content": " reflexivity.\n  - ",
+      "type": "code"
+    },
+    {
+      "start": 56908,
+      "end": 56920,
+      "content": "(* E_Asgn *)",
+      "type": "comment"
+    },
+    {
+      "start": 56920,
+      "end": 56938,
+      "content": " reflexivity.\n  - ",
+      "type": "code"
+    },
+    {
+      "start": 56938,
+      "end": 56949,
+      "content": "(* E_Seq *)",
+      "type": "comment"
+    },
+    {
+      "start": 56949,
+      "end": 57019,
+      "content": "\n    rewrite (IHE1_1 st'0 H1) in *.\n    apply IHE1_2. assumption.\n  - ",
+      "type": "code"
+    },
+    {
+      "start": 57019,
+      "end": 57054,
+      "content": "(* E_IfTrue, b evaluates to true *)",
+      "type": "comment"
+    },
+    {
+      "start": 57054,
+      "end": 57089,
+      "content": "\n      apply IHE1. assumption.\n  - ",
+      "type": "code"
+    },
+    {
+      "start": 57089,
+      "end": 57142,
+      "content": "(* E_IfTrue,  b evaluates to false (contradiction) *)",
+      "type": "comment"
+    },
+    {
+      "start": 57142,
+      "end": 57184,
+      "content": "\n      rewrite H in H5. discriminate.\n  - ",
+      "type": "code"
+    },
+    {
+      "start": 57184,
+      "end": 57236,
+      "content": "(* E_IfFalse, b evaluates to true (contradiction) *)",
+      "type": "comment"
+    },
+    {
+      "start": 57236,
+      "end": 57278,
+      "content": "\n      rewrite H in H5. discriminate.\n  - ",
+      "type": "code"
+    },
+    {
+      "start": 57278,
+      "end": 57315,
+      "content": "(* E_IfFalse, b evaluates to false *)",
+      "type": "comment"
+    },
+    {
+      "start": 57315,
+      "end": 57350,
+      "content": "\n      apply IHE1. assumption.\n  - ",
+      "type": "code"
+    },
+    {
+      "start": 57350,
+      "end": 57390,
+      "content": "(* E_WhileFalse, b evaluates to false *)",
+      "type": "comment"
+    },
+    {
+      "start": 57390,
+      "end": 57412,
+      "content": "\n    reflexivity.\n  - ",
+      "type": "code"
+    },
+    {
+      "start": 57412,
+      "end": 57467,
+      "content": "(* E_WhileFalse, b evaluates to true (contradiction) *)",
+      "type": "comment"
+    },
+    {
+      "start": 57467,
+      "end": 57507,
+      "content": "\n    rewrite H in H2. discriminate.\n  - ",
+      "type": "code"
+    },
+    {
+      "start": 57507,
+      "end": 57562,
+      "content": "(* E_WhileTrue, b evaluates to false (contradiction) *)",
+      "type": "comment"
+    },
+    {
+      "start": 57562,
+      "end": 57602,
+      "content": "\n    rewrite H in H4. discriminate.\n  - ",
+      "type": "code"
+    },
+    {
+      "start": 57602,
+      "end": 57640,
+      "content": "(* E_WhileTrue, b evaluates to true *)",
+      "type": "comment"
+    },
+    {
+      "start": 57640,
+      "end": 57713,
+      "content": "\n    rewrite (IHE1_1 st'0 H3) in *.\n    apply IHE1_2. assumption.  Qed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 57713,
+      "end": 57784,
+      "content": "(* ################################################################# *)",
+      "type": "comment"
+    },
+    {
+      "start": 57784,
+      "end": 57785,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 57785,
+      "end": 57822,
+      "content": "(** * Reasoning About Imp Programs *)",
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "start": 57822,
+      "end": 57824,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 57824,
+      "end": 58125,
+      "content": "(** We'll get into more systematic and powerful techniques for\n    reasoning about Imp programs in _Programming Language\n    Foundations_, but we can already do a few things (albeit in a\n    somewhat low-level way) just by working with the bare definitions.\n    This section explores some examples. *)",
+      "type": "prose"
+    },
+    {
+      "start": 58125,
+      "end": 58259,
+      "content": "\n\nTheorem plus2_spec : forall st n st',\n  st X = n ->\n  st =[ plus2 ]=> st' ->\n  st' X = n + 2.\nProof.\n  intros st n st' HX Heval.\n\n  ",
+      "type": "code"
+    },
+    {
+      "start": 58259,
+      "end": 58489,
+      "content": "(** Inverting [Heval] essentially forces Rocq to expand one step of\n      the [ceval] computation -- in this case revealing that [st']\n      must be [st] extended with the new value of [X], since [plus2]\n      is an assignment. *)",
+      "type": "prose"
+    },
+    {
+      "start": 58489,
+      "end": 58565,
+      "content": "\n\n  inversion Heval. subst. clear Heval. simpl.\n  apply t_update_eq.  Qed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 58565,
+      "end": 58686,
+      "content": "(** **** Exercise: 3 stars, standard, optional (XtimesYinZ_spec)\n\n    State and prove a specification of [XtimesYinZ]. *)",
+      "type": "exercise_start",
+      "name": "XtimesYinZ_spec",
+      "stars": 3,
+      "category": "optional"
+    },
+    {
+      "start": 58686,
+      "end": 58688,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 58688,
+      "end": 58706,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 58706,
+      "end": 58708,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 58708,
+      "end": 58747,
+      "content": "(* Do not modify the following line: *)",
+      "type": "comment"
+    },
+    {
+      "start": 58747,
+      "end": 58823,
+      "content": "\nDefinition manual_grade_for_XtimesYinZ_spec : option (nat*string) := None.\n",
+      "type": "code",
+      "declarations": [
+        "manual_grade_for_XtimesYinZ_spec"
+      ]
+    },
+    {
+      "start": 58823,
+      "end": 58832,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 58832,
+      "end": 58834,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 58834,
+      "end": 58911,
+      "content": "(** **** Exercise: 3 stars, standard, especially useful (loop_never_stops) *)",
+      "type": "heading",
+      "level": 4
+    },
+    {
+      "start": 58911,
+      "end": 59114,
+      "content": "\nTheorem loop_never_stops : forall st st',\n  ~(st =[ loop ]=> st').\nProof.\n  intros st st' contra. unfold loop in contra.\n  remember <{ while true do skip end }> as loopdef\n           eqn:Heqloopdef.\n\n  ",
+      "type": "code"
+    },
+    {
+      "start": 59114,
+      "end": 59323,
+      "content": "(** Proceed by induction on the assumed derivation showing that\n      [loopdef] terminates.  Most of the cases are immediately\n      contradictory and so can be solved in one step with\n      [discriminate]. *)",
+      "type": "prose"
+    },
+    {
+      "start": 59323,
+      "end": 59327,
+      "content": "\n\n  ",
+      "type": "code"
+    },
+    {
+      "start": 59327,
+      "end": 59345,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 59345,
+      "end": 59356,
+      "content": " Admitted.\n",
+      "type": "code"
+    },
+    {
+      "start": 59356,
+      "end": 59365,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 59365,
+      "end": 59367,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 59367,
+      "end": 59460,
+      "content": "(** **** Exercise: 3 stars, standard (no_whiles_eqv)\n\n    Consider the following function: *)",
+      "type": "exercise_start",
+      "name": "no_whiles_eqv",
+      "stars": 3,
+      "category": "standard"
+    },
+    {
+      "start": 59460,
+      "end": 59768,
+      "content": "\n\nFixpoint no_whiles (c : com) : bool :=\n  match c with\n  | <{ skip }> =>\n      true\n  | <{ _ := _ }> =>\n      true\n  | <{ c1 ; c2 }> =>\n      andb (no_whiles c1) (no_whiles c2)\n  | <{ if _ then ct else cf end }> =>\n      andb (no_whiles ct) (no_whiles cf)\n  | <{ while _ do _ end }>  =>\n      false\n  end.\n\n",
+      "type": "code",
+      "declarations": [
+        "no_whiles"
+      ]
+    },
+    {
+      "start": 59768,
+      "end": 60042,
+      "content": "(** This predicate yields [true] just on programs that have no while\n    loops.  Using [Inductive], write a property [no_whilesR] such that\n    [no_whilesR c] is provable exactly when [c] is a program with no\n    while loops.  Then prove its equivalence with [no_whiles]. *)",
+      "type": "prose"
+    },
+    {
+      "start": 60042,
+      "end": 60082,
+      "content": "\n\nInductive no_whilesR: com -> Prop :=\n ",
+      "type": "code",
+      "declarations": [
+        "no_whilesR"
+      ]
+    },
+    {
+      "start": 60082,
+      "end": 60100,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 60100,
+      "end": 60185,
+      "content": "\n.\n\nTheorem no_whiles_eqv:\n  forall c, no_whiles c = true <-> no_whilesR c.\nProof.\n  ",
+      "type": "code",
+      "declarations": [
+        "no_whiles_eqv"
+      ]
+    },
+    {
+      "start": 60185,
+      "end": 60203,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 60203,
+      "end": 60214,
+      "content": " Admitted.\n",
+      "type": "code"
+    },
+    {
+      "start": 60214,
+      "end": 60223,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 60223,
+      "end": 60225,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 60225,
+      "end": 60485,
+      "content": "(** **** Exercise: 4 stars, standard (no_whiles_terminating)\n\n    Imp programs that don't involve while loops always terminate.\n    State and prove a theorem [no_whiles_terminating] that says this.\n\n    Use either [no_whiles] or [no_whilesR], as you prefer. *)",
+      "type": "exercise_start",
+      "name": "no_whiles_terminating",
+      "stars": 4,
+      "category": "standard"
+    },
+    {
+      "start": 60485,
+      "end": 60487,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 60487,
+      "end": 60505,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 60505,
+      "end": 60507,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 60507,
+      "end": 60546,
+      "content": "(* Do not modify the following line: *)",
+      "type": "comment"
+    },
+    {
+      "start": 60546,
+      "end": 60628,
+      "content": "\nDefinition manual_grade_for_no_whiles_terminating : option (nat*string) := None.\n",
+      "type": "code",
+      "declarations": [
+        "manual_grade_for_no_whiles_terminating"
+      ]
+    },
+    {
+      "start": 60628,
+      "end": 60637,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 60637,
+      "end": 60639,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 60639,
+      "end": 60710,
+      "content": "(* ################################################################# *)",
+      "type": "comment"
+    },
+    {
+      "start": 60710,
+      "end": 60711,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 60711,
+      "end": 60740,
+      "content": "(** * Additional Exercises *)",
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "start": 60740,
+      "end": 60742,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 60742,
+      "end": 62153,
+      "content": "(** **** Exercise: 3 stars, standard (stack_compiler)\n\n    Old HP Calculators, programming languages like Forth and Postscript,\n    and abstract machines like the Java Virtual Machine all evaluate\n    arithmetic expressions using a _stack_. For instance, the expression\n\n      (2*3)+(3*(4-2))\n\n   would be written as\n\n      2 3 * 3 4 2 - * +\n\n   and evaluated like this (where we show the program being evaluated\n   on the right and the contents of the stack on the left):\n\n      [ ]           |    2 3 * 3 4 2 - * +\n      [2]           |    3 * 3 4 2 - * +\n      [3, 2]        |    * 3 4 2 - * +\n      [6]           |    3 4 2 - * +\n      [3, 6]        |    4 2 - * +\n      [4, 3, 6]     |    2 - * +\n      [2, 4, 3, 6]  |    - * +\n      [2, 3, 6]     |    * +\n      [6, 6]        |    +\n      [12]          |\n\n  The goal of this exercise is to write a small compiler that\n  translates [aexp]s into stack machine instructions.\n\n  The instruction set for our stack language will consist of the\n  following instructions:\n     - [SPush n]: Push the number [n] on the stack.\n     - [SLoad x]: Load the identifier [x] from the store and push it\n                  on the stack\n     - [SPlus]:   Pop the two top numbers from the stack, add them, and\n                  push the result onto the stack.\n     - [SMinus]:  Similar, but subtract the first number from the second.\n     - [SMult]:   Similar, but multiply. *)",
+      "type": "exercise_start",
+      "name": "stack_compiler",
+      "stars": 3,
+      "category": "standard"
+    },
+    {
+      "start": 62153,
+      "end": 62248,
+      "content": "\n\nInductive sinstr : Type :=\n| SPush (n : nat)\n| SLoad (x : string)\n| SPlus\n| SMinus\n| SMult.\n\n",
+      "type": "code",
+      "declarations": [
+        "sinstr"
+      ]
+    },
+    {
+      "start": 62248,
+      "end": 63007,
+      "content": "(** Write a function to evaluate programs in the stack language. It\n    should take as input a state, a stack represented as a list of\n    numbers (top stack item is the head of the list), and a program\n    represented as a list of instructions, and it should return the\n    stack after executing the program.  Test your function on the\n    examples below.\n\n    Note that it is unspecified what to do when encountering an\n    [SPlus], [SMinus], or [SMult] instruction if the stack contains\n    fewer than two elements.  In a sense, it is immaterial what we do,\n    since a correct compiler will never emit such a malformed program.\n    But for sake of later exercises, it would be best to skip the\n    offending instruction and continue with the next one.  *)",
+      "type": "prose"
+    },
+    {
+      "start": 63007,
+      "end": 63130,
+      "content": "\n\nFixpoint s_execute (st : state) (stack : list nat)\n                   (prog : list sinstr)\n                 : list nat\n  ",
+      "type": "code",
+      "declarations": [
+        "s_execute"
+      ]
+    },
+    {
+      "start": 63130,
+      "end": 63183,
+      "content": "(* REPLACE THIS LINE WITH \":= _your_definition_ .\" *)",
+      "type": "comment"
+    },
+    {
+      "start": 63183,
+      "end": 63318,
+      "content": ". Admitted.\n\nCheck s_execute.\n\nExample s_execute1 :\n     s_execute empty_st []\n       [SPush 5; SPush 3; SPush 1; SMinus]\n   = [2; 5].\n",
+      "type": "code",
+      "declarations": [
+        "s_execute1"
+      ]
+    },
+    {
+      "start": 63318,
+      "end": 63336,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 63336,
+      "end": 63454,
+      "content": " Admitted.\n\nExample s_execute2 :\n     s_execute (X !-> 3) [3;4]\n       [SPush 4; SLoad X; SMult; SPlus]\n   = [15; 4].\n",
+      "type": "code",
+      "declarations": [
+        "s_execute2"
+      ]
+    },
+    {
+      "start": 63454,
+      "end": 63472,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 63472,
+      "end": 63484,
+      "content": " Admitted.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 63484,
+      "end": 63681,
+      "content": "(** Next, write a function that compiles an [aexp] into a stack\n    machine program. The effect of running the program should be the\n    same as pushing the value of the expression on the stack. *)",
+      "type": "prose"
+    },
+    {
+      "start": 63681,
+      "end": 63729,
+      "content": "\n\nFixpoint s_compile (e : aexp) : list sinstr\n  ",
+      "type": "code",
+      "declarations": [
+        "s_compile"
+      ]
+    },
+    {
+      "start": 63729,
+      "end": 63782,
+      "content": "(* REPLACE THIS LINE WITH \":= _your_definition_ .\" *)",
+      "type": "comment"
+    },
+    {
+      "start": 63782,
+      "end": 63795,
+      "content": ". Admitted.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 63795,
+      "end": 63882,
+      "content": "(** After you've defined [s_compile], prove the following to test\n    that it works. *)",
+      "type": "prose"
+    },
+    {
+      "start": 63882,
+      "end": 63983,
+      "content": "\n\nExample s_compile1 :\n  s_compile <{ X - (2 * Y) }>\n  = [SLoad X; SPush 2; SLoad Y; SMult; SMinus].\n",
+      "type": "code",
+      "declarations": [
+        "s_compile1"
+      ]
+    },
+    {
+      "start": 63983,
+      "end": 64001,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 64001,
+      "end": 64012,
+      "content": " Admitted.\n",
+      "type": "code"
+    },
+    {
+      "start": 64012,
+      "end": 64021,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 64021,
+      "end": 64023,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 64023,
+      "end": 64076,
+      "content": "(** **** Exercise: 3 stars, standard (execute_app) *)",
+      "type": "exercise_start",
+      "name": "execute_app",
+      "stars": 3,
+      "category": "standard"
+    },
+    {
+      "start": 64076,
+      "end": 64078,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 64078,
+      "end": 64295,
+      "content": "(** Execution can be decomposed in the following sense: executing\n    stack program [p1 ++ p2] is the same as executing [p1], taking\n    the resulting stack, and executing [p2] from that stack. Prove\n    that fact. *)",
+      "type": "prose"
+    },
+    {
+      "start": 64295,
+      "end": 64426,
+      "content": "\n\nTheorem execute_app : forall st p1 p2 stack,\n  s_execute st stack (p1 ++ p2) = s_execute st (s_execute st stack p1) p2.\nProof.\n  ",
+      "type": "code",
+      "declarations": [
+        "execute_app"
+      ]
+    },
+    {
+      "start": 64426,
+      "end": 64444,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 64444,
+      "end": 64456,
+      "content": " Admitted.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 64456,
+      "end": 64465,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 64465,
+      "end": 64467,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 64467,
+      "end": 64531,
+      "content": "(** **** Exercise: 3 stars, standard (stack_compiler_correct) *)",
+      "type": "exercise_start",
+      "name": "stack_compiler_correct",
+      "stars": 3,
+      "category": "standard"
+    },
+    {
+      "start": 64531,
+      "end": 64533,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 64533,
+      "end": 64789,
+      "content": "(** Now we'll prove the correctness of the compiler implemented in the\n    previous exercise.  Begin by proving the following lemma. If it\n    becomes difficult, consider whether your implementation of\n    [s_execute] or [s_compile] could be simplified. *)",
+      "type": "prose"
+    },
+    {
+      "start": 64789,
+      "end": 64907,
+      "content": "\n\nLemma s_compile_correct_aux : forall st e stack,\n  s_execute st stack (s_compile e) = aeval st e :: stack.\nProof.\n  ",
+      "type": "code",
+      "declarations": [
+        "s_compile_correct_aux"
+      ]
+    },
+    {
+      "start": 64907,
+      "end": 64925,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 64925,
+      "end": 64937,
+      "content": " Admitted.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 64937,
+      "end": 65007,
+      "content": "(** The main theorem should be a very easy corollary of that lemma. *)",
+      "type": "prose"
+    },
+    {
+      "start": 65007,
+      "end": 65128,
+      "content": "\n\nTheorem s_compile_correct : forall (st : state) (e : aexp),\n  s_execute st [] (s_compile e) = [ aeval st e ].\nProof.\n  ",
+      "type": "code",
+      "declarations": [
+        "s_compile_correct"
+      ]
+    },
+    {
+      "start": 65128,
+      "end": 65146,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 65146,
+      "end": 65158,
+      "content": " Admitted.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 65158,
+      "end": 65167,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 65167,
+      "end": 65169,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 65169,
+      "end": 66040,
+      "content": "(** **** Exercise: 3 stars, standard, optional (short_circuit)\n\n    Most modern programming languages use a \"short-circuit\" evaluation\n    rule for boolean [and]: to evaluate [BAnd b1 b2], first evaluate\n    [b1].  If it evaluates to [false], then the entire [BAnd]\n    expression evaluates to [false] immediately, without evaluating\n    [b2].  Otherwise, [b2] is evaluated to determine the result of the\n    [BAnd] expression.\n\n    Write an alternate version of [beval] that performs short-circuit\n    evaluation of [BAnd] in this manner, and prove that it is\n    equivalent to [beval].  (N.b. This is only true because expression\n    evaluation in Imp is rather simple.  In a bigger language where\n    evaluating an expression might diverge, the short-circuiting [BAnd]\n    would _not_ be equivalent to the original, since it would make more\n    programs terminate.) *)",
+      "type": "exercise_start",
+      "name": "short_circuit",
+      "stars": 3,
+      "category": "optional"
+    },
+    {
+      "start": 66040,
+      "end": 66042,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 66042,
+      "end": 66068,
+      "content": "(* FILL IN HERE\n\n    [] *)",
+      "type": "comment"
+    },
+    {
+      "start": 66068,
+      "end": 66087,
+      "content": "\n\nModule BreakImp.\n",
+      "type": "code"
+    },
+    {
+      "start": 66087,
+      "end": 66420,
+      "content": "(** **** Exercise: 4 stars, standard, optional (break_imp)\n\n    Imperative languages like C and Java often include a [break] or\n    similar statement for interrupting the execution of loops. In this\n    exercise we consider how to add [break] to Imp.  First, we need to\n    enrich the language of commands with an additional case. *)",
+      "type": "exercise_start",
+      "name": "break_imp",
+      "stars": 4,
+      "category": "optional"
+    },
+    {
+      "start": 66420,
+      "end": 66490,
+      "content": "\n\nInductive com : Type :=\n  | CSkip\n  | CBreak                        ",
+      "type": "code",
+      "declarations": [
+        "com"
+      ]
+    },
+    {
+      "start": 66490,
+      "end": 66504,
+      "content": "(* <--- NEW *)",
+      "type": "comment"
+    },
+    {
+      "start": 66504,
+      "end": 67456,
+      "content": "\n  | CAsgn (x : string) (a : aexp)\n  | CSeq (c1 c2 : com)\n  | CIf (b : bexp) (c1 c2 : com)\n  | CWhile (b : bexp) (c : com).\n\nNotation \"'break'\" := CBreak (in custom com at level 0) : com_scope.\nNotation \"'skip'\"  := CSkip\n  (in custom com at level 0) : com_scope.\nNotation \"x := y\"  := (CAsgn x y)\n  (in custom com at level 0, x constr at level 0, y at level 85, no associativity,\n    format \"x  :=  y\") : com_scope.\nNotation \"x ; y\" := (CSeq x y)\n  (in custom com at level 90,\n    right associativity,\n    format \"'[v' x ; '/' y ']'\") : com_scope.\nNotation \"'if' x 'then' y 'else' z 'end'\" := (CIf x y z)\n  (in custom com at level 89, x at level 99, y at level 99, z at level 99,\n    format \"'[v' 'if'  x  'then' '/  ' y '/' 'else' '/  ' z '/' 'end' ']'\") : com_scope.\nNotation \"'while' x 'do' y 'end'\" := (CWhile x y)\n  (in custom com at level 89, x at level 99, y at level 99,\n    format \"'[v' 'while'  x  'do' '/  ' y '/' 'end' ']'\") : com_scope.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 67456,
+      "end": 68488,
+      "content": "(** Next, we need to define the behavior of [break].  Informally,\n    whenever [break] is executed in a sequence of commands, it stops\n    the execution of that sequence and signals that the innermost\n    enclosing loop should terminate.  (If there aren't any\n    enclosing loops, then the whole program simply terminates.)  The\n    final state should be the same as the one in which the [break]\n    statement was executed.\n\n    One important point is what to do when there are multiple loops\n    enclosing a given [break]. In those cases, [break] should only\n    terminate the _innermost_ loop. Thus, after executing the\n    following...\n\n       X := 0;\n       Y := 1;\n       while 0 <> Y do\n         while true do\n           break\n         end;\n         X := 1;\n         Y := Y - 1\n       end\n\n    ... the value of [X] should be [1], and not [0].\n\n    One way of expressing this behavior is to add another parameter to\n    the evaluation relation that specifies whether evaluation of a\n    command executes a [break] statement: *)",
+      "type": "prose"
+    },
+    {
+      "start": 68488,
+      "end": 68770,
+      "content": "\n\nInductive result : Type :=\n  | SContinue\n  | SBreak.\n\nReserved Notation\n         \"st0 '=[' c ']=>' st1 '/' s\"\n         (at level 40, c custom com at level 99,\n          st0 constr, st1 constr at next level,\n          format \"'[hv' st0  =[ '/  ' '[' c ']' '/' ]=>  st1 / s ']'\").\n\n",
+      "type": "code",
+      "declarations": [
+        "result"
+      ]
+    },
+    {
+      "start": 68770,
+      "end": 70957,
+      "content": "(** Intuitively, [st =[ c ]=> st' / s] means that, if [c] is started in\n    state [st], then it terminates in state [st'] and either signals\n    that the innermost surrounding loop (or the whole program) should\n    exit immediately ([s = SBreak]) or that execution should continue\n    normally ([s = SContinue]).\n\n    The definition of the \"[st =[ c ]=> st' / s]\" relation is very\n    similar to the one we gave above for the regular evaluation\n    relation ([st =[ c ]=> st']) -- we just need to handle the\n    termination signals appropriately:\n\n    - If the command is [skip], then the state doesn't change and\n      execution of any enclosing loop can continue normally.\n\n    - If the command is [break], the state stays unchanged but we\n      signal a [SBreak].\n\n    - If the command is an assignment, then we update the binding for\n      that variable in the state accordingly and signal that execution\n      can continue normally.\n\n    - If the command is of the form [if b then c1 else c2 end], then\n      the state is updated as in the original semantics of Imp, except\n      that we also propagate the signal from the execution of\n      whichever branch was taken.\n\n    - If the command is a sequence [c1 ; c2], we first execute\n      [c1].  If this yields a [SBreak], we skip the execution of [c2]\n      and propagate the [SBreak] signal to the surrounding context;\n      the resulting state is the same as the one obtained by\n      executing [c1] alone. Otherwise, we execute [c2] on the state\n      obtained after executing [c1], and propagate the signal\n      generated there.\n\n    - Finally, for a loop of the form [while b do c end], the\n      semantics is almost the same as before. The only difference is\n      that, when [b] evaluates to true, we execute [c] and check the\n      signal that it raises.  If that signal is [SContinue], then the\n      execution proceeds as in the original semantics. Otherwise, we\n      stop the execution of the loop, and the resulting state is the\n      same as the one resulting from the execution of the current\n      iteration.  In either case, since [break] only terminates the\n      innermost loop, [while] signals [SContinue]. *)",
+      "type": "prose"
+    },
+    {
+      "start": 70957,
+      "end": 70959,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 70959,
+      "end": 71050,
+      "content": "(** Based on the above description, complete the definition of the\n    [ceval] relation. *)",
+      "type": "prose"
+    },
+    {
+      "start": 71050,
+      "end": 71176,
+      "content": "\n\nInductive ceval : com -> state -> result -> state -> Prop :=\n  | E_Skip : forall st,\n      st =[ CSkip ]=> st / SContinue\n  ",
+      "type": "code",
+      "declarations": [
+        "ceval"
+      ]
+    },
+    {
+      "start": 71176,
+      "end": 71194,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 71194,
+      "end": 71256,
+      "content": "\n\n  where \"st '=[' c ']=>' st' '/' s\" := (ceval c st s st').\n\n",
+      "type": "code"
+    },
+    {
+      "start": 71256,
+      "end": 71328,
+      "content": "(** Now prove the following properties of your definition of [ceval]: *)",
+      "type": "prose"
+    },
+    {
+      "start": 71328,
+      "end": 71431,
+      "content": "\n\nTheorem break_ignore : forall c st st' s,\n     st =[ break; c ]=> st' / s ->\n     st = st'.\nProof.\n  ",
+      "type": "code",
+      "declarations": [
+        "break_ignore"
+      ]
+    },
+    {
+      "start": 71431,
+      "end": 71449,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 71449,
+      "end": 71573,
+      "content": " Admitted.\n\nTheorem while_continue : forall b c st st' s,\n  st =[ while b do c end ]=> st' / s ->\n  s = SContinue.\nProof.\n  ",
+      "type": "code",
+      "declarations": [
+        "while_continue"
+      ]
+    },
+    {
+      "start": 71573,
+      "end": 71591,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 71591,
+      "end": 71761,
+      "content": " Admitted.\n\nTheorem while_stops_on_break : forall b c st st',\n  beval st b = true ->\n  st =[ c ]=> st' / SBreak ->\n  st =[ while b do c end ]=> st' / SContinue.\nProof.\n  ",
+      "type": "code",
+      "declarations": [
+        "while_stops_on_break"
+      ]
+    },
+    {
+      "start": 71761,
+      "end": 71779,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 71779,
+      "end": 71957,
+      "content": " Admitted.\n\nTheorem seq_continue : forall c1 c2 st st' st'',\n  st =[ c1 ]=> st' / SContinue ->\n  st' =[ c2 ]=> st'' / SContinue ->\n  st =[ c1 ; c2 ]=> st'' / SContinue.\nProof.\n  ",
+      "type": "code",
+      "declarations": [
+        "seq_continue"
+      ]
+    },
+    {
+      "start": 71957,
+      "end": 71975,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 71975,
+      "end": 72111,
+      "content": " Admitted.\n\nTheorem seq_stops_on_break : forall c1 c2 st st',\n  st =[ c1 ]=> st' / SBreak ->\n  st =[ c1 ; c2 ]=> st' / SBreak.\nProof.\n  ",
+      "type": "code",
+      "declarations": [
+        "seq_stops_on_break"
+      ]
+    },
+    {
+      "start": 72111,
+      "end": 72129,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 72129,
+      "end": 72140,
+      "content": " Admitted.\n",
+      "type": "code"
+    },
+    {
+      "start": 72140,
+      "end": 72149,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 72149,
+      "end": 72151,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 72151,
+      "end": 72219,
+      "content": "(** **** Exercise: 3 stars, advanced, optional (while_break_true) *)",
+      "type": "exercise_start",
+      "name": "while_break_true",
+      "stars": 3,
+      "category": "optional"
+    },
+    {
+      "start": 72219,
+      "end": 72388,
+      "content": "\nTheorem while_break_true : forall b c st st',\n  st =[ while b do c end ]=> st' / SContinue ->\n  beval st' b = true ->\n  exists st'', st'' =[ c ]=> st' / SBreak.\nProof.\n",
+      "type": "code",
+      "declarations": [
+        "while_break_true"
+      ]
+    },
+    {
+      "start": 72388,
+      "end": 72406,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 72406,
+      "end": 72417,
+      "content": " Admitted.\n",
+      "type": "code"
+    },
+    {
+      "start": 72417,
+      "end": 72426,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 72426,
+      "end": 72428,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 72428,
+      "end": 72499,
+      "content": "(** **** Exercise: 4 stars, advanced, optional (ceval_deterministic) *)",
+      "type": "exercise_start",
+      "name": "ceval_deterministic",
+      "stars": 4,
+      "category": "optional"
+    },
+    {
+      "start": 72499,
+      "end": 72656,
+      "content": "\nTheorem ceval_deterministic: forall (c:com) st st1 st2 s1 s2,\n     st =[ c ]=> st1 / s1 ->\n     st =[ c ]=> st2 / s2 ->\n     st1 = st2 /\\ s1 = s2.\nProof.\n  ",
+      "type": "code",
+      "declarations": [
+        "ceval_deterministic"
+      ]
+    },
+    {
+      "start": 72656,
+      "end": 72674,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 72674,
+      "end": 72686,
+      "content": " Admitted.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 72686,
+      "end": 72695,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 72695,
+      "end": 72711,
+      "content": "\nEnd BreakImp.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 72711,
+      "end": 73463,
+      "content": "(** **** Exercise: 4 stars, standard, optional (add_for_loop)\n\n    Add C-style [for] loops to the language of commands, update the\n    [ceval] definition to define the semantics of [for] loops, and add\n    cases for [for] loops as needed so that all the proofs in this\n    file are accepted by Rocq.\n\n    A [for] loop should be parameterized by (a) a statement executed\n    initially, (b) a test that is run on each iteration of the loop to\n    determine whether the loop should continue, (c) a statement\n    executed at the end of each loop iteration, and (d) a statement\n    that makes up the body of the loop.  (You don't need to worry\n    about making up a concrete Notation for [for] loops, but feel free\n    to play with this too if you like.) *)",
+      "type": "exercise_start",
+      "name": "add_for_loop",
+      "stars": 4,
+      "category": "optional"
+    },
+    {
+      "start": 73463,
+      "end": 73465,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 73465,
+      "end": 73491,
+      "content": "(* FILL IN HERE\n\n    [] *)",
+      "type": "comment"
+    },
+    {
+      "start": 73491,
+      "end": 73493,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 73493,
+      "end": 73515,
+      "content": "(* 2026-08-24 10:03 *)",
+      "type": "comment"
+    },
+    {
+      "start": 73515,
+      "end": 73516,
+      "content": "\n",
+      "type": "code"
+    }
+  ]
+}

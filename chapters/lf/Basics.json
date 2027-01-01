@@ -1,0 +1,3658 @@
+{
+  "volume": "lf",
+  "chapter": "Basics",
+  "title": "Basics: Functional Programming in Rocq",
+  "order": 1,
+  "imports": "",
+  "blocks": [
+    {
+      "start": 0,
+      "end": 47,
+      "content": "(** * Basics: Functional Programming in Rocq *)",
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "start": 47,
+      "end": 49,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 49,
+      "end": 290,
+      "content": "(* REMINDER:\n\n          #####################################################\n          ###  PLEASE DO NOT DISTRIBUTE SOLUTIONS PUBLICLY  ###\n          #####################################################\n\n   (See the [Preface] for why.)\n*)",
+      "type": "comment"
+    },
+    {
+      "start": 290,
+      "end": 292,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 292,
+      "end": 363,
+      "content": "(* ################################################################# *)",
+      "type": "comment"
+    },
+    {
+      "start": 363,
+      "end": 364,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 364,
+      "end": 385,
+      "content": "(** * Introduction *)",
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "start": 385,
+      "end": 387,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 387,
+      "end": 1934,
+      "content": "(** The _functional style_ of programming is founded on simple,\n    everyday mathematical intuitions: If a procedure or method has no\n    side effects, then (ignoring efficiency) all we need to understand\n    about it is how it maps inputs to outputs -- that is, we can think\n    of it as just a concrete method for computing a mathematical\n    function.  This is one sense of the word \"functional\" in\n    \"functional programming.\"  The direct connection between programs\n    and simple mathematical objects supports both formal correctness\n    proofs and sound informal reasoning about program behavior.\n\n    The other sense in which functional programming is \"functional\" is\n    that it emphasizes the use of functions as _first-class_ values --\n    i.e., values that can be passed as arguments to other functions,\n    returned as results, included in data structures, etc.  The\n    recognition that functions can be treated as data gives rise to a\n    host of useful and powerful programming idioms.\n\n    Other common features of functional languages include _algebraic\n    data types_ and _pattern matching_, which make it easy to\n    construct and manipulate rich data structures, and _polymorphic\n    type systems_ supporting abstraction and code reuse.  Rocq offers\n    all of these features.\n\n    The first half of this chapter introduces some key elements of\n    Rocq's native functional programming language, _Gallina_.  The\n    second half introduces some basic _tactics_ that can be used to\n    prove properties of Gallina programs. *)",
+      "type": "prose"
+    },
+    {
+      "start": 1934,
+      "end": 1936,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 1936,
+      "end": 2007,
+      "content": "(* ################################################################# *)",
+      "type": "comment"
+    },
+    {
+      "start": 2007,
+      "end": 2008,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 2008,
+      "end": 2047,
+      "content": "(** * Homework Submission Guidelines *)",
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "start": 2047,
+      "end": 2049,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 2049,
+      "end": 4597,
+      "content": "(** If you are using _Software Foundations_ in a course, your\n    instructor may use automatic scripts to help grade your homework\n    assignments.  In order for these scripts to work correctly (and\n    ensure that you get full credit for your work!), please be\n    careful to follow these rules:\n\n      - Do not change the names of exercises. Otherwise the grading\n        scripts will be unable to find your solution.\n      - Do not delete exercises.  If you skip an exercise (e.g.,\n        because it is marked \"optional,\" or because you can't solve it),\n        it is OK to leave a partial proof in your [.v] file; in\n        this case, please make sure it ends with the keyword [Admitted]\n        (not, for example, [Abort]).\n      - It is fine to use additional definitions (of helper functions,\n        useful lemmas, etc.) in your solutions.  You can put these\n        before the theorem you are asked to prove.\n      - If you introduce a helper lemma that you end up being unable\n        to prove, hence end it with [Admitted], then make sure to also\n        end the main theorem in which you use it with [Admitted], not\n        [Qed].  This will make sure you get partial credit if you\n        use that main theorem to solve a later exercise.\n\n    You will also notice that each chapter (e.g., [Basics.v]) is\n    accompanied by a _test script_ (e.g., [BasicsTest.v]) that\n    automatically calculates points for the finished homework problems\n    in the chapter.  These scripts are mostly for the auto-grading\n    tools, but you may also want to use them to double-check that your\n    file is well formatted before handing it in.  In a terminal\n    window, either type \"[make BasicsTest.vo]\" or do the following:\n\n       rocq compile -Q . LF Basics.v\n       rocq compile -Q . LF BasicsTest.v\n\n    See the end of this chapter for more information about how to interpret\n    the output of test scripts.\n\n    There is no need to hand in [BasicsTest.v] itself (or [Preface.v]).\n\n    If your class is using the Canvas system to hand in assignments...\n      - If you submit multiple versions of the assignment, you may\n        notice that they are given different names.  This is fine: The\n        most recent submission is the one that will be graded.\n      - If you are handing in multiple files at the same time (i.e.,\n        if more than one chapter is assigned in the same week), you\n        should make a _single_ submission with all the files at once\n        by using the \"Add another file\" button just above the comment\n        box. *)",
+      "type": "prose"
+    },
+    {
+      "start": 4597,
+      "end": 4599,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 4599,
+      "end": 4670,
+      "content": "(* ################################################################# *)",
+      "type": "comment"
+    },
+    {
+      "start": 4670,
+      "end": 4671,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 4671,
+      "end": 4698,
+      "content": "(** * Data and Functions *)",
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "start": 4698,
+      "end": 4700,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 4700,
+      "end": 4771,
+      "content": "(* ================================================================= *)",
+      "type": "comment"
+    },
+    {
+      "start": 4771,
+      "end": 4772,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 4772,
+      "end": 4798,
+      "content": "(** ** Enumerated Types *)",
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "start": 4798,
+      "end": 4800,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 4800,
+      "end": 5572,
+      "content": "(** One notable thing about Rocq is that its set of built-in\n    features is _extremely_ small.  For example, instead of the usual\n    palette of atomic data types (booleans, integers, strings, etc.),\n    Rocq offers a powerful mechanism for defining new data types from\n    scratch, with all these familiar types as instances.\n\n    Naturally, the Rocq distribution also comes with an extensive\n    standard library providing definitions of booleans, numbers, and\n    many common data structures like lists and hash tables.  But there\n    is nothing magic or primitive about these library definitions.  To\n    illustrate this, in this course we will explicitly recapitulate\n    almost all the definitions we need, rather than getting them\n    from the standard library. *)",
+      "type": "prose"
+    },
+    {
+      "start": 5572,
+      "end": 5574,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 5574,
+      "end": 5645,
+      "content": "(* ================================================================= *)",
+      "type": "comment"
+    },
+    {
+      "start": 5645,
+      "end": 5646,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 5646,
+      "end": 5672,
+      "content": "(** ** Days of the Week *)",
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "start": 5672,
+      "end": 5674,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 5674,
+      "end": 5873,
+      "content": "(** To see how the datatype definition mechanism works, let's\n    start with a very simple example.  The following declaration tells\n    Rocq that we are defining a set of data values -- a _type_. *)",
+      "type": "prose"
+    },
+    {
+      "start": 5873,
+      "end": 5986,
+      "content": "\n\nInductive day : Type :=\n  | monday\n  | tuesday\n  | wednesday\n  | thursday\n  | friday\n  | saturday\n  | sunday.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 5986,
+      "end": 6148,
+      "content": "(** The new type is called [day], and its members are [monday],\n    [tuesday], etc.\n\n    Having defined [day], we can write functions that operate on\n    days. *)",
+      "type": "prose"
+    },
+    {
+      "start": 6148,
+      "end": 6392,
+      "content": "\n\nDefinition next_working_day (d:day) : day :=\n  match d with\n  | monday    => tuesday\n  | tuesday   => wednesday\n  | wednesday => thursday\n  | thursday  => friday\n  | friday    => monday\n  | saturday  => monday\n  | sunday    => monday\n  end.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 6392,
+      "end": 6743,
+      "content": "(** Note that the argument and return types of this function are\n    explicitly declared on the first line.  Like most functional\n    programming languages, Rocq can often figure out these types for\n    itself when they are not given explicitly -- i.e., it can do _type\n    inference_ -- but we'll generally include them to make reading\n    easier. *)",
+      "type": "prose"
+    },
+    {
+      "start": 6743,
+      "end": 6745,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 6745,
+      "end": 7005,
+      "content": "(** Having defined a function, we can check that it works on\n    some examples.  There are actually three different ways to do\n    examples in Rocq.  First, we can use the command [Compute] to\n    evaluate a compound expression involving [next_working_day]. *)",
+      "type": "prose"
+    },
+    {
+      "start": 7005,
+      "end": 7042,
+      "content": "\n\nCompute (next_working_day friday).\n",
+      "type": "code"
+    },
+    {
+      "start": 7042,
+      "end": 7064,
+      "content": "(* ==> monday : day *)",
+      "type": "comment"
+    },
+    {
+      "start": 7064,
+      "end": 7122,
+      "content": "\n\nCompute (next_working_day (next_working_day saturday)).\n",
+      "type": "code"
+    },
+    {
+      "start": 7122,
+      "end": 7145,
+      "content": "(* ==> tuesday : day *)",
+      "type": "comment"
+    },
+    {
+      "start": 7145,
+      "end": 7147,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 7147,
+      "end": 7534,
+      "content": "(** (We show Rocq's responses in comments; if you have a computer\n    handy, this would be an excellent moment to fire up the Rocq\n    interpreter under your favorite IDE (see the [Preface] for\n    installation instructions) and try it for yourself.  Load this\n    file, [Basics.v], from the book's Rocq sources, find the above\n    example, submit it to Rocq, and observe the result.) *)",
+      "type": "prose"
+    },
+    {
+      "start": 7534,
+      "end": 7536,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 7536,
+      "end": 7635,
+      "content": "(** Second, we can record what we _expect_ the result to be in the\n    form of a Rocq \"example\": *)",
+      "type": "prose"
+    },
+    {
+      "start": 7635,
+      "end": 7729,
+      "content": "\n\nExample test_next_working_day:\n  (next_working_day (next_working_day saturday)) = tuesday.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 7729,
+      "end": 8016,
+      "content": "(** This declaration does two things: it makes an assertion\n    (that the second working day after [saturday] is [tuesday]), and it\n    gives the assertion a name that can be used to refer to it later.\n    Having made the assertion, we can also ask Rocq to _verify_ it, like\n    this: *)",
+      "type": "prose"
+    },
+    {
+      "start": 8016,
+      "end": 8052,
+      "content": "\n\nProof. simpl. reflexivity.  Qed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 8052,
+      "end": 8279,
+      "content": "(** The details are not important just now, but essentially this\n    little script can be read as \"The assertion we've just made can be\n    proved by observing that both sides of the equality evaluate to\n    the same thing.\" *)",
+      "type": "prose"
+    },
+    {
+      "start": 8279,
+      "end": 8281,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 8281,
+      "end": 8967,
+      "content": "(** Third, we can ask Rocq to _extract_, from our [Definition], a\n    program in a more conventional programming language (OCaml,\n    Scheme, or Haskell) with a high-performance compiler.  This\n    facility is very useful, since it gives us a path from\n    proved-correct algorithms written in Gallina to efficient machine\n    code.\n\n    (Of course, we are trusting the correctness of the\n    OCaml/Haskell/Scheme compiler, and of Rocq's extraction facility\n    itself, but this is still a big step forward from the way most\n    software is developed today!)\n\n    Indeed, this is one of the main uses for which Rocq was developed.\n    We'll come back to this topic in later chapters. *)",
+      "type": "prose"
+    },
+    {
+      "start": 8967,
+      "end": 8969,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 8969,
+      "end": 9252,
+      "content": "(** The [Require Export] statement on the next line tells Rocq to use\n    the [String] module from the standard library.  We'll use strings\n    for various things in later chapters, but we need to [Require] it here so\n    that the grading scripts can use it for internal purposes. *)",
+      "type": "prose"
+    },
+    {
+      "start": 9252,
+      "end": 9289,
+      "content": "\nFrom Stdlib Require Export String.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 9289,
+      "end": 9360,
+      "content": "(* ================================================================= *)",
+      "type": "comment"
+    },
+    {
+      "start": 9360,
+      "end": 9361,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 9361,
+      "end": 9379,
+      "content": "(** ** Booleans *)",
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "start": 9379,
+      "end": 9381,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 9381,
+      "end": 9533,
+      "content": "(** Following the pattern of the days of the week above, we can\n    define the standard type [bool] of booleans, with members [true]\n    and [false]. *)",
+      "type": "prose"
+    },
+    {
+      "start": 9533,
+      "end": 9581,
+      "content": "\n\nInductive bool : Type :=\n  | true\n  | false.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 9581,
+      "end": 9656,
+      "content": "(** Functions over booleans can be defined in the same way as\n    above: *)",
+      "type": "prose"
+    },
+    {
+      "start": 9656,
+      "end": 9958,
+      "content": "\n\nDefinition negb (b:bool) : bool :=\n  match b with\n  | true => false\n  | false => true\n  end.\n\nDefinition andb (b1:bool) (b2:bool) : bool :=\n  match b1 with\n  | true => b2\n  | false => false\n  end.\n\nDefinition orb (b1:bool) (b2:bool) : bool :=\n  match b1 with\n  | true => true\n  | false => b2\n  end.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 9958,
+      "end": 10323,
+      "content": "(** (Although we are rolling our own booleans here for the sake\n    of building up everything from scratch, Rocq does, of course,\n    provide a default implementation of the booleans, together with a\n    multitude of useful functions and lemmas.  Wherever possible,\n    we've named our own definitions and theorems to match the ones in\n    the standard library.) *)",
+      "type": "prose"
+    },
+    {
+      "start": 10323,
+      "end": 10325,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 10325,
+      "end": 10622,
+      "content": "(** The last two of these illustrate Rocq's syntax for\n    multi-argument function definitions.  The corresponding\n    multi-argument _application_ syntax is illustrated by the\n    following \"unit tests,\" which constitute a complete specification\n    -- a truth table -- for the [orb] function: *)",
+      "type": "prose"
+    },
+    {
+      "start": 10622,
+      "end": 10942,
+      "content": "\n\nExample test_orb1:  (orb true  false) = true.\nProof. simpl. reflexivity.  Qed.\nExample test_orb2:  (orb false false) = false.\nProof. simpl. reflexivity.  Qed.\nExample test_orb3:  (orb false true)  = true.\nProof. simpl. reflexivity.  Qed.\nExample test_orb4:  (orb true  true)  = true.\nProof. simpl. reflexivity.  Qed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 10942,
+      "end": 11154,
+      "content": "(** We can also introduce more familiar and readable infix\n    syntax for the boolean operations we have just defined. The\n    [Notation] command defines a new symbolic notation for an existing\n    definition. *)",
+      "type": "prose"
+    },
+    {
+      "start": 11154,
+      "end": 11306,
+      "content": "\n\nNotation \"x && y\" := (andb x y).\nNotation \"x || y\" := (orb x y).\n\nExample test_orb5:  false || false || true = true.\nProof. simpl. reflexivity. Qed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 11306,
+      "end": 11675,
+      "content": "(** _A note on notation_: In [.v] files, we use square brackets\n    to delimit fragments of Rocq code within comments; this\n    convention, also used by the [rocq doc] documentation tool, keeps\n    them visually separate from the surrounding text.  In the HTML\n    version of the files, these pieces of text appear in a different\n    font (and without the brackets). *)",
+      "type": "prose"
+    },
+    {
+      "start": 11675,
+      "end": 11677,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 11677,
+      "end": 11815,
+      "content": "(** These examples are also an opportunity to introduce one more\n    feature of Rocq's programming language: conditional expressions... *)",
+      "type": "prose"
+    },
+    {
+      "start": 11815,
+      "end": 12039,
+      "content": "\n\nDefinition negb' (b:bool) : bool :=\n  if b then false\n  else true.\n\nDefinition andb' (b1:bool) (b2:bool) : bool :=\n  if b1 then b2\n  else false.\n\nDefinition orb' (b1:bool) (b2:bool) : bool :=\n  if b1 then true\n  else b2.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 12039,
+      "end": 12550,
+      "content": "(** Rocq's conditionals are exactly like those found in any other\n    language, with one small generalization:\n\n    Since the [bool] type is not built in, Rocq actually supports\n    conditional expressions over _any_ inductively defined type with\n    exactly two clauses in its definition.  The guard is considered\n    true if it evaluates to the \"constructor\" of the first clause of\n    the [Inductive] definition (which happens to be called [true] in\n    this case) and false if it evaluates to the second. *)",
+      "type": "prose"
+    },
+    {
+      "start": 12550,
+      "end": 12552,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 12552,
+      "end": 12773,
+      "content": "(** For example we can define the following datatype [bw], with\n    two constructors representing black ([b]) and white ([w]) and\n    define a function [invert] that inverts values of this type using\n    a conditional. *)",
+      "type": "prose"
+    },
+    {
+      "start": 12773,
+      "end": 12926,
+      "content": "\n\nInductive bw : Type :=\n  | bw_black\n  | bw_white.\n\nDefinition invert (x: bw) : bw :=\n  if x then bw_white\n  else bw_black.\n\nCompute (invert bw_black).\n",
+      "type": "code"
+    },
+    {
+      "start": 12926,
+      "end": 12949,
+      "content": "(* ==> bw_white : bw *)",
+      "type": "comment"
+    },
+    {
+      "start": 12949,
+      "end": 12978,
+      "content": "\n\nCompute (invert bw_white).\n",
+      "type": "code"
+    },
+    {
+      "start": 12978,
+      "end": 13001,
+      "content": "(* ==> bw_black : bw *)",
+      "type": "comment"
+    },
+    {
+      "start": 13001,
+      "end": 13003,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 13003,
+      "end": 13961,
+      "content": "(** **** Exercise: 1 star, standard (nandb)\n\n    The [Admitted] command can be used as a placeholder for an\n    incomplete proof.  We use it in exercises to indicate the parts\n    that we're leaving for you -- i.e., your job is to replace\n    [Admitted]s with real proofs.\n\n    Remove \"[Admitted.]\" below and complete the definition of the\n    following function; then make sure that the [Example] assertions\n    below can each be verified by Rocq.  (I.e., fill in each proof,\n    following the model of the [orb] tests above, and make sure Rocq\n    accepts it.) The function should return [true] if either or both\n    of its inputs are [false].\n\n    Hint: if [simpl] will not simplify the goal in your proof, it's\n    probably because you defined [nandb] without using a [match]\n    expression. Try a different definition of [nandb], or just skip\n    over [simpl] and go directly to [reflexivity]. We'll explain\n    what's happening later in the chapter. *)",
+      "type": "exercise_start",
+      "name": "nandb",
+      "stars": 1,
+      "category": "standard"
+    },
+    {
+      "start": 13961,
+      "end": 14009,
+      "content": "\n\nDefinition nandb (b1:bool) (b2:bool) : bool\n  ",
+      "type": "code",
+      "declarations": [
+        "nandb"
+      ]
+    },
+    {
+      "start": 14009,
+      "end": 14062,
+      "content": "(* REPLACE THIS LINE WITH \":= _your_definition_ .\" *)",
+      "type": "comment"
+    },
+    {
+      "start": 14062,
+      "end": 14137,
+      "content": ". Admitted.\n\nExample test_nandb1:               (nandb true false) = true.\n",
+      "type": "code",
+      "declarations": [
+        "test_nandb1"
+      ]
+    },
+    {
+      "start": 14137,
+      "end": 14155,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 14155,
+      "end": 14229,
+      "content": " Admitted.\nExample test_nandb2:               (nandb false false) = true.\n",
+      "type": "code",
+      "declarations": [
+        "test_nandb2"
+      ]
+    },
+    {
+      "start": 14229,
+      "end": 14247,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 14247,
+      "end": 14320,
+      "content": " Admitted.\nExample test_nandb3:               (nandb false true) = true.\n",
+      "type": "code",
+      "declarations": [
+        "test_nandb3"
+      ]
+    },
+    {
+      "start": 14320,
+      "end": 14338,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 14338,
+      "end": 14411,
+      "content": " Admitted.\nExample test_nandb4:               (nandb true true) = false.\n",
+      "type": "code",
+      "declarations": [
+        "test_nandb4"
+      ]
+    },
+    {
+      "start": 14411,
+      "end": 14429,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 14429,
+      "end": 14440,
+      "content": " Admitted.\n",
+      "type": "code"
+    },
+    {
+      "start": 14440,
+      "end": 14449,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 14449,
+      "end": 14451,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 14451,
+      "end": 14647,
+      "content": "(** **** Exercise: 1 star, standard (andb3)\n\n    Do the same for the [andb3] function below. This function should\n    return [true] when all of its inputs are [true], and [false]\n    otherwise. *)",
+      "type": "exercise_start",
+      "name": "andb3",
+      "stars": 1,
+      "category": "standard"
+    },
+    {
+      "start": 14647,
+      "end": 14705,
+      "content": "\n\nDefinition andb3 (b1:bool) (b2:bool) (b3:bool) : bool\n  ",
+      "type": "code",
+      "declarations": [
+        "andb3"
+      ]
+    },
+    {
+      "start": 14705,
+      "end": 14758,
+      "content": "(* REPLACE THIS LINE WITH \":= _your_definition_ .\" *)",
+      "type": "comment"
+    },
+    {
+      "start": 14758,
+      "end": 14839,
+      "content": ". Admitted.\n\nExample test_andb31:                 (andb3 true true true) = true.\n",
+      "type": "code",
+      "declarations": [
+        "test_andb31"
+      ]
+    },
+    {
+      "start": 14839,
+      "end": 14857,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 14857,
+      "end": 14938,
+      "content": " Admitted.\nExample test_andb32:                 (andb3 false true true) = false.\n",
+      "type": "code",
+      "declarations": [
+        "test_andb32"
+      ]
+    },
+    {
+      "start": 14938,
+      "end": 14956,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 14956,
+      "end": 15037,
+      "content": " Admitted.\nExample test_andb33:                 (andb3 true false true) = false.\n",
+      "type": "code",
+      "declarations": [
+        "test_andb33"
+      ]
+    },
+    {
+      "start": 15037,
+      "end": 15055,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 15055,
+      "end": 15136,
+      "content": " Admitted.\nExample test_andb34:                 (andb3 true true false) = false.\n",
+      "type": "code",
+      "declarations": [
+        "test_andb34"
+      ]
+    },
+    {
+      "start": 15136,
+      "end": 15154,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 15154,
+      "end": 15165,
+      "content": " Admitted.\n",
+      "type": "code"
+    },
+    {
+      "start": 15165,
+      "end": 15174,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 15174,
+      "end": 15176,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 15176,
+      "end": 15247,
+      "content": "(* ================================================================= *)",
+      "type": "comment"
+    },
+    {
+      "start": 15247,
+      "end": 15248,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 15248,
+      "end": 15263,
+      "content": "(** ** Types *)",
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "start": 15263,
+      "end": 15265,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 15265,
+      "end": 15424,
+      "content": "(** Every expression in Rocq has a type describing what sort of\n    thing it computes. The [Check] command asks Rocq to print the type\n    of an expression. *)",
+      "type": "prose"
+    },
+    {
+      "start": 15424,
+      "end": 15438,
+      "content": "\n\nCheck true.\n",
+      "type": "code"
+    },
+    {
+      "start": 15438,
+      "end": 15460,
+      "content": "(* ===> true : bool *)",
+      "type": "comment"
+    },
+    {
+      "start": 15460,
+      "end": 15462,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 15462,
+      "end": 15650,
+      "content": "(** If the thing after [Check] is followed by a colon and a type\n    declaration, Rocq will verify that the type of the expression\n    matches the given type and signal an error if not. *)",
+      "type": "prose"
+    },
+    {
+      "start": 15650,
+      "end": 15702,
+      "content": "\n\nCheck true\n  : bool.\nCheck (negb true)\n  : bool.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 15702,
+      "end": 15873,
+      "content": "(** Functions like [negb] itself are also data values, just like\n    [true] and [false].  Their types are called _function types_, and\n    they are written with arrows. *)",
+      "type": "prose"
+    },
+    {
+      "start": 15873,
+      "end": 15905,
+      "content": "\n\nCheck negb\n  : bool -> bool.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 15905,
+      "end": 16273,
+      "content": "(** The type of [negb], written [bool -> bool] and pronounced\n    \"[bool] arrow [bool],\" can be read, \"Given an input of type\n    [bool], this function produces an output of type [bool].\"\n    Similarly, the type of [andb], written [bool -> bool -> bool], can\n    be read, \"Given two inputs, each of type [bool], this function\n    produces an output of type [bool].\" *)",
+      "type": "prose"
+    },
+    {
+      "start": 16273,
+      "end": 16275,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 16275,
+      "end": 16346,
+      "content": "(* ================================================================= *)",
+      "type": "comment"
+    },
+    {
+      "start": 16346,
+      "end": 16347,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 16347,
+      "end": 16375,
+      "content": "(** ** New Types from Old *)",
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "start": 16375,
+      "end": 16377,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 16377,
+      "end": 16666,
+      "content": "(** The types we have defined so far are examples of simple\n    \"enumerated types\": their definitions explicitly enumerate a\n    finite set of elements, called _constructors_.  Here is a more\n    interesting type definition, [color], where one of the\n    constructors takes an argument: *)",
+      "type": "prose"
+    },
+    {
+      "start": 16666,
+      "end": 16791,
+      "content": "\n\nInductive rgb : Type :=\n  | red\n  | green\n  | blue.\n\nInductive color : Type :=\n  | black\n  | white\n  | primary (p : rgb).\n\n",
+      "type": "code"
+    },
+    {
+      "start": 16791,
+      "end": 17554,
+      "content": "(** Let's look at this in a little more detail.\n\n    An [Inductive] definition does two things:\n\n    - It introduces a set of new _constructors_. E.g., [red],\n      [primary], [true], [false], [monday], etc. are constructors.\n\n    - It groups them into a new named type, like [bool], [rgb], or\n      [color].\n\n    _Constructor expressions_ are formed by applying a constructor\n    to zero or more other constructors or constructor expressions,\n    obeying the declared number and types of the constructor arguments.\n    E.g., these are valid constructor expressions...\n        - [red]\n        - [true]\n        - [primary red]\n        - etc.\n    ...but these are not:\n        - [red primary]\n        - [true red]\n        - [primary (primary red)]\n        - etc.\n*)",
+      "type": "prose"
+    },
+    {
+      "start": 17554,
+      "end": 17556,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 17556,
+      "end": 18148,
+      "content": "(** In particular, the definitions of [rgb] and [color] say\n    which constructor expressions belong to the sets [rgb] and\n    [color]:\n\n    - [red], [green], and [blue] belong to the set [rgb];\n    - [black] and [white] belong to the set [color];\n    - if [p] is a constructor expression belonging to the set [rgb],\n      then [primary p] (\"the constructor [primary] applied to the\n      argument [p]\") is a constructor expression belonging to the set\n      [color]; and\n    - constructor expressions formed in these ways are the _only_ ones\n      belonging to the sets [rgb] and [color]. *)",
+      "type": "prose"
+    },
+    {
+      "start": 18148,
+      "end": 18150,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 18150,
+      "end": 18254,
+      "content": "(** We can define functions on colors using pattern matching just as\n    we did for [day] and [bool]. *)",
+      "type": "prose"
+    },
+    {
+      "start": 18254,
+      "end": 18382,
+      "content": "\n\nDefinition monochrome (c : color) : bool :=\n  match c with\n  | black => true\n  | white => true\n  | primary p => false\n  end.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 18382,
+      "end": 18618,
+      "content": "(** Since the [primary] constructor takes an argument, a pattern\n    matching [primary] should include either a variable, as we just\n    did (note that we can choose its name freely), or a constant of\n    appropriate type (as below). *)",
+      "type": "prose"
+    },
+    {
+      "start": 18618,
+      "end": 18767,
+      "content": "\n\nDefinition isred (c : color) : bool :=\n  match c with\n  | black => false\n  | white => false\n  | primary red => true\n  | primary _ => false\n  end.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 18767,
+      "end": 18900,
+      "content": "(** The pattern \"[primary _]\" here is shorthand for \"the constructor\n    [primary] applied to any [rgb] constructor except [red].\" *)",
+      "type": "prose"
+    },
+    {
+      "start": 18900,
+      "end": 18902,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 18902,
+      "end": 19028,
+      "content": "(** (The wildcard pattern [_] has the same effect as the dummy\n    pattern variable [p] in the definition of [monochrome].) *)",
+      "type": "prose"
+    },
+    {
+      "start": 19028,
+      "end": 19030,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 19030,
+      "end": 19101,
+      "content": "(* ================================================================= *)",
+      "type": "comment"
+    },
+    {
+      "start": 19101,
+      "end": 19102,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 19102,
+      "end": 19119,
+      "content": "(** ** Modules *)",
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "start": 19119,
+      "end": 19121,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 19121,
+      "end": 19596,
+      "content": "(** Rocq provides a _module system_ to aid in organizing large\n    developments.  We won't need most of its features, but one is\n    useful here: If we enclose a collection of declarations between\n    [Module X] and [End X] markers, then, in the remainder of the file\n    after the [End], these definitions are referred to by names like\n    [X.foo] instead of just [foo].  We will use this feature to limit\n    the scope of definitions, so that we are free to reuse names. *)",
+      "type": "prose"
+    },
+    {
+      "start": 19596,
+      "end": 19745,
+      "content": "\n\nModule Playground.\n  Definition foo : rgb := blue.\nEnd Playground.\n\nDefinition foo : bool := true.\n\nCheck Playground.foo : rgb.\nCheck foo : bool.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 19745,
+      "end": 19816,
+      "content": "(* ================================================================= *)",
+      "type": "comment"
+    },
+    {
+      "start": 19816,
+      "end": 19817,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 19817,
+      "end": 19833,
+      "content": "(** ** Tuples *)",
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "start": 19833,
+      "end": 19860,
+      "content": "\n\nModule TuplePlayground.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 19860,
+      "end": 20258,
+      "content": "(** A single constructor with multiple parameters can be used\n    to create a tuple type. As an example, consider representing\n    the four bits in a nybble (half a byte). We first define\n    a datatype [bit] that resembles [bool] (using the\n    constructors [B0] and [B1] for the two possible bit values)\n    and then define the datatype [nybble], which is essentially\n    a tuple of four bits. *)",
+      "type": "prose"
+    },
+    {
+      "start": 20258,
+      "end": 20396,
+      "content": "\n\nInductive bit : Type :=\n  | B1\n  | B0.\n\nInductive nybble : Type :=\n  | bits (b0 b1 b2 b3 : bit).\n\nCheck (bits B1 B0 B1 B0)\n  : nybble.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 20396,
+      "end": 20608,
+      "content": "(** The [bits] constructor acts as a wrapper for its contents.\n    Unwrapping can be done by pattern-matching, as in the [all_zero]\n    function below, which tests a nybble to see if all its bits are\n    [B0]. *)",
+      "type": "prose"
+    },
+    {
+      "start": 20608,
+      "end": 20737,
+      "content": "\n\nDefinition all_zero (nb : nybble) : bool :=\n  match nb with\n  | (bits B0 B0 B0 B0) => true\n  | (bits _ _ _ _) => false\n  end.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 20737,
+      "end": 20859,
+      "content": "(** (The underscore (_) here is a _wildcard pattern_, which avoids\n    inventing variable names that will not be used.) *)",
+      "type": "prose"
+    },
+    {
+      "start": 20859,
+      "end": 20900,
+      "content": "\n\nCompute (all_zero (bits B1 B0 B1 B0)).\n",
+      "type": "code"
+    },
+    {
+      "start": 20900,
+      "end": 20923,
+      "content": "(* ===> false : bool *)",
+      "type": "comment"
+    },
+    {
+      "start": 20923,
+      "end": 20963,
+      "content": "\nCompute (all_zero (bits B0 B0 B0 B0)).\n",
+      "type": "code"
+    },
+    {
+      "start": 20963,
+      "end": 20985,
+      "content": "(* ===> true : bool *)",
+      "type": "comment"
+    },
+    {
+      "start": 20985,
+      "end": 21009,
+      "content": "\n\nEnd TuplePlayground.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 21009,
+      "end": 21080,
+      "content": "(* ================================================================= *)",
+      "type": "comment"
+    },
+    {
+      "start": 21080,
+      "end": 21081,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 21081,
+      "end": 21098,
+      "content": "(** ** Numbers *)",
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "start": 21098,
+      "end": 21100,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 21100,
+      "end": 21323,
+      "content": "(** We put this section in a module so that our own definition of\n    natural numbers does not interfere with the one from the\n    standard library.  In the rest of the book, we'll want to use\n    the standard library's. *)",
+      "type": "prose"
+    },
+    {
+      "start": 21323,
+      "end": 21348,
+      "content": "\n\nModule NatPlayground.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 21348,
+      "end": 23170,
+      "content": "(** All the types we have defined so far -- both \"enumerated\n    types\" such as [day], [bool], and [bit] and tuple types such as\n    [nybble] built from them -- are finite.  The natural numbers, on\n    the other hand, are an infinite set, so we'll need to use a\n    slightly richer form of type declaration to represent them.\n\n    There are many representations of numbers to choose from. You are\n    certainly familiar with decimal notation (base 10), using the\n    digits 0 through 9, for example, to form the number 123. You may\n    very likely also have encountered hexadecimal notation (base 16),\n    in which the same number is represented as 7B, or octal (base 8),\n    where it is 173, or binary (base 2), where it is 1111011. Using an\n    enumerated type to represent digits, we could use any of these as\n    our representation natural numbers. Indeed, there are\n    circumstances where each of these choices would be useful.\n\n    The binary representation is valuable in computer hardware because\n    the digits can be represented with just two distinct voltage\n    levels, resulting in simple circuitry. Analogously, we wish here\n    to choose a representation that makes _proofs_ simpler.\n\n    In fact, there is a representation of numbers that is even simpler\n    than binary, namely unary (base 1), in which only a single digit\n    is used -- as our forebears might have done to count days by\n    making scratches on the walls of their caves. To represent unary\n    numbers with a Rocq datatype, we use two constructors. The\n    capital-letter [O] constructor represents zero. The [S]\n    constructor can be applied to the representation of the natural\n    number [n], yielding the representation of [n+1], where [S] stands for\n    \"successor\" (or \"scratch\").  Here is the complete datatype\n    definition: *)",
+      "type": "prose"
+    },
+    {
+      "start": 23170,
+      "end": 23220,
+      "content": "\n\nInductive nat : Type :=\n  | O\n  | S (n : nat).\n\n",
+      "type": "code"
+    },
+    {
+      "start": 23220,
+      "end": 23316,
+      "content": "(** With this definition, 0 is represented by [O], 1 by [S O],\n    2 by [S (S O)], and so on. *)",
+      "type": "prose"
+    },
+    {
+      "start": 23316,
+      "end": 23318,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 23318,
+      "end": 23616,
+      "content": "(** Informally, the clauses of the definition can be read:\n      - [O] is a natural number (remember this is the letter \"[O],\"\n        not the numeral \"[0]\").\n      - [S] can be put in front of a natural number to yield another\n        one -- i.e., if [n] is a natural number, then [S n] is too. *)",
+      "type": "prose"
+    },
+    {
+      "start": 23616,
+      "end": 23618,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 23618,
+      "end": 24079,
+      "content": "(** Again, let's look at this a bit more closely.  The definition\n    of [nat] says how expressions in the set [nat] can be built:\n\n    - the constructor expression [O] belongs to the set [nat];\n    - if [n] is a constructor expression belonging to the set [nat],\n      then [S n] is also a constructor expression belonging to the set\n      [nat]; and\n    - constructor expressions formed in these two ways are the only\n      ones belonging to the set [nat]. *)",
+      "type": "prose"
+    },
+    {
+      "start": 24079,
+      "end": 24081,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 24081,
+      "end": 25010,
+      "content": "(** These conditions are the precise force of the [Inductive]\n    declaration that we gave to Rocq.  They imply that the constructor\n    expression [O], the constructor expression [S O], the constructor\n    expression [S (S O)], the constructor expression [S (S (S O))],\n    and so on all belong to the set [nat], while other constructor\n    expressions like [true], [andb true false], [S (S false)], and\n    [O (O (O S))] do not.\n\n    A critical point here is that what we've done so far is just to\n    define a _representation_ of numbers: a way of writing them down.\n    The names [O] and [S] are arbitrary, and at this point they have\n    no special meaning -- they are just two different marks that we\n    can use to write down numbers, together with a rule that says any\n    [nat] will be written as some string of [S] marks followed by an\n    [O].  If we like, we can write essentially the same definition\n    this way: *)",
+      "type": "prose"
+    },
+    {
+      "start": 25010,
+      "end": 25078,
+      "content": "\n\nInductive otherNat : Type :=\n  | stop\n  | tick (foo : otherNat).\n\n",
+      "type": "code"
+    },
+    {
+      "start": 25078,
+      "end": 25164,
+      "content": "(** The _interpretation_ of these marks arises from how we use them to\n    compute. *)",
+      "type": "prose"
+    },
+    {
+      "start": 25164,
+      "end": 25166,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 25166,
+      "end": 25371,
+      "content": "(** We can do this by writing functions that pattern match on\n    representations of natural numbers just as we did above with\n    booleans and days -- for example, here is the predecessor\n    function: *)",
+      "type": "prose"
+    },
+    {
+      "start": 25371,
+      "end": 25457,
+      "content": "\n\nDefinition pred (n : nat) : nat :=\n  match n with\n  | O => O\n  | S n' => n'\n  end.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 25457,
+      "end": 25561,
+      "content": "(** The second branch can be read: \"if [n] has the form [S n']\n    for some [n'], then return [n'].\"  *)",
+      "type": "prose"
+    },
+    {
+      "start": 25561,
+      "end": 25563,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 25563,
+      "end": 25692,
+      "content": "(** The following [End] command closes the current module, so\n    [nat] will refer back to the type from the standard library. *)",
+      "type": "prose"
+    },
+    {
+      "start": 25692,
+      "end": 25714,
+      "content": "\n\nEnd NatPlayground.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 25714,
+      "end": 26043,
+      "content": "(** Because natural numbers are such a pervasive kind of data,\n    Rocq does provide a tiny bit of built-in magic for parsing and\n    printing them: ordinary decimal numerals can be used as an\n    alternative to the \"unary\" notation defined by the constructors\n    [S] and [O].  Rocq prints numbers in decimal form by default: *)",
+      "type": "prose"
+    },
+    {
+      "start": 26043,
+      "end": 26070,
+      "content": "\n\nCheck (S (S (S (S O)))).\n",
+      "type": "code"
+    },
+    {
+      "start": 26070,
+      "end": 26088,
+      "content": "(* ===> 4 : nat *)",
+      "type": "comment"
+    },
+    {
+      "start": 26088,
+      "end": 26217,
+      "content": "\n\nDefinition minustwo (n : nat) : nat :=\n  match n with\n  | O => O\n  | S O => O\n  | S (S n') => n'\n  end.\n\nCompute (minustwo 4).\n",
+      "type": "code"
+    },
+    {
+      "start": 26217,
+      "end": 26235,
+      "content": "(* ===> 2 : nat *)",
+      "type": "comment"
+    },
+    {
+      "start": 26235,
+      "end": 26237,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 26237,
+      "end": 26345,
+      "content": "(** The constructor [S] has the type [nat -> nat], just like functions\n    such as [pred] and [minustwo]: *)",
+      "type": "prose"
+    },
+    {
+      "start": 26345,
+      "end": 26435,
+      "content": "\n\nCheck S        : nat -> nat.\nCheck pred     : nat -> nat.\nCheck minustwo : nat -> nat.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 26435,
+      "end": 27655,
+      "content": "(** These are all things that can be applied to a number to yield a\n    number.  However, there is a fundamental difference between [S]\n    and the other two: functions like [pred] and [minustwo] are\n    defined by giving _computation rules_ -- e.g., the definition of\n    [pred] says that [pred 2] can be simplified to [1] -- while the\n    definition of [S] has no such behavior attached.  Although it is\n    _like_ a function in the sense that it can be applied to an\n    argument, it does not _do_ anything at all!  It is just a way of\n    writing down numbers.\n\n    Think about standard decimal numerals: the numeral [1] is not a\n    computation; it's a piece of data.  When we write [111] to mean\n    the number one hundred and eleven, we are using [1], three times,\n    to write down a concrete representation of a number.\n\n    Let's go on and define some more functions over numbers.\n\n    For most interesting computations involving numbers, simple\n    pattern matching is not enough: we also need recursion.  For\n    example, to check that a number [n] is even, we may need to\n    recursively check whether [n-2] is even.  Such functions are\n    introduced with the keyword [Fixpoint] instead of [Definition]. *)",
+      "type": "prose"
+    },
+    {
+      "start": 27655,
+      "end": 27779,
+      "content": "\n\nFixpoint even (n:nat) : bool :=\n  match n with\n  | O        => true\n  | S O      => false\n  | S (S n') => even n'\n  end.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 27779,
+      "end": 27875,
+      "content": "(** We could define [odd] by a similar [Fixpoint] declaration, but\n    here is a simpler way: *)",
+      "type": "prose"
+    },
+    {
+      "start": 27875,
+      "end": 28068,
+      "content": "\n\nDefinition odd (n:nat) : bool :=\n  negb (even n).\n\nExample test_odd1:    odd 1 = true.\nProof. simpl. reflexivity.  Qed.\nExample test_odd2:    odd 4 = false.\nProof. simpl. reflexivity.  Qed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 28068,
+      "end": 28332,
+      "content": "(** (You may notice if you step through these proofs that\n    [simpl] actually has no effect on the goal -- all of the work is\n    done by [reflexivity].  We'll discuss why shortly.)\n\n    Naturally, we can also define multi-argument functions by\n    recursion.  *)",
+      "type": "prose"
+    },
+    {
+      "start": 28332,
+      "end": 28461,
+      "content": "\n\nModule NatPlayground2.\n\nFixpoint plus (n : nat) (m : nat) : nat :=\n  match n with\n  | O => m\n  | S n' => S (plus n' m)\n  end.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 28461,
+      "end": 28510,
+      "content": "(** Adding three to two gives us five (whew!): *)",
+      "type": "prose"
+    },
+    {
+      "start": 28510,
+      "end": 28532,
+      "content": "\n\nCompute (plus 3 2).\n",
+      "type": "code"
+    },
+    {
+      "start": 28532,
+      "end": 28550,
+      "content": "(* ===> 5 : nat *)",
+      "type": "comment"
+    },
+    {
+      "start": 28550,
+      "end": 28552,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 28552,
+      "end": 28644,
+      "content": "(** The steps of simplification that Rocq performs here can be\n    visualized as follows: *)",
+      "type": "prose"
+    },
+    {
+      "start": 28644,
+      "end": 28646,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 28646,
+      "end": 29049,
+      "content": "(*      [plus 3 2]\n   i.e. [plus (S (S (S O))) (S (S O))]\n    ==> [S (plus (S (S O)) (S (S O)))]\n          by the second clause of the [match]\n    ==> [S (S (plus (S O) (S (S O))))]\n          by the second clause of the [match]\n    ==> [S (S (S (plus O (S (S O)))))]\n          by the second clause of the [match]\n    ==> [S (S (S (S (S O))))]\n          by the first clause of the [match]\n   i.e. [5]  *)",
+      "type": "comment"
+    },
+    {
+      "start": 29049,
+      "end": 29051,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 29051,
+      "end": 29281,
+      "content": "(** As a notational convenience, if two or more arguments have\n    the same type, they can be grouped together.  In the following\n    definition, [(n m : nat)] means just the same as if we had written\n    [(n : nat) (m : nat)]. *)",
+      "type": "prose"
+    },
+    {
+      "start": 29281,
+      "end": 29453,
+      "content": "\n\nFixpoint mult (n m : nat) : nat :=\n  match n with\n  | O => O\n  | S n' => plus m (mult n' m)\n  end.\n\nExample test_mult1: (mult 3 3) = 9.\nProof. simpl. reflexivity.  Qed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 29453,
+      "end": 29533,
+      "content": "(** We can match two expressions at once by putting a comma\n    between them: *)",
+      "type": "prose"
+    },
+    {
+      "start": 29533,
+      "end": 29801,
+      "content": "\n\nFixpoint minus (n m:nat) : nat :=\n  match n, m with\n  | O   , _    => O\n  | S _ , O    => n\n  | S n', S m' => minus n' m'\n  end.\n\nEnd NatPlayground2.\n\nFixpoint exp (base power : nat) : nat :=\n  match power with\n  | O => S O\n  | S p => mult base (exp base p)\n  end.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 29801,
+      "end": 30256,
+      "content": "(** **** Exercise: 1 star, standard (factorial)\n\n    Recall the standard mathematical factorial function:\n\n       factorial(0)  =  1\n       factorial(n)  =  n * factorial(n-1)     (if n>0)\n\n    Translate this into Rocq.\n\n    Hint: Make sure you put a [:=] between the header we've provided\n    and your definition.  If you see an error like \"The reference\n    factorial was not found in the current environment,\" it means\n    you've forgotten the [:=]. *)",
+      "type": "exercise_start",
+      "name": "factorial",
+      "stars": 1,
+      "category": "standard"
+    },
+    {
+      "start": 30256,
+      "end": 30293,
+      "content": "\n\nFixpoint factorial (n:nat) : nat\n  ",
+      "type": "code",
+      "declarations": [
+        "factorial"
+      ]
+    },
+    {
+      "start": 30293,
+      "end": 30346,
+      "content": "(* REPLACE THIS LINE WITH \":= _your_definition_ .\" *)",
+      "type": "comment"
+    },
+    {
+      "start": 30346,
+      "end": 30412,
+      "content": ". Admitted.\n\nExample test_factorial1:          (factorial 3) = 6.\n",
+      "type": "code",
+      "declarations": [
+        "test_factorial1"
+      ]
+    },
+    {
+      "start": 30412,
+      "end": 30430,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 30430,
+      "end": 30505,
+      "content": " Admitted.\nExample test_factorial2:          (factorial 5) = (mult 10 12).\n",
+      "type": "code",
+      "declarations": [
+        "test_factorial2"
+      ]
+    },
+    {
+      "start": 30505,
+      "end": 30523,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 30523,
+      "end": 30534,
+      "content": " Admitted.\n",
+      "type": "code"
+    },
+    {
+      "start": 30534,
+      "end": 30543,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 30543,
+      "end": 30545,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 30545,
+      "end": 30697,
+      "content": "(** Again, we can make numerical expressions easier to read and write\n    by introducing notations for addition, subtraction, and\n    multiplication. *)",
+      "type": "prose"
+    },
+    {
+      "start": 30697,
+      "end": 31101,
+      "content": "\n\nNotation \"x + y\" := (plus x y)\n                       (at level 50, left associativity)\n                       : nat_scope.\nNotation \"x - y\" := (minus x y)\n                       (at level 50, left associativity)\n                       : nat_scope.\nNotation \"x * y\" := (mult x y)\n                       (at level 40, left associativity)\n                       : nat_scope.\n\nCheck ((0 + 1) + 1) : nat.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 31101,
+      "end": 31646,
+      "content": "(** (The [level], [associativity], and [nat_scope] annotations\n    control how these notations are treated by Rocq's parser.  The\n    details are not important for present purposes, but interested\n    readers can check out the \"More on Notation\" section at the end of\n    this chapter.)\n\n    Note that these declarations do not change the definitions we've\n    already made: they are simply instructions to Rocq's parser to\n    accept [x + y] in place of [plus x y] and, conversely, to its\n    pretty-printer to display [plus x y] as [x + y]. *)",
+      "type": "prose"
+    },
+    {
+      "start": 31646,
+      "end": 31648,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 31648,
+      "end": 31990,
+      "content": "(** When we say that Rocq comes with almost nothing built-in, we really\n    mean it: even testing equality is a user-defined operation!\n    Here is a function [eqb] that tests natural numbers for\n    [eq]uality, yielding a [b]oolean.  Note the use of nested\n    [match]es -- we could also have used a simultaneous match, as\n    in [minus]. *)",
+      "type": "prose"
+    },
+    {
+      "start": 31990,
+      "end": 32229,
+      "content": "\n\nFixpoint eqb (n m : nat) : bool :=\n  match n with\n  | O => match m with\n         | O => true\n         | S m' => false\n         end\n  | S n' => match m with\n            | O => false\n            | S m' => eqb n' m'\n            end\n  end.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 32229,
+      "end": 32368,
+      "content": "(** Similarly, the [leb] function tests whether its first argument is\n    less than or equal to its second argument, yielding a boolean. *)",
+      "type": "prose"
+    },
+    {
+      "start": 32368,
+      "end": 32779,
+      "content": "\n\nFixpoint leb (n m : nat) : bool :=\n  match n with\n  | O => true\n  | S n' =>\n      match m with\n      | O => false\n      | S m' => leb n' m'\n      end\n  end.\n\nExample test_leb1:                leb 2 2 = true.\nProof. simpl. reflexivity.  Qed.\nExample test_leb2:                leb 2 4 = true.\nProof. simpl. reflexivity.  Qed.\nExample test_leb3:                leb 4 2 = false.\nProof. simpl. reflexivity.  Qed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 32779,
+      "end": 32872,
+      "content": "(** We'll be using these (especially [eqb]) a lot, so let's give\n    them infix notations. *)",
+      "type": "prose"
+    },
+    {
+      "start": 32872,
+      "end": 33065,
+      "content": "\n\nNotation \"x =? y\" := (eqb x y) (at level 70) : nat_scope.\nNotation \"x <=? y\" := (leb x y) (at level 70) : nat_scope.\n\nExample test_leb3': (4 <=? 2) = false.\nProof. simpl. reflexivity.  Qed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 33065,
+      "end": 33451,
+      "content": "(** We now have two symbols that both look like equality: [=]\n    and [=?].  We'll have much more to say about their differences and\n    similarities later. For now, the main thing to notice is that\n    [x = y] is a logical _claim_ -- a \"proposition\" -- that we can try to\n    prove, while [x =? y] is a boolean _expression_ whose value (either\n    [true] or [false]) we can compute. *)",
+      "type": "prose"
+    },
+    {
+      "start": 33451,
+      "end": 33453,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 33453,
+      "end": 33838,
+      "content": "(** **** Exercise: 1 star, standard (ltb)\n\n    Fill in the definition of an [ltb] function that tests natural\n    numbers for [l]ess-[t]han, yielding a [b]oolean.\n\n    Hint: Instead of making up a new [Fixpoint] for\n    this one, define it in terms of a previously defined\n    function.  It can be done with just one previously defined\n    function, but you can use two if you want. *)",
+      "type": "exercise_start",
+      "name": "ltb",
+      "stars": 1,
+      "category": "standard"
+    },
+    {
+      "start": 33838,
+      "end": 33876,
+      "content": "\n\nDefinition ltb (n m : nat) : bool\n  ",
+      "type": "code",
+      "declarations": [
+        "ltb"
+      ]
+    },
+    {
+      "start": 33876,
+      "end": 33929,
+      "content": "(* REPLACE THIS LINE WITH \":= _your_definition_ .\" *)",
+      "type": "comment"
+    },
+    {
+      "start": 33929,
+      "end": 34051,
+      "content": ". Admitted.\n\nNotation \"x <? y\" := (ltb x y) (at level 70) : nat_scope.\n\nExample test_ltb1:             (ltb 2 2) = false.\n",
+      "type": "code",
+      "declarations": [
+        "test_ltb1"
+      ]
+    },
+    {
+      "start": 34051,
+      "end": 34069,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 34069,
+      "end": 34129,
+      "content": " Admitted.\nExample test_ltb2:             (ltb 2 4) = true.\n",
+      "type": "code",
+      "declarations": [
+        "test_ltb2"
+      ]
+    },
+    {
+      "start": 34129,
+      "end": 34147,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 34147,
+      "end": 34208,
+      "content": " Admitted.\nExample test_ltb3:             (ltb 4 2) = false.\n",
+      "type": "code",
+      "declarations": [
+        "test_ltb3"
+      ]
+    },
+    {
+      "start": 34208,
+      "end": 34226,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 34226,
+      "end": 34237,
+      "content": " Admitted.\n",
+      "type": "code"
+    },
+    {
+      "start": 34237,
+      "end": 34246,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 34246,
+      "end": 34248,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 34248,
+      "end": 34319,
+      "content": "(* ################################################################# *)",
+      "type": "comment"
+    },
+    {
+      "start": 34319,
+      "end": 34320,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 34320,
+      "end": 34352,
+      "content": "(** * Proof by Simplification *)",
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "start": 34352,
+      "end": 34354,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 34354,
+      "end": 34854,
+      "content": "(** Now that we've looked at a few datatypes and functions,\n    let's turn to stating and proving properties of their behavior.\n\n    Actually, we've already started doing this: each [Example] in the\n    previous sections made a precise claim about the behavior of some\n    function on some particular inputs.  The proofs of these claims\n    were always the same: use [simpl] to simplify both sides of the\n    equation, then use [reflexivity] to check that both sides contain\n    identical values.\n *)",
+      "type": "prose"
+    },
+    {
+      "start": 34854,
+      "end": 34918,
+      "content": "\nExample plus_1_1 : 1 + 1 = 2.\nProof. simpl. reflexivity. Qed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 34918,
+      "end": 35276,
+      "content": "(**   The same sort of \"proof by simplification\" can also be used to\n    establish more interesting properties.  For example, the\n    fact that [0] is a \"neutral element\" for [+] on the left can be\n    proved just by observing that [0 + n] reduces to [n] no matter\n    what [n] is -- a fact that can be read off directly from the\n    definition of [plus]. *)",
+      "type": "prose"
+    },
+    {
+      "start": 35276,
+      "end": 35370,
+      "content": "\n\nTheorem plus_O_n : forall n : nat, 0 + n = n.\nProof.\n  intros n. simpl. reflexivity.  Qed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 35370,
+      "end": 36216,
+      "content": "(** (You may notice that the above statement looks different if\n    you look at the [.v] file in your IDE than it does if you view the\n    HTML rendition in your browser. In [.v] files, we write the\n    universal quantifier [forall] using the reserved identifier\n    \"forall.\"  When the [.v] files are converted to HTML, this gets\n    transformed into the standard upside-down-A symbol.)\n\n    This is a good place to mention that [reflexivity] is a bit more\n    powerful than we have suggested. In the examples we have seen,\n    the calls to [simpl] were actually not required because\n    [reflexivity] will do some simplification automatically when\n    checking that two sides are equal; [simpl] was just added so that\n    we could see the intermediate state, after simplification but\n    before finishing the proof.  Here is a shorter proof: *)",
+      "type": "prose"
+    },
+    {
+      "start": 36216,
+      "end": 36303,
+      "content": "\n\nTheorem plus_O_n' : forall n : nat, 0 + n = n.\nProof.\n  intros n. reflexivity. Qed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 36303,
+      "end": 37962,
+      "content": "(** Moreover, it is useful to know that [reflexivity] does\n    somewhat _more_ simplification than [simpl] does -- for example,\n    it tries \"unfolding\" defined terms, replacing them with their\n    right-hand sides.  The reason for this difference is that, if\n    reflexivity succeeds, the whole goal is finished and we don't need\n    to look at whatever expanded expressions [reflexivity] has created\n    by all this simplification and unfolding; by contrast, [simpl] is\n    used in situations where we may have to read and understand the\n    new goal that it creates, so we would not want it blindly\n    expanding definitions and leaving the goal in a messy state.\n\n    The form of the theorem we just stated and its proof are almost\n    exactly the same as the simpler examples we saw earlier; there are\n    just a few differences.\n\n    First, we've used the keyword [Theorem] instead of [Example].\n    This difference is just a matter of style; the keywords\n    [Example] and [Theorem] (and a few others, including [Lemma],\n    [Fact], and [Remark]) mean pretty much the same thing to Rocq.\n\n    Second, we've added the quantifier [forall n:nat], so that our\n    theorem talks about _all_ natural numbers [n].  Informally, to\n    prove theorems of this form, we generally start by saying \"Suppose\n    [n] is some number...\"  Formally, this is achieved in the proof by\n    [intros n], which moves [n] from the quantifier in the goal to a\n    _context_ of current assumptions.\n\n    Incidentally, we could have used another identifier instead of [n]\n    in the [intros] clause, (though of course this might be confusing\n    to human readers of the proof): *)",
+      "type": "prose"
+    },
+    {
+      "start": 37962,
+      "end": 38050,
+      "content": "\n\nTheorem plus_O_n'' : forall n : nat, 0 + n = n.\nProof.\n  intros m. reflexivity. Qed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 38050,
+      "end": 38366,
+      "content": "(** The keywords [intros], [simpl], and [reflexivity] are\n    examples of _tactics_.  A tactic is a command that is used between\n    [Proof] and [Qed] to guide the process of checking some claim we\n    are making.  We will see several more tactics in the rest of this\n    chapter and many more in future chapters. *)",
+      "type": "prose"
+    },
+    {
+      "start": 38366,
+      "end": 38368,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 38368,
+      "end": 38434,
+      "content": "(** Other similar theorems can be proved with the same pattern. *)",
+      "type": "prose"
+    },
+    {
+      "start": 38434,
+      "end": 38604,
+      "content": "\n\nTheorem plus_1_l : forall n:nat, 1 + n = S n.\nProof.\n  intros n. reflexivity.  Qed.\n\nTheorem mult_0_l : forall n:nat, 0 * n = 0.\nProof.\n  intros n. reflexivity.  Qed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 38604,
+      "end": 38690,
+      "content": "(** The [_l] suffix in the names of these theorems is\n    pronounced \"on the left.\" *)",
+      "type": "prose"
+    },
+    {
+      "start": 38690,
+      "end": 38692,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 38692,
+      "end": 38955,
+      "content": "(** It is worth stepping through these proofs to observe how the\n    context and the goal change.  You may want to add calls to [simpl]\n    before [reflexivity] to see the simplifications that Rocq performs\n    on the terms before checking that they are equal. *)",
+      "type": "prose"
+    },
+    {
+      "start": 38955,
+      "end": 38957,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 38957,
+      "end": 39028,
+      "content": "(* ################################################################# *)",
+      "type": "comment"
+    },
+    {
+      "start": 39028,
+      "end": 39029,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 39029,
+      "end": 39056,
+      "content": "(** * Proof by Rewriting *)",
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "start": 39056,
+      "end": 39058,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 39058,
+      "end": 39142,
+      "content": "(** The following theorem is a bit more interesting than the\n    ones we've seen: *)",
+      "type": "prose"
+    },
+    {
+      "start": 39142,
+      "end": 39215,
+      "content": "\n\nTheorem plus_id_example : forall n m:nat,\n  n = m ->\n  n + n = m + m.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 39215,
+      "end": 40067,
+      "content": "(** Instead of making a universal claim about all numbers [n] and [m],\n    it talks about a more specialized property that only holds when\n    [n = m].  The arrow symbol is pronounced \"implies.\"\n\n    As before, we need to be able to reason by assuming we are given such\n    numbers [n] and [m].  We also need to assume the hypothesis\n    [n = m]. The [intros] tactic will serve to move all three of these\n    from the goal into assumptions in the current context.\n\n    Since [n] and [m] are arbitrary numbers, we can't just use\n    simplification to prove this theorem.  Instead, we prove it by\n    observing that, if we are assuming [n = m], then we can replace\n    [n] with [m] in the goal statement and obtain an equality with the\n    same expression on both sides.  The tactic that tells Rocq to\n    perform this replacement is called [rewrite]. *)",
+      "type": "prose"
+    },
+    {
+      "start": 40067,
+      "end": 40078,
+      "content": "\n\nProof.\n  ",
+      "type": "code"
+    },
+    {
+      "start": 40078,
+      "end": 40123,
+      "content": "(* move both quantifiers into the context: *)",
+      "type": "comment"
+    },
+    {
+      "start": 40123,
+      "end": 40140,
+      "content": "\n  intros n m.\n  ",
+      "type": "code"
+    },
+    {
+      "start": 40140,
+      "end": 40183,
+      "content": "(* move the hypothesis into the context: *)",
+      "type": "comment"
+    },
+    {
+      "start": 40183,
+      "end": 40198,
+      "content": "\n  intros H.\n  ",
+      "type": "code"
+    },
+    {
+      "start": 40198,
+      "end": 40242,
+      "content": "(* rewrite the goal using the hypothesis: *)",
+      "type": "comment"
+    },
+    {
+      "start": 40242,
+      "end": 40281,
+      "content": "\n  rewrite -> H.\n  reflexivity.  Qed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 40281,
+      "end": 40982,
+      "content": "(** The first line of the proof moves the universally quantified\n    variables [n] and [m] into the context.  The second moves the\n    hypothesis [n = m] into the context and gives it the name [H].\n    The third tells Rocq to rewrite the current goal ([n + n = m + m])\n    by replacing the left side of the equality hypothesis [H] with the\n    right side.\n\n    (The arrow symbol in the [rewrite] has nothing to do with\n    implication: it tells Rocq to apply the rewrite from left to right.\n    Indeed, we can omit the arrow, and Rocq will default to rewriting\n    left to right.  To rewrite from right to left, use [rewrite <-].\n    Try making this change in the above proof and see what changes.) *)",
+      "type": "prose"
+    },
+    {
+      "start": 40982,
+      "end": 40983,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 40983,
+      "end": 41211,
+      "content": "(** **** Exercise: 1 star, standard (plus_id_exercise)\n\n    Remove \"[Admitted.]\" and fill in the proof.  (Note that the\n    theorem has _two_ hypotheses -- [n = m] and [m = o] -- each to the\n    left of an implication arrow.) *)",
+      "type": "exercise_start",
+      "name": "plus_id_exercise",
+      "stars": 1,
+      "category": "standard"
+    },
+    {
+      "start": 41211,
+      "end": 41304,
+      "content": "\n\nTheorem plus_id_exercise : forall n m o : nat,\n  n = m -> m = o -> n + m = m + o.\nProof.\n  ",
+      "type": "code",
+      "declarations": [
+        "plus_id_exercise"
+      ]
+    },
+    {
+      "start": 41304,
+      "end": 41322,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 41322,
+      "end": 41333,
+      "content": " Admitted.\n",
+      "type": "code"
+    },
+    {
+      "start": 41333,
+      "end": 41342,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 41342,
+      "end": 41344,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 41344,
+      "end": 41982,
+      "content": "(** The [Admitted] command tells Rocq that we want to skip trying\n    to prove this theorem and just accept it as a given.  This is\n    often useful for developing longer proofs: we can state subsidiary\n    lemmas that we believe will be useful for making some larger\n    argument, use [Admitted] to accept them on faith for the moment,\n    and continue working on the main argument until we are sure it\n    makes sense; then we can go back and fill in the proofs we\n    skipped.\n\n    Be careful, though: every time you say [Admitted] you are leaving\n    a door open for total nonsense to enter Rocq's safe, formally\n    checked world! *)",
+      "type": "prose"
+    },
+    {
+      "start": 41982,
+      "end": 41984,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 41984,
+      "end": 42274,
+      "content": "(** The [Check] command can also be used to examine the statements of\n    previously declared lemmas and theorems.  The two examples below\n    are lemmas about multiplication that are proved in the standard\n    library.  (We will see how to prove them ourselves in the next\n    chapter.) *)",
+      "type": "prose"
+    },
+    {
+      "start": 42274,
+      "end": 42292,
+      "content": "\n\nCheck mult_n_O.\n",
+      "type": "code"
+    },
+    {
+      "start": 42292,
+      "end": 42328,
+      "content": "(* ===> forall n : nat, 0 = n * 0 *)",
+      "type": "comment"
+    },
+    {
+      "start": 42328,
+      "end": 42347,
+      "content": "\n\nCheck mult_n_Sm.\n",
+      "type": "code"
+    },
+    {
+      "start": 42347,
+      "end": 42395,
+      "content": "(* ===> forall n m : nat, n * m + n = n * S m *)",
+      "type": "comment"
+    },
+    {
+      "start": 42395,
+      "end": 42397,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 42397,
+      "end": 42770,
+      "content": "(** We can use the [rewrite] tactic with a previously proved theorem\n    instead of a hypothesis from the context. If the statement of the\n    previously proved theorem involves quantified variables, as in the\n    example below, Rocq will try to fill in appropriate values for them\n    by matching the body of the previous theorem statement against the\n    current goal. *)",
+      "type": "prose"
+    },
+    {
+      "start": 42770,
+      "end": 42926,
+      "content": "\n\nTheorem mult_n_0_m_0 : forall p q : nat,\n  (p * 0) + (q * 0) = 0.\nProof.\n  intros p q.\n  rewrite <- mult_n_O.\n  rewrite <- mult_n_O.\n  reflexivity. Qed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 42926,
+      "end": 43076,
+      "content": "(** **** Exercise: 1 star, standard (mult_n_1)\n\n    Use [mult_n_Sm] and [mult_n_O] to prove the following\n    theorem.  (Recall that [1] is [S O].) *)",
+      "type": "exercise_start",
+      "name": "mult_n_1",
+      "stars": 1,
+      "category": "standard"
+    },
+    {
+      "start": 43076,
+      "end": 43135,
+      "content": "\n\nTheorem mult_n_1 : forall p : nat,\n  p * 1 = p.\nProof.\n  ",
+      "type": "code",
+      "declarations": [
+        "mult_n_1"
+      ]
+    },
+    {
+      "start": 43135,
+      "end": 43153,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 43153,
+      "end": 43165,
+      "content": " Admitted.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 43165,
+      "end": 43174,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 43174,
+      "end": 43176,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 43176,
+      "end": 43247,
+      "content": "(* ################################################################# *)",
+      "type": "comment"
+    },
+    {
+      "start": 43247,
+      "end": 43248,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 43248,
+      "end": 43279,
+      "content": "(** * Proof by Case Analysis *)",
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "start": 43279,
+      "end": 43281,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 43281,
+      "end": 43662,
+      "content": "(** Of course, not everything can be proved by simple\n    calculation and rewriting: In general, unknown, hypothetical\n    values (arbitrary numbers, booleans, lists, etc.) can block\n    simplification.  For example, if we try to prove the following\n    fact using the [simpl] tactic as above, we get stuck.  (We then\n    use the [Abort] command to give up on it for the moment.)*)",
+      "type": "prose"
+    },
+    {
+      "start": 43662,
+      "end": 43765,
+      "content": "\n\nTheorem plus_1_neq_0_firsttry : forall n : nat,\n  (n + 1) =? 0 = false.\nProof.\n  intros n.\n  simpl.  ",
+      "type": "code"
+    },
+    {
+      "start": 43765,
+      "end": 43784,
+      "content": "(* does nothing! *)",
+      "type": "comment"
+    },
+    {
+      "start": 43784,
+      "end": 43793,
+      "content": "\nAbort.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 43793,
+      "end": 44670,
+      "content": "(** The reason for getting stuck is that the definitions of both\n    [eqb] and [+] begin by performing a [match] on their first argument.\n    Here, the first argument to [+] is the unknown number [n] and the\n    argument to [eqb] is the compound expression [n + 1]; neither can\n    be simplified.\n\n    To make progress, we need to consider the possible forms of [n],\n    separately.  If [n] is [O], then we can calculate the final result\n    of [(n + 1) =? 0] and check that it is, indeed, [false].  And if\n    [n = S n'] for some [n'], then -- although we don't know exactly\n    what number [n + 1] represents -- we can calculate that at least\n    it will begin with one [S]; and this is enough to calculate that,\n    again, [(n + 1) =? 0] will yield [false].\n\n    The tactic that tells Rocq to consider separate cases where\n    [n = O] and [n = S n'] is called [destruct]. *)",
+      "type": "prose"
+    },
+    {
+      "start": 44670,
+      "end": 44824,
+      "content": "\n\nTheorem plus_1_neq_0 : forall n : nat,\n  (n + 1) =? 0 = false.\nProof.\n  intros n. destruct n as [| n'] eqn:E.\n  - reflexivity.\n  - reflexivity.   Qed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 44824,
+      "end": 48281,
+      "content": "(** The [destruct] generates _two_ subgoals, which we must then\n    prove, separately, in order to get Rocq to accept the theorem.\n\n    The annotation \"[as [| n']]\" is called an _intro pattern_.  It\n    tells Rocq what variable names to introduce in each subgoal.  In\n    general, what goes between the square brackets is a _list of\n    lists_ of names, separated by [|].  In this case, the first\n    component is empty, since the [O] constructor doesn't take any\n    arguments.  The second component gives a single name, [n'], since\n    [S] is a unary constructor.\n\n    In each subgoal, Rocq remembers the assumption about [n] that is\n    relevant for this subgoal -- either [n = 0] or [n = S n'] for some\n    n'.  The [eqn:E] annotation tells [destruct] to give the name [E]\n    to this equation.  (Leaving off the [eqn:E] annotation causes Rocq\n    to elide these assumptions in the subgoals.  This slightly\n    streamlines proofs where the assumptions are not explicitly used,\n    but it is better practice to keep them for the sake of\n    documentation, as they can help keep you oriented when working\n    with the subgoals.)\n\n    The [-] signs on the second and third lines are called _bullets_,\n    and they mark the parts of the proof that correspond to the two\n    generated subgoals.  The part of the proof script that comes after\n    a bullet is the entire proof for the corresponding subgoal.  In\n    this example, each of the subgoals is easily proved by a single\n    use of [reflexivity], which itself performs some simplification --\n    e.g., the second one simplifies [(S n' + 1) =? 0] to [false] by\n    first rewriting [(S n' + 1)] to [S (n' + 1)], then unfolding\n    [eqb], and then simplifying the [match].\n\n    Marking cases with bullets is optional: if bullets are not\n    present, Rocq simply expects you to prove each subgoal in\n    sequence, one at a time. But it is a good idea to use bullets, and\n    you should make a habit of doing it! For one thing, bullets make\n    the structure of a proof apparent, improving readability.\n    Moreover, bullets instruct Rocq to ensure that a subgoal is\n    complete before trying to verify the next one, preventing proofs\n    for different subgoals from getting mixed up. These issues become\n    especially important in larger developments, where fragile proofs\n    can lead to long debugging sessions!\n\n    There are no hard and fast rules for how proofs should be\n    formatted in Rocq -- e.g., where lines should be broken and how\n    sections of the proof should be indented to indicate their nested\n    structure.  However, if the places where multiple subgoals are\n    generated are marked with explicit bullets at the beginning of\n    lines, then the proof will be readable almost no matter what\n    choices are made about other aspects of layout.\n\n    This is also a good place to mention one other piece of somewhat\n    obvious advice about line lengths. Beginning Rocq users sometimes\n    tend to the extremes, either writing each tactic on its own line\n    or writing entire proofs on a single line. Good style lies\n    somewhere in the middle. One reasonable guideline is to limit\n    yourself to 80 (or, if you have a wide screen or good eyes,\n    120) character lines.\n\n    The [destruct] tactic can be used with any inductively defined\n    datatype.  For example, we use it next to prove that boolean\n    negation is involutive -- i.e., that negation is its own\n    inverse. *)",
+      "type": "prose"
+    },
+    {
+      "start": 48281,
+      "end": 48425,
+      "content": "\n\nTheorem negb_involutive : forall b : bool,\n  negb (negb b) = b.\nProof.\n  intros b. destruct b eqn:E.\n  - reflexivity.\n  - reflexivity.  Qed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 48425,
+      "end": 49070,
+      "content": "(** Note that the [destruct] here has no [as] clause because\n    none of the subcases of the [destruct] need to bind any variables,\n    so there is no need to specify any names.  In fact, we can omit\n    the [as] clause from _any_ [destruct] and Rocq will fill in\n    variable names automatically.  This is generally considered bad\n    style, since Rocq often makes confusing choices of names when left\n    to its own devices.\n\n    It is sometimes useful to invoke [destruct] inside a subgoal,\n    generating yet more proof obligations. In this case, we use\n    different kinds of bullets to mark goals on different \"levels.\"\n    For example: *)",
+      "type": "prose"
+    },
+    {
+      "start": 49070,
+      "end": 49300,
+      "content": "\n\nTheorem andb_commutative : forall b c, andb b c = andb c b.\nProof.\n  intros b c. destruct b eqn:Eb.\n  - destruct c eqn:Ec.\n    + reflexivity.\n    + reflexivity.\n  - destruct c eqn:Ec.\n    + reflexivity.\n    + reflexivity.\nQed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 49300,
+      "end": 49459,
+      "content": "(** Each pair of calls to [reflexivity] corresponds to the\n    subgoals that were generated after the execution of the [destruct c]\n    line right above it. *)",
+      "type": "prose"
+    },
+    {
+      "start": 49459,
+      "end": 49461,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 49461,
+      "end": 49667,
+      "content": "(** Besides [-] and [+], we can use [*] (asterisk) or any repetition\n    of a bullet symbol (e.g. [--] or [***]) as a bullet.  We can also\n    enclose sub-proofs in curly braces instead of using bullets: *)",
+      "type": "prose"
+    },
+    {
+      "start": 49667,
+      "end": 49910,
+      "content": "\n\nTheorem andb_commutative' : forall b c, andb b c = andb c b.\nProof.\n  intros b c. destruct b eqn:Eb.\n  { destruct c eqn:Ec.\n    { reflexivity. }\n    { reflexivity. } }\n  { destruct c eqn:Ec.\n    { reflexivity. }\n    { reflexivity. } }\nQed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 49910,
+      "end": 50259,
+      "content": "(** Since curly braces mark both the beginning and the end of a proof,\n    they can be used for multiple subgoal levels, as this example\n    shows. Furthermore, curly braces allow us to reuse the same bullet\n    shapes at multiple levels in a proof.\n\n    The choice of braces, bullets, or a combination of the two is purely\n    a matter of taste. *)",
+      "type": "prose"
+    },
+    {
+      "start": 50259,
+      "end": 50711,
+      "content": "\n\nTheorem andb3_exchange :\n  forall b c d, andb (andb b c) d = andb (andb b d) c.\nProof.\n  intros b c d. destruct b eqn:Eb.\n  - destruct c eqn:Ec.\n    { destruct d eqn:Ed.\n      - reflexivity.\n      - reflexivity. }\n    { destruct d eqn:Ed.\n      - reflexivity.\n      - reflexivity. }\n  - destruct c eqn:Ec.\n    { destruct d eqn:Ed.\n      - reflexivity.\n      - reflexivity. }\n    { destruct d eqn:Ed.\n      - reflexivity.\n      - reflexivity. }\nQed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 50711,
+      "end": 51421,
+      "content": "(** **** Exercise: 2 stars, standard (andb_true_elim2)\n\n    Prove the following claim, marking cases (and subcases) with\n    bullets when you use [destruct].\n\n    Hint 1: Thus far, we've only ever used [simpl] to simplify the goal.\n    It is also possible to use it to simplify hypotheses:\n    use [simpl in H], where [H] is a hypothesis, to simplify it.\n    You may find this useful in this exercise.\n\n    Hint 2: You will eventually need to destruct both booleans, as in\n    the theorems above. It is better to simplify the hypothesis\n    before attempting to destruct the second boolean.\n\n    Hint 3: If you reach a contradiction in the hypotheses, focus on\n    how to [rewrite] using that contradiction. *)",
+      "type": "exercise_start",
+      "name": "andb_true_elim2",
+      "stars": 2,
+      "category": "standard"
+    },
+    {
+      "start": 51421,
+      "end": 51508,
+      "content": "\n\nTheorem andb_true_elim2 : forall b c : bool,\n  andb b c = true -> c = true.\nProof.\n  ",
+      "type": "code",
+      "declarations": [
+        "andb_true_elim2"
+      ]
+    },
+    {
+      "start": 51508,
+      "end": 51526,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 51526,
+      "end": 51537,
+      "content": " Admitted.\n",
+      "type": "code"
+    },
+    {
+      "start": 51537,
+      "end": 51546,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 51546,
+      "end": 51548,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 51548,
+      "end": 52247,
+      "content": "(** Before closing the chapter, we should mention one final\n    convenience.  As you may have noticed, many proofs perform case\n    analysis on a variable right after introducing it:\n\n       intros x y. destruct y as [|y] eqn:E.\n\n    This pattern is so common that Rocq provides a shorthand for it: we\n    can perform case analysis on a variable when introducing it by\n    using an intro pattern instead of a variable name. For instance,\n    here is a shorter proof of the [plus_1_neq_0] theorem\n    above.  (You'll also note one downside of this shorthand: we lose\n    the equation recording the assumption we are making in each\n    subgoal, which we previously got from the [eqn:E] annotation.) *)",
+      "type": "prose"
+    },
+    {
+      "start": 52247,
+      "end": 52376,
+      "content": "\n\nTheorem plus_1_neq_0' : forall n : nat,\n  (n + 1) =? 0 = false.\nProof.\n  intros [|n].\n  - reflexivity.\n  - reflexivity.  Qed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 52376,
+      "end": 52490,
+      "content": "(** If there are no constructor arguments that need names, we can just\n    write [[]] to get the case analysis. *)",
+      "type": "prose"
+    },
+    {
+      "start": 52490,
+      "end": 52653,
+      "content": "\n\nTheorem andb_commutative'' :\n  forall b c, andb b c = andb c b.\nProof.\n  intros [] [].\n  - reflexivity.\n  - reflexivity.\n  - reflexivity.\n  - reflexivity.\nQed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 52653,
+      "end": 52710,
+      "content": "(** **** Exercise: 1 star, standard (zero_nbeq_plus_1) *)",
+      "type": "exercise_start",
+      "name": "zero_nbeq_plus_1",
+      "stars": 1,
+      "category": "standard"
+    },
+    {
+      "start": 52710,
+      "end": 52787,
+      "content": "\nTheorem zero_nbeq_plus_1 : forall n : nat,\n  0 =? (n + 1) = false.\nProof.\n  ",
+      "type": "code",
+      "declarations": [
+        "zero_nbeq_plus_1"
+      ]
+    },
+    {
+      "start": 52787,
+      "end": 52805,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 52805,
+      "end": 52816,
+      "content": " Admitted.\n",
+      "type": "code"
+    },
+    {
+      "start": 52816,
+      "end": 52825,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 52825,
+      "end": 52827,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 52827,
+      "end": 52898,
+      "content": "(* ================================================================= *)",
+      "type": "comment"
+    },
+    {
+      "start": 52898,
+      "end": 52899,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 52899,
+      "end": 52936,
+      "content": "(** ** More on Notation (Optional) *)",
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "start": 52936,
+      "end": 52938,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 52938,
+      "end": 53262,
+      "content": "(** (In general, sections marked Optional are not needed to follow the\n    rest of the book, except possibly other Optional sections.  On a\n    first reading, you might want to just skim these sections so that\n    you know what's there for future reference.)\n\n    Recall the notation definitions for infix plus and times: *)",
+      "type": "prose"
+    },
+    {
+      "start": 53262,
+      "end": 53513,
+      "content": "\n\nNotation \"x + y\" := (plus x y)\n                       (at level 50, left associativity)\n                       : nat_scope.\nNotation \"x * y\" := (mult x y)\n                       (at level 40, left associativity)\n                       : nat_scope.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 53513,
+      "end": 55060,
+      "content": "(** For each notation symbol in Rocq, we can specify its _precedence\n    level_ and its _associativity_.  The precedence level [n] is\n    specified by writing [at level n]; this helps Rocq parse compound\n    expressions.  The associativity setting helps to disambiguate\n    expressions containing multiple occurrences of the same\n    symbol. For example, the parameters specified above for [+] and\n    [*] say that the expression [1+2*3*4] is shorthand for\n    [(1+((2*3)*4))]. Rocq uses precedence levels from 0 to 100, and\n    _left_, _right_, or _no_ associativity.  We will see more examples\n    of this later, e.g., in the [Lists] chapter.\n\n    Each notation symbol is also associated with a _notation scope_.\n    Rocq tries to guess what scope is meant from context, so when it\n    sees [S (O*O)] it guesses [nat_scope], but when it sees the pair\n    type type [bool*bool] (which we'll see in a later chapter) it\n    guesses [type_scope].  Occasionally, it is necessary to help it\n    out by writing, for example, [(x*y)%nat], and sometimes in what\n    Rocq prints it will use [%nat] to indicate what scope a notation is\n    in.\n\n    Notation scopes also apply to numeral notations ([3], [4], [5],\n    [42], etc.), so you may sometimes see [0%nat], which means\n    [O] (the natural number [0] that we're using in this chapter), or\n    [0%Z], which means the integer zero (which comes from a different\n    part of the standard library).\n\n    Pro tip: Rocq's notation mechanism is not especially powerful.\n    Don't expect too much from it. *)",
+      "type": "prose"
+    },
+    {
+      "start": 55060,
+      "end": 55062,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 55062,
+      "end": 55133,
+      "content": "(* ================================================================= *)",
+      "type": "comment"
+    },
+    {
+      "start": 55133,
+      "end": 55134,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 55134,
+      "end": 55189,
+      "content": "(** ** Fixpoints and Structural Recursion (Optional) *)",
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "start": 55189,
+      "end": 55191,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 55191,
+      "end": 55243,
+      "content": "(** Here is a copy of the definition of addition: *)",
+      "type": "prose"
+    },
+    {
+      "start": 55243,
+      "end": 55350,
+      "content": "\n\nFixpoint plus' (n : nat) (m : nat) : nat :=\n  match n with\n  | O => m\n  | S n' => S (plus' n' m)\n  end.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 55350,
+      "end": 56122,
+      "content": "(** When Rocq checks this definition, it notes that [plus'] is\n    \"decreasing on 1st argument.\"  What this means is that we are\n    performing a _structural recursion_ over the argument [n] -- i.e.,\n    that we make recursive calls only on strictly smaller values of\n    [n].  This implies that all calls to [plus'] will eventually\n    terminate.  Rocq demands that some argument of _every_ [Fixpoint]\n    definition be \"decreasing.\"\n\n    This requirement is a fundamental feature of Rocq's design: In\n    particular, it guarantees that every function that can be defined\n    in Rocq will terminate on all inputs.  However, because Rocq's\n    \"decreasing analysis\" is not very sophisticated, it is sometimes\n    necessary to write functions in slightly unnatural ways. *)",
+      "type": "prose"
+    },
+    {
+      "start": 56122,
+      "end": 56124,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 56124,
+      "end": 56613,
+      "content": "(** **** Exercise: 2 stars, standard, optional (decreasing)\n\n    To get a concrete sense of this, find a way to write a sensible\n    [Fixpoint] definition (of a simple function on numbers, say) that\n    _does_ terminate on all inputs, but that Rocq will reject because\n    of this restriction.\n\n    (If you choose to turn in this optional exercise as part of a\n    homework assignment, make sure you comment out your solution so\n    that it doesn't cause Rocq to reject the whole file!) *)",
+      "type": "exercise_start",
+      "name": "decreasing",
+      "stars": 2,
+      "category": "optional"
+    },
+    {
+      "start": 56613,
+      "end": 56615,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 56615,
+      "end": 56641,
+      "content": "(* FILL IN HERE\n\n    [] *)",
+      "type": "comment"
+    },
+    {
+      "start": 56641,
+      "end": 56643,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 56643,
+      "end": 56714,
+      "content": "(* ################################################################# *)",
+      "type": "comment"
+    },
+    {
+      "start": 56714,
+      "end": 56715,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 56715,
+      "end": 56738,
+      "content": "(** * More Exercises *)",
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "start": 56738,
+      "end": 56740,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 56740,
+      "end": 56811,
+      "content": "(* ================================================================= *)",
+      "type": "comment"
+    },
+    {
+      "start": 56811,
+      "end": 56812,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 56812,
+      "end": 56829,
+      "content": "(** ** Warmups *)",
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "start": 56829,
+      "end": 56831,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 56831,
+      "end": 57002,
+      "content": "(** **** Exercise: 1 star, standard (identity_fn_applied_twice)\n\n    Use the tactics you have learned so far to prove the following\n    theorem about boolean functions. *)",
+      "type": "exercise_start",
+      "name": "identity_fn_applied_twice",
+      "stars": 1,
+      "category": "standard"
+    },
+    {
+      "start": 57002,
+      "end": 57146,
+      "content": "\n\nTheorem identity_fn_applied_twice :\n  forall (f : bool -> bool),\n  (forall (x : bool), f x = x) ->\n  forall (b : bool), f (f b) = b.\nProof.\n  ",
+      "type": "code",
+      "declarations": [
+        "identity_fn_applied_twice"
+      ]
+    },
+    {
+      "start": 57146,
+      "end": 57164,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 57164,
+      "end": 57176,
+      "content": " Admitted.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 57176,
+      "end": 57185,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 57185,
+      "end": 57187,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 57187,
+      "end": 57442,
+      "content": "(** **** Exercise: 1 star, standard (negation_fn_applied_twice)\n\n    Now state and prove a theorem [negation_fn_applied_twice] similar\n    to the previous one but where the hypothesis says that the\n    function [f] has the property that [f x = negb x]. *)",
+      "type": "exercise_start",
+      "name": "negation_fn_applied_twice",
+      "stars": 1,
+      "category": "standard"
+    },
+    {
+      "start": 57442,
+      "end": 57444,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 57444,
+      "end": 57462,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 57462,
+      "end": 57464,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 57464,
+      "end": 57503,
+      "content": "(* Do not modify the following line: *)",
+      "type": "comment"
+    },
+    {
+      "start": 57503,
+      "end": 57589,
+      "content": "\nDefinition manual_grade_for_negation_fn_applied_twice : option (nat*string) := None.\n",
+      "type": "code",
+      "declarations": [
+        "manual_grade_for_negation_fn_applied_twice"
+      ]
+    },
+    {
+      "start": 57589,
+      "end": 57652,
+      "content": "(** (The last definition is used by the autograder.)\n\n    [] *)",
+      "type": "prose"
+    },
+    {
+      "start": 57652,
+      "end": 57654,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 57654,
+      "end": 57944,
+      "content": "(** **** Exercise: 3 stars, standard, optional (andb_eq_orb)\n\n    Prove the following theorem.  (Hint: This can be a bit tricky,\n    depending on how you approach it.  You will probably need both\n    [destruct] and [rewrite], but destructing everything in sight is\n    not the best way.) *)",
+      "type": "exercise_start",
+      "name": "andb_eq_orb",
+      "stars": 3,
+      "category": "optional"
+    },
+    {
+      "start": 57944,
+      "end": 58035,
+      "content": "\n\nTheorem andb_eq_orb :\n  forall (b c : bool),\n  (andb b c = orb b c) ->\n  b = c.\nProof.\n  ",
+      "type": "code",
+      "declarations": [
+        "andb_eq_orb"
+      ]
+    },
+    {
+      "start": 58035,
+      "end": 58053,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 58053,
+      "end": 58065,
+      "content": " Admitted.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 58065,
+      "end": 58074,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 58074,
+      "end": 58076,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 58076,
+      "end": 58147,
+      "content": "(* ================================================================= *)",
+      "type": "comment"
+    },
+    {
+      "start": 58147,
+      "end": 58148,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 58148,
+      "end": 58190,
+      "content": "(** ** Course Late Policies, Formalized *)",
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "start": 58190,
+      "end": 58192,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 58192,
+      "end": 58545,
+      "content": "(** Suppose that a course has a grading policy based on late days,\n    where a student's final letter grade is lowered if they submit too\n    many homework assignments late.\n\n    In the next series of problems, we model this situation using the\n    features of Rocq that we have seen so far and prove some simple\n    facts about this grading policy.  *)",
+      "type": "prose"
+    },
+    {
+      "start": 58545,
+      "end": 58565,
+      "content": "\n\nModule LateDays.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 58565,
+      "end": 58653,
+      "content": "(** First, we inroduce a datatype for modeling the \"letter\" component\n    of a grade. *)",
+      "type": "prose"
+    },
+    {
+      "start": 58653,
+      "end": 58705,
+      "content": "\nInductive letter : Type :=\n  | A | B | C | D | F.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 58705,
+      "end": 58795,
+      "content": "(** Then we define the modifiers -- a [Natural] [A] is just a \"plain\"\n    grade of [A]. *)",
+      "type": "prose"
+    },
+    {
+      "start": 58795,
+      "end": 58854,
+      "content": "\nInductive modifier : Type :=\n  | Plus | Natural | Minus.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 58854,
+      "end": 59053,
+      "content": "(** A full [grade], then, is just a [letter] and a [modifier].\n\n    We might write, informally, \"A-\" for the Rocq value [Grade A Minus],\n    and similarly \"C\" for the Rocq value [Grade C Natural]. *)",
+      "type": "prose"
+    },
+    {
+      "start": 59053,
+      "end": 59114,
+      "content": "\nInductive grade : Type :=\n  Grade (l:letter) (m:modifier).\n\n",
+      "type": "code"
+    },
+    {
+      "start": 59114,
+      "end": 59709,
+      "content": "(** We will want to be able to say when one grade is \"better\" than\n    another.  In other words, we need a way to compare two grades.  As\n    with natural numbers, we could define [bool]-valued functions\n    [grade_eqb], [grade_ltb], etc., and that would work fine.\n    However, we can also define a slightly more informative type for\n    comparing two values, as shown below.  This datatype has three\n    constructors that can be used to indicate whether two values are\n    \"equal\", \"less than\", or \"greater than\" one another. (This\n    definition also appears in the Rocq standard libary.)  *)",
+      "type": "prose"
+    },
+    {
+      "start": 59709,
+      "end": 59757,
+      "content": "\n\nInductive comparison : Type :=\n  | Eq         ",
+      "type": "code"
+    },
+    {
+      "start": 59757,
+      "end": 59770,
+      "content": "(* \"equal\" *)",
+      "type": "comment"
+    },
+    {
+      "start": 59770,
+      "end": 59786,
+      "content": "\n  | Lt         ",
+      "type": "code"
+    },
+    {
+      "start": 59786,
+      "end": 59803,
+      "content": "(* \"less than\" *)",
+      "type": "comment"
+    },
+    {
+      "start": 59803,
+      "end": 59819,
+      "content": "\n  | Gt.        ",
+      "type": "code"
+    },
+    {
+      "start": 59819,
+      "end": 59839,
+      "content": "(* \"greater than\" *)",
+      "type": "comment"
+    },
+    {
+      "start": 59839,
+      "end": 59841,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 59841,
+      "end": 60649,
+      "content": "(** Using pattern matching, it is not difficult to define the\n    comparison operation for two letters [l1] and [l2] (see below).\n    This definition uses two features of [match] patterns: First,\n    recall that we can match against _two_ values simultaneously by\n    separating them and the corresponding patterns with comma [,].\n    This is simply a convenient abbreviation for nested pattern\n    matching.  For example, the match expression on the left below is\n    just shorthand for the lower-level \"expanded version\" shown on the\n    right:\n\n  match l1, l2 with          match l1 with\n  | A, A => Eq               | A => match l2 with\n  | A, _ => Gt                      | A => Eq\n  end                               | _ => Gt\n                                    end\n                             end\n*)",
+      "type": "prose"
+    },
+    {
+      "start": 60649,
+      "end": 60650,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 60650,
+      "end": 60841,
+      "content": "(** As another shorthand, we can also match one of several\n    possibilites by using [|] in the pattern.  For example the pattern\n    [C , (A | B)] stands for two cases: [C, A] and [C, B]. *)",
+      "type": "prose"
+    },
+    {
+      "start": 60841,
+      "end": 61158,
+      "content": "\n\nDefinition letter_comparison (l1 l2 : letter) : comparison :=\n  match l1, l2 with\n  | A, A => Eq\n  | A, _ => Gt\n  | B, A => Lt\n  | B, B => Eq\n  | B, _ => Gt\n  | C, (A | B) => Lt\n  | C, C => Eq\n  | C, _ => Gt\n  | D, (A | B | C) => Lt\n  | D, D => Eq\n  | D, _ => Gt\n  | F, (A | B | C | D) => Lt\n  | F, F => Eq\n  end.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 61158,
+      "end": 61250,
+      "content": "(** We can test the [letter_comparison] operation by trying it out on a few\n    examples. *)",
+      "type": "prose"
+    },
+    {
+      "start": 61250,
+      "end": 61282,
+      "content": "\nCompute letter_comparison B A.\n",
+      "type": "code"
+    },
+    {
+      "start": 61282,
+      "end": 61295,
+      "content": "(** ==> Lt *)",
+      "type": "prose"
+    },
+    {
+      "start": 61295,
+      "end": 61327,
+      "content": "\nCompute letter_comparison D D.\n",
+      "type": "code"
+    },
+    {
+      "start": 61327,
+      "end": 61340,
+      "content": "(** ==> Eq *)",
+      "type": "prose"
+    },
+    {
+      "start": 61340,
+      "end": 61372,
+      "content": "\nCompute letter_comparison B F.\n",
+      "type": "code"
+    },
+    {
+      "start": 61372,
+      "end": 61385,
+      "content": "(** ==> Gt *)",
+      "type": "prose"
+    },
+    {
+      "start": 61385,
+      "end": 61387,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 61387,
+      "end": 61557,
+      "content": "(** As a further sanity check, we can prove that the\n    [letter_comparison] function does indeed give the result [Eq] when\n    comparing a letter [l] against itself.  *)",
+      "type": "prose"
+    },
+    {
+      "start": 61557,
+      "end": 61558,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 61558,
+      "end": 61616,
+      "content": "(** **** Exercise: 1 star, standard (letter_comparison) *)",
+      "type": "exercise_start",
+      "name": "letter_comparison",
+      "stars": 1,
+      "category": "standard"
+    },
+    {
+      "start": 61616,
+      "end": 61697,
+      "content": "\nTheorem letter_comparison_Eq :\n  forall l, letter_comparison l l = Eq.\nProof.\n  ",
+      "type": "code",
+      "declarations": [
+        "letter_comparison_Eq"
+      ]
+    },
+    {
+      "start": 61697,
+      "end": 61715,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 61715,
+      "end": 61726,
+      "content": " Admitted.\n",
+      "type": "code"
+    },
+    {
+      "start": 61726,
+      "end": 61735,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 61735,
+      "end": 61737,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 61737,
+      "end": 61904,
+      "content": "(** We can follow the same strategy to define the comparison operation\n    for two grade modifiers.  We consider them to be ordered as\n    [Plus > Natural > Minus]. *)",
+      "type": "prose"
+    },
+    {
+      "start": 61904,
+      "end": 62167,
+      "content": "\nDefinition modifier_comparison (m1 m2 : modifier) : comparison :=\n  match m1, m2 with\n  | Plus, Plus => Eq\n  | Plus, _ => Gt\n  | Natural, Plus => Lt\n  | Natural, Natural => Eq\n  | Natural, _ => Gt\n  | Minus, (Plus | Natural) => Lt\n  | Minus, Minus => Eq\n  end.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 62167,
+      "end": 62789,
+      "content": "(** **** Exercise: 2 stars, standard (grade_comparison)\n\n    Use pattern matching to complete the following definition.\n\n    (This ordering on grades is sometimes called \"lexicographic\"\n    ordering: we first compare the letters, and we only consider the\n    modifiers in the case that the letters are equal.  I.e. all grade\n    variants of [A] are greater than all grade variants of [B].)\n\n    Hint: match against [g1] and [g2] simultaneously, but don't try to\n    enumerate all the cases.  Instead do case analysis on the result\n    of a suitable call to [letter_comparison] to end up with just [3]\n    possibilities. *)",
+      "type": "exercise_start",
+      "name": "grade_comparison",
+      "stars": 2,
+      "category": "standard"
+    },
+    {
+      "start": 62789,
+      "end": 62850,
+      "content": "\n\nDefinition grade_comparison (g1 g2 : grade) : comparison\n  ",
+      "type": "code",
+      "declarations": [
+        "grade_comparison"
+      ]
+    },
+    {
+      "start": 62850,
+      "end": 62903,
+      "content": "(* REPLACE THIS LINE WITH \":= _your_definition_ .\" *)",
+      "type": "comment"
+    },
+    {
+      "start": 62903,
+      "end": 62916,
+      "content": ". Admitted.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 62916,
+      "end": 63037,
+      "content": "(** The following \"unit tests\" of your [grade_comparison] function\n    should pass once you have defined it correctly. *)",
+      "type": "prose"
+    },
+    {
+      "start": 63037,
+      "end": 63130,
+      "content": "\n\nExample test_grade_comparison1 :\n  (grade_comparison (Grade A Minus) (Grade B Plus)) = Gt.\n",
+      "type": "code",
+      "declarations": [
+        "test_grade_comparison1"
+      ]
+    },
+    {
+      "start": 63130,
+      "end": 63148,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 63148,
+      "end": 63251,
+      "content": " Admitted.\n\nExample test_grade_comparison2 :\n  (grade_comparison (Grade A Minus) (Grade A Plus)) = Lt.\n",
+      "type": "code",
+      "declarations": [
+        "test_grade_comparison2"
+      ]
+    },
+    {
+      "start": 63251,
+      "end": 63269,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 63269,
+      "end": 63371,
+      "content": " Admitted.\n\nExample test_grade_comparison3 :\n  (grade_comparison (Grade F Plus) (Grade F Plus)) = Eq.\n",
+      "type": "code",
+      "declarations": [
+        "test_grade_comparison3"
+      ]
+    },
+    {
+      "start": 63371,
+      "end": 63389,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 63389,
+      "end": 63492,
+      "content": " Admitted.\n\nExample test_grade_comparison4 :\n  (grade_comparison (Grade B Minus) (Grade C Plus)) = Gt.\n",
+      "type": "code",
+      "declarations": [
+        "test_grade_comparison4"
+      ]
+    },
+    {
+      "start": 63492,
+      "end": 63510,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 63510,
+      "end": 63522,
+      "content": " Admitted.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 63522,
+      "end": 63531,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 63531,
+      "end": 63533,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 63533,
+      "end": 63661,
+      "content": "(** Now that we have a definition of grades and how they compare to\n    one another, let us implement a late-penalty fuction. *)",
+      "type": "prose"
+    },
+    {
+      "start": 63661,
+      "end": 63663,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 63663,
+      "end": 63826,
+      "content": "(** First, we define what it means to lower the [letter] component of\n    a grade.  Since [F] is already the lowest grade possible, we just\n    leave it alone.  *)",
+      "type": "prose"
+    },
+    {
+      "start": 63826,
+      "end": 63947,
+      "content": "\nDefinition lower_letter (l : letter) : letter :=\n  match l with\n  | A => B\n  | B => C\n  | C => D\n  | D => F\n  | F => F  ",
+      "type": "code"
+    },
+    {
+      "start": 63947,
+      "end": 63977,
+      "content": "(* Can't go lower than [F]! *)",
+      "type": "comment"
+    },
+    {
+      "start": 63977,
+      "end": 63986,
+      "content": "\n  end.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 63986,
+      "end": 64297,
+      "content": "(** Our formalization can already help us understand some corner cases\n    of the grading policy.  For example, we might expect that if we\n    use the [lower_letter] function its result will actually be lower,\n    as claimed in the following theorem.  But this theorem is not\n    provable!  (Do you see why?) *)",
+      "type": "prose"
+    },
+    {
+      "start": 64297,
+      "end": 64533,
+      "content": "\nTheorem lower_letter_lowers: forall (l : letter),\n  letter_comparison (lower_letter l) l = Lt.\nProof.\n  intros l.\n  destruct l.\n  - simpl. reflexivity.\n  - simpl. reflexivity.\n  - simpl. reflexivity.\n  - simpl. reflexivity.\n  - simpl. ",
+      "type": "code"
+    },
+    {
+      "start": 64533,
+      "end": 64557,
+      "content": "(* We get stuck here. *)",
+      "type": "comment"
+    },
+    {
+      "start": 64557,
+      "end": 64566,
+      "content": "\nAbort.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 64566,
+      "end": 64673,
+      "content": "(** The problem, of course, has to do with the \"edge case\" of lowering\n    [F], as we can see like this: *)",
+      "type": "prose"
+    },
+    {
+      "start": 64673,
+      "end": 64760,
+      "content": "\nTheorem lower_letter_F_is_F:\n  lower_letter F = F.\nProof.\n  simpl. reflexivity.\nQed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 64760,
+      "end": 65088,
+      "content": "(** With this insight, we can state a better version of the lower\n    letter theorem that actually is provable.  In this version, the\n    hypothesis about [F] says that [F] is strictly smaller than [l],\n    which rules out the problematic case above. In other words, as\n    long as [l] is bigger than [F], it will be lowered. *)",
+      "type": "prose"
+    },
+    {
+      "start": 65088,
+      "end": 65089,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 65089,
+      "end": 65184,
+      "content": "(** **** Exercise: 2 stars, standard (lower_letter_lowers)\n\n    Prove the following theorem. *)",
+      "type": "exercise_start",
+      "name": "lower_letter_lowers",
+      "stars": 2,
+      "category": "standard"
+    },
+    {
+      "start": 65184,
+      "end": 65326,
+      "content": "\n\nTheorem lower_letter_lowers:\n  forall (l : letter),\n    letter_comparison F l = Lt ->\n    letter_comparison (lower_letter l) l = Lt.\nProof.\n",
+      "type": "code",
+      "declarations": [
+        "lower_letter_lowers"
+      ]
+    },
+    {
+      "start": 65326,
+      "end": 65344,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 65344,
+      "end": 65356,
+      "content": " Admitted.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 65356,
+      "end": 65365,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 65365,
+      "end": 65367,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 65367,
+      "end": 66200,
+      "content": "(** **** Exercise: 2 stars, standard (lower_grade)\n\n    We can now use the [lower_letter] definition as a helper to define\n    what it means to lower a grade by one step.  Complete the\n    definition below so that it sends a grade [g] to one step lower\n    (unless it is already [Grade F Minus], which should remain\n    unchanged).  Once you have implemented it correctly, the subsequent\n    \"unit test\" examples should hold trivially.\n\n    Hint: To make this a succinct definition that is easy to prove\n    properties about, you will probably want to use nested pattern\n    matching. The outer match should not match on the specific letter\n    component of the grade -- it should consider only the modifier.\n    You should definitely _not_ try to enumerate all of the\n    cases.\n\n    Our solution is under 10 lines of code total. *)",
+      "type": "exercise_start",
+      "name": "lower_grade",
+      "stars": 2,
+      "category": "standard"
+    },
+    {
+      "start": 66200,
+      "end": 66246,
+      "content": "\nDefinition lower_grade (g : grade) : grade\n  ",
+      "type": "code",
+      "declarations": [
+        "lower_grade"
+      ]
+    },
+    {
+      "start": 66246,
+      "end": 66299,
+      "content": "(* REPLACE THIS LINE WITH \":= _your_definition_ .\" *)",
+      "type": "comment"
+    },
+    {
+      "start": 66299,
+      "end": 66398,
+      "content": ". Admitted.\n\nExample lower_grade_A_Plus :\n  lower_grade (Grade A Plus) = (Grade A Natural).\nProof.\n",
+      "type": "code",
+      "declarations": [
+        "lower_grade_A_Plus"
+      ]
+    },
+    {
+      "start": 66398,
+      "end": 66416,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 66416,
+      "end": 66518,
+      "content": " Admitted.\n\nExample lower_grade_A_Natural :\n  lower_grade (Grade A Natural) = (Grade A Minus).\nProof.\n",
+      "type": "code",
+      "declarations": [
+        "lower_grade_A_Natural"
+      ]
+    },
+    {
+      "start": 66518,
+      "end": 66536,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 66536,
+      "end": 66633,
+      "content": " Admitted.\n\nExample lower_grade_A_Minus :\n  lower_grade (Grade A Minus) = (Grade B Plus).\nProof.\n",
+      "type": "code",
+      "declarations": [
+        "lower_grade_A_Minus"
+      ]
+    },
+    {
+      "start": 66633,
+      "end": 66651,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 66651,
+      "end": 66749,
+      "content": " Admitted.\n\nExample lower_grade_B_Plus :\n  lower_grade (Grade B Plus) = (Grade B Natural).\nProof.\n",
+      "type": "code",
+      "declarations": [
+        "lower_grade_B_Plus"
+      ]
+    },
+    {
+      "start": 66749,
+      "end": 66767,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 66767,
+      "end": 66869,
+      "content": " Admitted.\n\nExample lower_grade_F_Natural :\n  lower_grade (Grade F Natural) = (Grade F Minus).\nProof.\n",
+      "type": "code",
+      "declarations": [
+        "lower_grade_F_Natural"
+      ]
+    },
+    {
+      "start": 66869,
+      "end": 66887,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 66887,
+      "end": 66999,
+      "content": " Admitted.\n\nExample lower_grade_twice :\n  lower_grade (lower_grade (Grade B Minus)) = (Grade C Natural).\nProof.\n",
+      "type": "code",
+      "declarations": [
+        "lower_grade_twice"
+      ]
+    },
+    {
+      "start": 66999,
+      "end": 67017,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 67017,
+      "end": 67142,
+      "content": " Admitted.\n\nExample lower_grade_thrice :\n  lower_grade (lower_grade (lower_grade (Grade B Minus))) = (Grade C Minus).\nProof.\n",
+      "type": "code",
+      "declarations": [
+        "lower_grade_thrice"
+      ]
+    },
+    {
+      "start": 67142,
+      "end": 67160,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 67160,
+      "end": 67172,
+      "content": " Admitted.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 67172,
+      "end": 67340,
+      "content": "(** Rocq makes no distinction between an [Example] and a [Theorem]. We\n    state the following as a [Theorem] only as a hint that we will use\n    it in proofs below. *)",
+      "type": "prose"
+    },
+    {
+      "start": 67340,
+      "end": 67425,
+      "content": "\nTheorem lower_grade_F_Minus : lower_grade (Grade F Minus) = (Grade F Minus).\nProof.\n",
+      "type": "code",
+      "declarations": [
+        "lower_grade_F_Minus"
+      ]
+    },
+    {
+      "start": 67425,
+      "end": 67443,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 67443,
+      "end": 67455,
+      "content": " Admitted.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 67455,
+      "end": 67499,
+      "content": "(* GRADE_THEOREM 0.25: lower_grade_A_Plus *)",
+      "type": "comment"
+    },
+    {
+      "start": 67499,
+      "end": 67500,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 67500,
+      "end": 67547,
+      "content": "(* GRADE_THEOREM 0.25: lower_grade_A_Natural *)",
+      "type": "comment"
+    },
+    {
+      "start": 67547,
+      "end": 67548,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 67548,
+      "end": 67593,
+      "content": "(* GRADE_THEOREM 0.25: lower_grade_A_Minus *)",
+      "type": "comment"
+    },
+    {
+      "start": 67593,
+      "end": 67594,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 67594,
+      "end": 67638,
+      "content": "(* GRADE_THEOREM 0.25: lower_grade_B_Plus *)",
+      "type": "comment"
+    },
+    {
+      "start": 67638,
+      "end": 67639,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 67639,
+      "end": 67686,
+      "content": "(* GRADE_THEOREM 0.25: lower_grade_F_Natural *)",
+      "type": "comment"
+    },
+    {
+      "start": 67686,
+      "end": 67687,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 67687,
+      "end": 67730,
+      "content": "(* GRADE_THEOREM 0.25: lower_grade_twice *)",
+      "type": "comment"
+    },
+    {
+      "start": 67730,
+      "end": 67731,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 67731,
+      "end": 67775,
+      "content": "(* GRADE_THEOREM 0.25: lower_grade_thrice *)",
+      "type": "comment"
+    },
+    {
+      "start": 67775,
+      "end": 67776,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 67776,
+      "end": 67829,
+      "content": "(* GRADE_THEOREM 0.25: lower_grade_F_Minus\n\n    [] *)",
+      "type": "comment"
+    },
+    {
+      "start": 67829,
+      "end": 67831,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 67831,
+      "end": 68396,
+      "content": "(** **** Exercise: 3 stars, standard (lower_grade_lowers)\n\n    Prove the following theorem, which says that, as long as the grade\n    starts out above F-, the [lower_grade] option does indeed lower\n    the grade.  As usual, destructing everything in sight is _not_ a\n    good idea.  Judicious use of [destruct] along with rewriting is a\n    better strategy.\n\n    Hint: If you defined your [grade_comparison] function as suggested,\n    you will only need to destruct a [letter] in one case.\n    The case for [F] will probably benefit from [lower_grade_F_Minus].\n  *)",
+      "type": "exercise_start",
+      "name": "lower_grade_lowers",
+      "stars": 3,
+      "category": "standard"
+    },
+    {
+      "start": 68396,
+      "end": 68549,
+      "content": "\nTheorem lower_grade_lowers :\n  forall (g : grade),\n    grade_comparison (Grade F Minus) g = Lt ->\n    grade_comparison (lower_grade g) g = Lt.\nProof.\n  ",
+      "type": "code",
+      "declarations": [
+        "lower_grade_lowers"
+      ]
+    },
+    {
+      "start": 68549,
+      "end": 68567,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 68567,
+      "end": 68579,
+      "content": " Admitted.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 68579,
+      "end": 68588,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 68588,
+      "end": 68590,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 68590,
+      "end": 69163,
+      "content": "(** Now that we have implemented and tested a function that lowers a\n    grade by one step, we can implement a specific late-days policy.\n    Given a number of [late_days], the [apply_late_policy] function\n    computes the final grade from [g], the initial grade.\n\n    This function encodes the following policy:\n\n      # late days     penalty\n         0 - 8        no penalty\n         9 - 16       lower grade by one step (A+ => A, A => A-, A- => B+, etc.)\n        17 - 20       lower grade by two steps\n          >= 21       lower grade by three steps (a whole letter)\n*)",
+      "type": "prose"
+    },
+    {
+      "start": 69163,
+      "end": 69416,
+      "content": "\nDefinition apply_late_policy (late_days : nat) (g : grade) : grade :=\n  if late_days <? 9 then g\n  else if late_days <? 17 then lower_grade g\n  else if late_days <? 21 then lower_grade (lower_grade g)\n  else lower_grade (lower_grade (lower_grade g)).\n\n",
+      "type": "code"
+    },
+    {
+      "start": 69416,
+      "end": 69866,
+      "content": "(** Sometimes it is useful to be able to \"unfold\" a definition to be\n    able to make progress on a proof.  Soon, we will see how to do this\n    in a much simpler way automatically, but for now, it is easy to prove\n    that a use of any definition like [apply_late_policy] is equal to its\n    right hand side just by using reflexivity.\n\n    This result is useful because it allows us to use [rewrite] to\n    expose the internals of the definition. *)",
+      "type": "prose"
+    },
+    {
+      "start": 69866,
+      "end": 70226,
+      "content": "\nTheorem apply_late_policy_unfold :\n  forall (late_days : nat) (g : grade),\n    (apply_late_policy late_days g)\n    =\n    (if late_days <? 9 then g  else\n       if late_days <? 17 then lower_grade g\n       else if late_days <? 21 then lower_grade (lower_grade g)\n            else lower_grade (lower_grade (lower_grade g))).\nProof.\n  intros. reflexivity.\nQed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 70226,
+      "end": 70283,
+      "content": "(** Now let's prove some properties about this policy. *)",
+      "type": "prose"
+    },
+    {
+      "start": 70283,
+      "end": 70285,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 70285,
+      "end": 70537,
+      "content": "(** The next theorem states that if a student accrues no more than eight\n    late days throughout the semester, their grade is unaffected. It\n    is easy to prove: once you use the [apply_late_policy_unfold] you\n    can rewrite using the hypothesis. *)",
+      "type": "prose"
+    },
+    {
+      "start": 70537,
+      "end": 70539,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 70539,
+      "end": 70610,
+      "content": "(** **** Exercise: 2 stars, standard (no_penalty_for_mostly_on_time) *)",
+      "type": "exercise_start",
+      "name": "no_penalty_for_mostly_on_time",
+      "stars": 2,
+      "category": "standard"
+    },
+    {
+      "start": 70610,
+      "end": 70770,
+      "content": "\nTheorem no_penalty_for_mostly_on_time :\n  forall (late_days : nat) (g : grade),\n    (late_days <? 9 = true) ->\n    apply_late_policy late_days g = g.\nProof.\n  ",
+      "type": "code",
+      "declarations": [
+        "no_penalty_for_mostly_on_time"
+      ]
+    },
+    {
+      "start": 70770,
+      "end": 70788,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 70788,
+      "end": 70800,
+      "content": " Admitted.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 70800,
+      "end": 70809,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 70809,
+      "end": 70811,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 70811,
+      "end": 70943,
+      "content": "(** The following theorem states that, if a student has between 9 and\n    16 late days, their final grade is lowered by one step. *)",
+      "type": "prose"
+    },
+    {
+      "start": 70943,
+      "end": 70945,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 70945,
+      "end": 71006,
+      "content": "(** **** Exercise: 2 stars, standard (graded_lowered_once) *)",
+      "type": "exercise_start",
+      "name": "graded_lowered_once",
+      "stars": 2,
+      "category": "standard"
+    },
+    {
+      "start": 71006,
+      "end": 71204,
+      "content": "\nTheorem grade_lowered_once :\n  forall (late_days : nat) (g : grade),\n    (late_days <? 9 = false) ->\n    (late_days <? 17 = true) ->\n    (apply_late_policy late_days g) = (lower_grade g).\nProof.\n  ",
+      "type": "code",
+      "declarations": [
+        "grade_lowered_once"
+      ]
+    },
+    {
+      "start": 71204,
+      "end": 71222,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 71222,
+      "end": 71234,
+      "content": " Admitted.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 71234,
+      "end": 71243,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 71243,
+      "end": 71259,
+      "content": "\nEnd LateDays.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 71259,
+      "end": 71330,
+      "content": "(* ================================================================= *)",
+      "type": "comment"
+    },
+    {
+      "start": 71330,
+      "end": 71331,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 71331,
+      "end": 71356,
+      "content": "(** ** Binary Numerals *)",
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "start": 71356,
+      "end": 71358,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 71358,
+      "end": 72767,
+      "content": "(** **** Exercise: 3 stars, standard (binary)\n\n    We can generalize our unary representation of natural numbers to\n    the more efficient binary representation by treating a binary\n    number as a sequence of constructors [B0] and [B1] (representing 0s\n    and 1s), terminated by a [Z]. For comparison, in the unary\n    representation, a number is a sequence of [S] constructors terminated\n    by an [O].\n\n    For example:\n\n        decimal               binary                          unary\n           0                       Z                              O\n           1                    B1 Z                            S O\n           2                B0 (B1 Z)                        S (S O)\n           3                B1 (B1 Z)                     S (S (S O))\n           4            B0 (B0 (B1 Z))                 S (S (S (S O)))\n           5            B1 (B0 (B1 Z))              S (S (S (S (S O))))\n           6            B0 (B1 (B1 Z))           S (S (S (S (S (S O)))))\n           7            B1 (B1 (B1 Z))        S (S (S (S (S (S (S O))))))\n           8        B0 (B0 (B0 (B1 Z)))    S (S (S (S (S (S (S (S O)))))))\n\n    Note that the low-order bit is on the left and the high-order bit\n    is on the right -- the opposite of the way binary numbers are\n    usually written.  This choice makes them easier to manipulate.\n\n    (Comprehension check: What unary numeral does [B0 Z] represent?) *)",
+      "type": "exercise_start",
+      "name": "binary",
+      "stars": 3,
+      "category": "standard"
+    },
+    {
+      "start": 72767,
+      "end": 72835,
+      "content": "\n\nInductive bin : Type :=\n  | Z\n  | B0 (n : bin)\n  | B1 (n : bin).\n\n",
+      "type": "code",
+      "declarations": [
+        "bin"
+      ]
+    },
+    {
+      "start": 72835,
+      "end": 73004,
+      "content": "(** Complete the definitions below of an increment function [incr]\n    for binary numbers, and a function [bin_to_nat] to convert\n    binary numbers to unary numbers. *)",
+      "type": "prose"
+    },
+    {
+      "start": 73004,
+      "end": 73036,
+      "content": "\n\nFixpoint incr (m:bin) : bin\n  ",
+      "type": "code",
+      "declarations": [
+        "incr"
+      ]
+    },
+    {
+      "start": 73036,
+      "end": 73089,
+      "content": "(* REPLACE THIS LINE WITH \":= _your_definition_ .\" *)",
+      "type": "comment"
+    },
+    {
+      "start": 73089,
+      "end": 73138,
+      "content": ". Admitted.\n\nFixpoint bin_to_nat (m:bin) : nat\n  ",
+      "type": "code",
+      "declarations": [
+        "bin_to_nat"
+      ]
+    },
+    {
+      "start": 73138,
+      "end": 73191,
+      "content": "(* REPLACE THIS LINE WITH \":= _your_definition_ .\" *)",
+      "type": "comment"
+    },
+    {
+      "start": 73191,
+      "end": 73204,
+      "content": ". Admitted.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 73204,
+      "end": 73506,
+      "content": "(** The following \"unit tests\" of your increment and binary-to-unary\n    functions should pass after you have defined those functions correctly.\n    Of course, unit tests don't fully demonstrate the correctness of\n    your functions!  We'll return to that thought at the end of the\n    next chapter. *)",
+      "type": "prose"
+    },
+    {
+      "start": 73506,
+      "end": 73560,
+      "content": "\n\nExample test_bin_incr1 : (incr (B1 Z)) = B0 (B1 Z).\n",
+      "type": "code",
+      "declarations": [
+        "test_bin_incr1"
+      ]
+    },
+    {
+      "start": 73560,
+      "end": 73578,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 73578,
+      "end": 73647,
+      "content": " Admitted.\n\nExample test_bin_incr2 : (incr (B0 (B1 Z))) = B1 (B1 Z).\n",
+      "type": "code",
+      "declarations": [
+        "test_bin_incr2"
+      ]
+    },
+    {
+      "start": 73647,
+      "end": 73665,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 73665,
+      "end": 73739,
+      "content": " Admitted.\n\nExample test_bin_incr3 : (incr (B1 (B1 Z))) = B0 (B0 (B1 Z)).\n",
+      "type": "code",
+      "declarations": [
+        "test_bin_incr3"
+      ]
+    },
+    {
+      "start": 73739,
+      "end": 73757,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 73757,
+      "end": 73822,
+      "content": " Admitted.\n\nExample test_bin_incr4 : bin_to_nat (B0 (B1 Z)) = 2.\n",
+      "type": "code",
+      "declarations": [
+        "test_bin_incr4"
+      ]
+    },
+    {
+      "start": 73822,
+      "end": 73840,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 73840,
+      "end": 73935,
+      "content": " Admitted.\n\nExample test_bin_incr5 :\n        bin_to_nat (incr (B1 Z)) = 1 + bin_to_nat (B1 Z).\n",
+      "type": "code",
+      "declarations": [
+        "test_bin_incr5"
+      ]
+    },
+    {
+      "start": 73935,
+      "end": 73953,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 73953,
+      "end": 74055,
+      "content": " Admitted.\n\nExample test_bin_incr6 :\n        bin_to_nat (incr (incr (B1 Z))) = 2 + bin_to_nat (B1 Z).\n",
+      "type": "code",
+      "declarations": [
+        "test_bin_incr6"
+      ]
+    },
+    {
+      "start": 74055,
+      "end": 74073,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 74073,
+      "end": 74148,
+      "content": " Admitted.\n\nExample test_bin_incr7 : bin_to_nat (B0 (B0 (B0 (B1 Z)))) = 8.\n",
+      "type": "code",
+      "declarations": [
+        "test_bin_incr7"
+      ]
+    },
+    {
+      "start": 74148,
+      "end": 74166,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 74166,
+      "end": 74178,
+      "content": " Admitted.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 74178,
+      "end": 74187,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 74187,
+      "end": 74189,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 74189,
+      "end": 74260,
+      "content": "(* ################################################################# *)",
+      "type": "comment"
+    },
+    {
+      "start": 74260,
+      "end": 74261,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 74261,
+      "end": 74302,
+      "content": "(** * Optional: Testing Your Solutions *)",
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "start": 74302,
+      "end": 74304,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 74304,
+      "end": 77639,
+      "content": "(** Each SF chapter comes with a test file containing scripts that\n    check whether you have solved the required exercises. If you're\n    using SF as part of a course, your instructor will likely be\n    running these test files to autograde your solutions. You can also\n    use these test files, if you like, to make sure you haven't missed\n    anything.\n\n    Important: This step is _optional_: if you've completed all the\n    non-optional exercises and Rocq accepts your answers, this already\n    shows that you are in good shape.\n\n    The test file for this chapter is [BasicsTest.v]. To run it, make\n    sure you have saved [Basics.v] to disk.  Then first run\n    [rocq compile -Q . LF Basics.v] and then run [rocq compile -Q . LF BasicsTest.v];\n    or, if you have make installed, you can run [make BasicsTest.vo].\n    (Make sure you do this in a directory that also contains a file\n    named [_CoqProject] containing the single line [-Q . LF].)\n\n    If you accidentally deleted an exercise or changed its name, then\n    [make BasicsTest.vo] will fail with an error that tells you the\n    name of the missing exercise.  Otherwise, you will get a lot of\n    useful output:\n\n    - First will be all the output produced by [Basics.v] itself.\n\n    - Second, for each required exercise, there is a report that tells\n      you its point value (the number of stars or some fraction\n      thereof if there are multiple parts to the exercise), whether\n      its type is ok, and what assumptions it relies upon.\n\n      If the _type_ is not [ok], it means you proved the wrong thing:\n      most likely, you accidentally modified the theorem statement\n      while you were proving it.  The autograder won't give you any\n      points in this case, so make sure to correct the theorem.\n\n      The _assumptions_ are any unproved theorems which your solution\n      relies upon.  \"Closed under the global context\" is a fancy way\n      of saying \"none\": you have solved the exercise. (Hooray!)  On\n      the other hand, a list of axioms means you haven't fully solved\n      the exercise. (But see below regarding \"Allowed Axioms.\") If the\n      exercise name itself is in the list, that means you haven't\n      solved it; probably you have [Admitted] it.\n\n    - Third, you will see the maximum number of points in standard and\n      advanced versions of the assignment.  That number is based on\n      the number of stars in the non-optional exercises.  (In the\n      present file, there are no advanced exercises.)\n\n    - Fourth, you will see a list of \"Allowed Axioms\".  These are\n      unproven theorems that your solution is permitted to depend\n      upon, aside from the fundamental axioms of Rocq's logic.  You'll\n      probably see something about [functional_extensionality] for\n      this chapter; we'll cover what that means in a later chapter.\n\n    - Finally, you will see a summary of whether you have solved each\n      exercise.  Note that summary does not include the critical\n      information of whether the type is ok (that is, whether you\n      accidentally changed the theorem statement): you have to look\n      above for that information.\n\n    Exercises that are manually graded will also show up in the\n    output.  But since they have to be graded by a human, the test\n    script won't be able to tell you much about them.  *)",
+      "type": "prose"
+    },
+    {
+      "start": 77639,
+      "end": 77641,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 77641,
+      "end": 77663,
+      "content": "(* 2026-08-24 09:55 *)",
+      "type": "comment"
+    },
+    {
+      "start": 77663,
+      "end": 77664,
+      "content": "\n",
+      "type": "code"
+    }
+  ]
+}

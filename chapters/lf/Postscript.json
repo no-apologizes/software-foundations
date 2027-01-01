@@ -1,0 +1,181 @@
+{
+  "volume": "lf",
+  "chapter": "Postscript",
+  "title": "Postscript",
+  "order": 19,
+  "imports": "",
+  "blocks": [
+    {
+      "start": 0,
+      "end": 19,
+      "content": "(** * Postscript *)",
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "start": 19,
+      "end": 21,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 21,
+      "end": 99,
+      "content": "(** Congratulations: We've made it to the end of _Logical\n    Foundations_! *)",
+      "type": "prose"
+    },
+    {
+      "start": 99,
+      "end": 101,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 101,
+      "end": 172,
+      "content": "(* ################################################################# *)",
+      "type": "comment"
+    },
+    {
+      "start": 172,
+      "end": 173,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 173,
+      "end": 194,
+      "content": "(** * Looking Back *)",
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "start": 194,
+      "end": 196,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 196,
+      "end": 538,
+      "content": "(** We've covered quite a bit of ground so far.  Here's a quick review...\n\n   - _Functional programming_:\n          - \"declarative\" programming style (recursion over immutable\n            data structures, rather than looping over mutable arrays\n            or pointer structures)\n          - higher-order functions\n          - polymorphism *)",
+      "type": "prose"
+    },
+    {
+      "start": 538,
+      "end": 540,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 540,
+      "end": 900,
+      "content": "(**\n     - _Logic_, the mathematical basis for software engineering:\n\n               logic                        calculus\n        --------------------   ~   ----------------------------\n        software engineering       mechanical/civil engineering\n\n          - inductively defined sets and relations\n          - inductive proofs\n          - proof objects *)",
+      "type": "prose"
+    },
+    {
+      "start": 900,
+      "end": 902,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 902,
+      "end": 1047,
+      "content": "(**\n     - _Rocq_, an industrial-strength proof assistant\n          - functional core language\n          - core tactics\n          - automation\n*)",
+      "type": "prose"
+    },
+    {
+      "start": 1047,
+      "end": 1049,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 1049,
+      "end": 1120,
+      "content": "(* ################################################################# *)",
+      "type": "comment"
+    },
+    {
+      "start": 1120,
+      "end": 1121,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 1121,
+      "end": 1145,
+      "content": "(** * Looking Forward *)",
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "start": 1145,
+      "end": 1147,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 1147,
+      "end": 1590,
+      "content": "(** If what you've seen so far has whetted your interest, you have\n    several choices for further reading in later volumes of the\n    _Software Foundations_ series.  Some of these are intended to be\n    accessible to readers immediately after finishing _Logical\n    Foundations_; others require a few chapters from Volume 2,\n    _Programming Language Foundations_.  The Preface chapter in each\n    volume gives details about prerequisites. *)",
+      "type": "prose"
+    },
+    {
+      "start": 1590,
+      "end": 1592,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 1592,
+      "end": 1663,
+      "content": "(* ################################################################# *)",
+      "type": "comment"
+    },
+    {
+      "start": 1663,
+      "end": 1664,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 1664,
+      "end": 1682,
+      "content": "(** * Resources *)",
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "start": 1682,
+      "end": 1684,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 1684,
+      "end": 3320,
+      "content": "(** Here are some other good places to learn more...\n\n       - This book includes some optional chapters covering topics\n         that you may find useful.  Take a look at the table of contents and the chapter dependency diagram to find\n         them.\n\n       - For questions about Rocq, the [#coq] area of Stack\n         Overflow ({https://stackoverflow.com/questions/tagged/coq})\n         is an excellent community resource.\n\n       - Here are some great books on functional programming\n            - Learn You a Haskell for Great Good, by Miran Lipovaca\n              [Lipovaca 2011] (in Bib.v).\n            - Real World Haskell, by Bryan O'Sullivan, John Goerzen,\n              and Don Stewart [O'Sullivan 2008] (in Bib.v)\n            - ...and many other excellent books on Haskell, OCaml,\n              Scheme, Racket, Scala, F sharp, etc., etc.\n\n       - And some further resources for Rocq:\n           - Certified Programming with Dependent Types, by Adam\n             Chlipala [Chlipala 2013] (in Bib.v).\n           - Interactive Theorem Proving and Program Development:\n             Coq'Art: The Calculus of Inductive Constructions, by Yves\n             Bertot and Pierre Casteran [Bertot 2004] (in Bib.v).\n\n       - If you're interested in real-world applications of formal\n         verification to critical software, see the Postscript chapter\n         of _Programming Language Foundations_.\n\n       - For applications of Rocq in building verified systems, the\n         lectures and course materials for the 2017 DeepSpec Summer\n         School are a great resource.\n         {https://deepspec.org/event/dsss17/index.html}\n*)",
+      "type": "prose"
+    },
+    {
+      "start": 3320,
+      "end": 3322,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 3322,
+      "end": 3344,
+      "content": "(* 2026-08-24 09:55 *)",
+      "type": "comment"
+    },
+    {
+      "start": 3344,
+      "end": 3345,
+      "content": "\n",
+      "type": "code"
+    }
+  ]
+}

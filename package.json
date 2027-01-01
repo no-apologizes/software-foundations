@@ -1,0 +1,12 @@
+{
+  "name": "sf-web",
+  "version": "1.0.0",
+  "description": "",
+  "private": true,
+  "scripts": {
+    "start": "node server.mjs"
+  },
+  "dependencies": {
+    "ws": "^8.23.4"
+  }
+}

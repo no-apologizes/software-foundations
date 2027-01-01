@@ -1,0 +1,3077 @@
+{
+  "volume": "lf",
+  "chapter": "Lists",
+  "title": "Lists: Working with Structured Data",
+  "order": 3,
+  "imports": "From LF Require Export Induction.\nModule NatList.",
+  "blocks": [
+    {
+      "start": 0,
+      "end": 44,
+      "content": "(** * Lists: Working with Structured Data *)",
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "start": 44,
+      "end": 97,
+      "content": "\n\nFrom LF Require Export Induction.\nModule NatList.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 97,
+      "end": 168,
+      "content": "(* ################################################################# *)",
+      "type": "comment"
+    },
+    {
+      "start": 168,
+      "end": 169,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 169,
+      "end": 194,
+      "content": "(** * Pairs of Numbers *)",
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "start": 194,
+      "end": 196,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 196,
+      "end": 403,
+      "content": "(** In an [Inductive] type definition, each constructor can take\n    any number of arguments -- none (as with [true] and [O]), one (as\n    with [S]), or more than one (as with [nybble] and the following): *)",
+      "type": "prose"
+    },
+    {
+      "start": 403,
+      "end": 458,
+      "content": "\n\nInductive natprod : Type :=\n  | pair (n1 n2 : nat).\n\n",
+      "type": "code"
+    },
+    {
+      "start": 458,
+      "end": 626,
+      "content": "(** This declaration can be read: \"The one and only way to\n    construct a pair of numbers is by applying the constructor [pair]\n    to two arguments of type [nat].\" *)",
+      "type": "prose"
+    },
+    {
+      "start": 626,
+      "end": 657,
+      "content": "\n\nCheck (pair 3 5) : natprod.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 657,
+      "end": 775,
+      "content": "(** Functions for extracting the first and second components of a pair\n    can then be defined by pattern matching. *)",
+      "type": "prose"
+    },
+    {
+      "start": 775,
+      "end": 961,
+      "content": "\n\nDefinition fst (p : natprod) : nat :=\n  match p with\n  | pair x y => x\n  end.\n\nDefinition snd (p : natprod) : nat :=\n  match p with\n  | pair x y => y\n  end.\n\nCompute (fst (pair 3 5)).\n",
+      "type": "code"
+    },
+    {
+      "start": 961,
+      "end": 973,
+      "content": "(* ===> 3 *)",
+      "type": "comment"
+    },
+    {
+      "start": 973,
+      "end": 975,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 975,
+      "end": 1213,
+      "content": "(** Since pairs will be used heavily in what follows, it will be\n    convenient to write them with the standard mathematical notation\n    [(x,y)] instead of [pair x y].  We can tell Rocq to allow this with\n    a [Notation] declaration. *)",
+      "type": "prose"
+    },
+    {
+      "start": 1213,
+      "end": 1252,
+      "content": "\n\nNotation \"( x , y )\" := (pair x y).\n\n",
+      "type": "code"
+    },
+    {
+      "start": 1252,
+      "end": 1335,
+      "content": "(** The new notation can be used both in expressions and in pattern\n    matches. *)",
+      "type": "prose"
+    },
+    {
+      "start": 1335,
+      "end": 1603,
+      "content": "\n\nCompute (fst (3,5)).\n\nDefinition fst' (p : natprod) : nat :=\n  match p with\n  | (x,y) => x\n  end.\n\nDefinition snd' (p : natprod) : nat :=\n  match p with\n  | (x,y) => y\n  end.\n\nDefinition swap_pair (p : natprod) : natprod :=\n  match p with\n  | (x,y) => (y,x)\n  end.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 1603,
+      "end": 2769,
+      "content": "(** Note that pattern-matching on a pair (with parentheses: [(x, y)])\n    is not to be confused with the \"multiple pattern\" syntax (with no\n    parentheses: [x, y]) that we have seen previously.  The above\n    examples illustrate pattern matching on a pair with elements [x]\n    and [y], whereas, for example, the definition of [minus] in\n    [Basics] performs pattern matching on the values [n] and [m]:\n\n       Fixpoint minus (n m : nat) : nat :=\n         match n, m with\n         | O   , _    => O\n         | S _ , O    => n\n         | S n', S m' => minus n' m'\n         end.\n\n    The distinction is minor, but it is worth understanding that they\n    are not the same. For instance, the following definitions are\n    ill-formed:\n\n        (* Can't match on a pair with multiple patterns: *)\n        Definition bad_fst (p : natprod) : nat :=\n          match p with\n          | x, y => x\n          end.\n\n        (* Can't match on multiple values with pair patterns: *)\n        Definition bad_minus (n m : nat) : nat :=\n          match n, m with\n          | (O   , _   ) => O\n          | (S _ , O   ) => n\n          | (S n', S m') => bad_minus n' m'\n          end.\n*)",
+      "type": "prose"
+    },
+    {
+      "start": 2769,
+      "end": 2771,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 2771,
+      "end": 2939,
+      "content": "(** If we state properties of pairs in a slightly peculiar way, we can\n    sometimes complete their proofs with just reflexivity and its\n    built-in simplification: *)",
+      "type": "prose"
+    },
+    {
+      "start": 2939,
+      "end": 3053,
+      "content": "\n\nTheorem surjective_pairing' : forall (n m : nat),\n  (n,m) = (fst (n,m), snd (n,m)).\nProof.\n  reflexivity. Qed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 3053,
+      "end": 3145,
+      "content": "(** But just [reflexivity] is not enough if we state the lemma in a more\n    natural way: *)",
+      "type": "prose"
+    },
+    {
+      "start": 3145,
+      "end": 3242,
+      "content": "\n\nTheorem surjective_pairing_stuck : forall (p : natprod),\n  p = (fst p, snd p).\nProof.\n  simpl. ",
+      "type": "code"
+    },
+    {
+      "start": 3242,
+      "end": 3272,
+      "content": "(* Doesn't reduce anything! *)",
+      "type": "comment"
+    },
+    {
+      "start": 3272,
+      "end": 3281,
+      "content": "\nAbort.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 3281,
+      "end": 3442,
+      "content": "(** Instead, we need to expose the structure of [p] so that\n    [simpl] can perform the pattern match in [fst] and [snd].  We can\n    do this with [destruct]. *)",
+      "type": "prose"
+    },
+    {
+      "start": 3442,
+      "end": 3583,
+      "content": "\n\nTheorem surjective_pairing : forall (p : natprod),\n  p = (fst p, snd p).\nProof.\n  intros p. destruct p as [n m]. simpl. reflexivity. Qed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 3583,
+      "end": 3809,
+      "content": "(** Notice that, by contrast with the behavior of [destruct] on\n    [nat]s, where it generates two subgoals, [destruct] generates just\n    one subgoal here.  That's because [natprod]s can only be\n    constructed in one way. *)",
+      "type": "prose"
+    },
+    {
+      "start": 3809,
+      "end": 3811,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 3811,
+      "end": 3867,
+      "content": "(** **** Exercise: 1 star, standard (snd_fst_is_swap) *)",
+      "type": "exercise_start",
+      "name": "snd_fst_is_swap",
+      "stars": 1,
+      "category": "standard"
+    },
+    {
+      "start": 3867,
+      "end": 3957,
+      "content": "\nTheorem snd_fst_is_swap : forall (p : natprod),\n  (snd p, fst p) = swap_pair p.\nProof.\n  ",
+      "type": "code",
+      "declarations": [
+        "snd_fst_is_swap"
+      ]
+    },
+    {
+      "start": 3957,
+      "end": 3975,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 3975,
+      "end": 3986,
+      "content": " Admitted.\n",
+      "type": "code"
+    },
+    {
+      "start": 3986,
+      "end": 3995,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 3995,
+      "end": 3997,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 3997,
+      "end": 4063,
+      "content": "(** **** Exercise: 1 star, standard, optional (fst_swap_is_snd) *)",
+      "type": "exercise_start",
+      "name": "fst_swap_is_snd",
+      "stars": 1,
+      "category": "optional"
+    },
+    {
+      "start": 4063,
+      "end": 4150,
+      "content": "\nTheorem fst_swap_is_snd : forall (p : natprod),\n  fst (swap_pair p) = snd p.\nProof.\n  ",
+      "type": "code",
+      "declarations": [
+        "fst_swap_is_snd"
+      ]
+    },
+    {
+      "start": 4150,
+      "end": 4168,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 4168,
+      "end": 4179,
+      "content": " Admitted.\n",
+      "type": "code"
+    },
+    {
+      "start": 4179,
+      "end": 4188,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 4188,
+      "end": 4190,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 4190,
+      "end": 4261,
+      "content": "(* ################################################################# *)",
+      "type": "comment"
+    },
+    {
+      "start": 4261,
+      "end": 4262,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 4262,
+      "end": 4287,
+      "content": "(** * Lists of Numbers *)",
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "start": 4287,
+      "end": 4289,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 4289,
+      "end": 4478,
+      "content": "(** Generalizing the definition of pairs, we can describe the\n    type of _lists_ of numbers like this: \"A list is either the empty\n    list or else a pair of a number and another list.\" *)",
+      "type": "prose"
+    },
+    {
+      "start": 4478,
+      "end": 4551,
+      "content": "\n\nInductive natlist : Type :=\n  | nil\n  | cons (n : nat) (l : natlist).\n\n",
+      "type": "code"
+    },
+    {
+      "start": 4551,
+      "end": 4600,
+      "content": "(** For example, here is a three-element list: *)",
+      "type": "prose"
+    },
+    {
+      "start": 4600,
+      "end": 4654,
+      "content": "\n\nDefinition mylist := cons 1 (cons 2 (cons 3 nil)).\n\n",
+      "type": "code"
+    },
+    {
+      "start": 4654,
+      "end": 4886,
+      "content": "(** As with pairs, it is convenient to write lists in familiar\n    notation.  The following declarations allow us to use [::] as an\n    infix [cons] operator and square brackets as an \"outfix\" notation\n    for constructing lists. *)",
+      "type": "prose"
+    },
+    {
+      "start": 4886,
+      "end": 5059,
+      "content": "\n\nNotation \"x :: l\" := (cons x l)\n                     (at level 60, right associativity).\nNotation \"[ ]\" := nil.\nNotation \"[ x ; .. ; y ]\" := (cons x .. (cons y nil) ..).\n\n",
+      "type": "code"
+    },
+    {
+      "start": 5059,
+      "end": 5412,
+      "content": "(** It is not necessary to understand the details of these\n    declarations, but here is roughly what's going on in case you are\n    interested.  The \"[right associativity]\" annotation tells Rocq how to\n    parenthesize expressions involving multiple uses of [::] so that,\n    for example, the next three declarations mean exactly the same\n    thing: *)",
+      "type": "prose"
+    },
+    {
+      "start": 5412,
+      "end": 5534,
+      "content": "\n\nDefinition mylist1 := 1 :: (2 :: (3 :: nil)).\nDefinition mylist2 := 1 :: 2 :: 3 :: nil.\nDefinition mylist3 := [1;2;3].\n\n",
+      "type": "code"
+    },
+    {
+      "start": 5534,
+      "end": 6790,
+      "content": "(** The \"[at level 60]\" part tells Rocq how to parenthesize\n    expressions that involve both [::] and some other infix operator.\n    For example, since we defined [+] as infix notation for the [plus]\n    function at level 50,\n\n  Notation \"x + y\" := (plus x y) (at level 50, left associativity).\n\n    the [+] operator will bind tighter than [::], so [1 + 2 :: [3]]\n    will be parsed, as we'd expect, as [(1 + 2) :: [3]] rather than [1\n    + (2 :: [3])].\n\n    (Expressions like \"[1 + 2 :: [3]]\" can be a little confusing when\n    you read them in a [.v] file.  The inner brackets, around 3,\n    indicate a list, but the outer brackets, which are invisible in\n    the HTML rendering, are there to instruct the \"rocq doc\" tool that\n    the bracketed part should be displayed as Rocq code rather than\n    running text.)\n\n    The second and third [Notation] declarations above introduce the\n    standard square-bracket notation for lists; the right-hand side of\n    the third one illustrates Rocq's syntax for declaring n-ary\n    notations and translating them to nested sequences of binary\n    constructors.\n\n    Again, don't worry if some of these parsing details are puzzling:\n    all the notations you'll need in this course will be defined for\n    you. *)",
+      "type": "prose"
+    },
+    {
+      "start": 6790,
+      "end": 6792,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 6792,
+      "end": 6863,
+      "content": "(* ----------------------------------------------------------------- *)",
+      "type": "comment"
+    },
+    {
+      "start": 6863,
+      "end": 6864,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 6864,
+      "end": 6881,
+      "content": "(** *** Repeat *)",
+      "type": "heading",
+      "level": 3
+    },
+    {
+      "start": 6881,
+      "end": 6883,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 6883,
+      "end": 7119,
+      "content": "(** Next let's look at several functions for constructing and\n    manipulating lists.  First is the [repeat] function, which takes a\n    number [n] and a [count] and returns a list of length [count] in\n    which every element is [n]. *)",
+      "type": "prose"
+    },
+    {
+      "start": 7119,
+      "end": 7245,
+      "content": "\n\nFixpoint repeat (n count : nat) : natlist :=\n  match count with\n  | O => nil\n  | S count' => n :: (repeat n count')\n  end.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 7245,
+      "end": 7316,
+      "content": "(* ----------------------------------------------------------------- *)",
+      "type": "comment"
+    },
+    {
+      "start": 7316,
+      "end": 7317,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 7317,
+      "end": 7334,
+      "content": "(** *** Length *)",
+      "type": "heading",
+      "level": 3
+    },
+    {
+      "start": 7334,
+      "end": 7336,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 7336,
+      "end": 7397,
+      "content": "(** The [length] function calculates the length of a list. *)",
+      "type": "prose"
+    },
+    {
+      "start": 7397,
+      "end": 7499,
+      "content": "\n\nFixpoint length (l:natlist) : nat :=\n  match l with\n  | nil => O\n  | h :: t => S (length t)\n  end.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 7499,
+      "end": 7570,
+      "content": "(* ----------------------------------------------------------------- *)",
+      "type": "comment"
+    },
+    {
+      "start": 7570,
+      "end": 7571,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 7571,
+      "end": 7588,
+      "content": "(** *** Append *)",
+      "type": "heading",
+      "level": 3
+    },
+    {
+      "start": 7588,
+      "end": 7590,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 7590,
+      "end": 7649,
+      "content": "(** The [app] function appends (concatenates) two lists. *)",
+      "type": "prose"
+    },
+    {
+      "start": 7649,
+      "end": 7766,
+      "content": "\n\nFixpoint app (l1 l2 : natlist) : natlist :=\n  match l1 with\n  | nil    => l2\n  | h :: t => h :: (app t l2)\n  end.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 7766,
+      "end": 7871,
+      "content": "(** Since [app] will be used extensively, it is again convenient\n    to have an infix operator for it. *)",
+      "type": "prose"
+    },
+    {
+      "start": 7871,
+      "end": 8211,
+      "content": "\n\nNotation \"x ++ y\" := (app x y)\n                     (right associativity, at level 60).\n\nExample test_app1:             [1;2;3] ++ [4;5] = [1;2;3;4;5].\nProof. reflexivity. Qed.\nExample test_app2:             nil ++ [4;5] = [4;5].\nProof. reflexivity. Qed.\nExample test_app3:             [1;2;3] ++ nil = [1;2;3].\nProof. reflexivity. Qed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 8211,
+      "end": 8282,
+      "content": "(* ----------------------------------------------------------------- *)",
+      "type": "comment"
+    },
+    {
+      "start": 8282,
+      "end": 8283,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 8283,
+      "end": 8307,
+      "content": "(** *** Head and Tail *)",
+      "type": "heading",
+      "level": 3
+    },
+    {
+      "start": 8307,
+      "end": 8309,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 8309,
+      "end": 8623,
+      "content": "(** Here are two more handy functions for working with lists.\n    The [hd] function returns the first element (the \"head\") of the\n    list, while [tl] returns everything but the first element (the\n    \"tail\").  Since the empty list has no first element, we pass\n    a default value to be returned in that case.  *)",
+      "type": "prose"
+    },
+    {
+      "start": 8623,
+      "end": 9048,
+      "content": "\n\nDefinition hd (default : nat) (l : natlist) : nat :=\n  match l with\n  | nil => default\n  | h :: t => h\n  end.\n\nDefinition tl (l : natlist) : natlist :=\n  match l with\n  | nil => nil\n  | h :: t => t\n  end.\n\nExample test_hd1:             hd 0 [1;2;3] = 1.\nProof. reflexivity. Qed.\nExample test_hd2:             hd 0 [] = 0.\nProof. reflexivity. Qed.\nExample test_tl:              tl [1;2;3] = [2;3].\nProof. reflexivity. Qed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 9048,
+      "end": 9119,
+      "content": "(* ----------------------------------------------------------------- *)",
+      "type": "comment"
+    },
+    {
+      "start": 9119,
+      "end": 9120,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 9120,
+      "end": 9140,
+      "content": "(** *** Exercises *)",
+      "type": "heading",
+      "level": 3
+    },
+    {
+      "start": 9140,
+      "end": 9142,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 9142,
+      "end": 9379,
+      "content": "(** **** Exercise: 2 stars, standard, especially useful (list_funs)\n\n    Complete the definitions of [nonzeros], [oddmembers], and\n    [countoddmembers] below. Have a look at the tests to understand\n    what these functions should do. *)",
+      "type": "heading",
+      "level": 4
+    },
+    {
+      "start": 9379,
+      "end": 9423,
+      "content": "\n\nFixpoint nonzeros (l:natlist) : natlist\n  ",
+      "type": "code"
+    },
+    {
+      "start": 9423,
+      "end": 9476,
+      "content": "(* REPLACE THIS LINE WITH \":= _your_definition_ .\" *)",
+      "type": "comment"
+    },
+    {
+      "start": 9476,
+      "end": 9552,
+      "content": ". Admitted.\n\nExample test_nonzeros:\n  nonzeros [0;1;0;2;3;0;0] = [1;2;3].\n  ",
+      "type": "code"
+    },
+    {
+      "start": 9552,
+      "end": 9570,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 9570,
+      "end": 9626,
+      "content": " Admitted.\n\nFixpoint oddmembers (l:natlist) : natlist\n  ",
+      "type": "code"
+    },
+    {
+      "start": 9626,
+      "end": 9679,
+      "content": "(* REPLACE THIS LINE WITH \":= _your_definition_ .\" *)",
+      "type": "comment"
+    },
+    {
+      "start": 9679,
+      "end": 9757,
+      "content": ". Admitted.\n\nExample test_oddmembers:\n  oddmembers [0;1;0;2;3;0;0] = [1;3].\n  ",
+      "type": "code"
+    },
+    {
+      "start": 9757,
+      "end": 9775,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 9775,
+      "end": 9787,
+      "content": " Admitted.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 9787,
+      "end": 10111,
+      "content": "(** For the next problem, [countoddmembers], we're giving you a header\n    that uses the keyword [Definition] instead of [Fixpoint].  The\n    point of stating the question this way is to encourage you to\n    implement the function by using already-defined functions, rather\n    than writing your own recursive definition. *)",
+      "type": "prose"
+    },
+    {
+      "start": 10111,
+      "end": 10160,
+      "content": "\n\nDefinition countoddmembers (l:natlist) : nat\n  ",
+      "type": "code"
+    },
+    {
+      "start": 10160,
+      "end": 10213,
+      "content": "(* REPLACE THIS LINE WITH \":= _your_definition_ .\" *)",
+      "type": "comment"
+    },
+    {
+      "start": 10213,
+      "end": 10296,
+      "content": ". Admitted.\n\nExample test_countoddmembers1:\n  countoddmembers [1;0;3;1;4;5] = 4.\n  ",
+      "type": "code"
+    },
+    {
+      "start": 10296,
+      "end": 10314,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 10314,
+      "end": 10390,
+      "content": " Admitted.\n\nExample test_countoddmembers2:\n  countoddmembers [0;2;4] = 0.\n  ",
+      "type": "code"
+    },
+    {
+      "start": 10390,
+      "end": 10408,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 10408,
+      "end": 10480,
+      "content": " Admitted.\n\nExample test_countoddmembers3:\n  countoddmembers nil = 0.\n  ",
+      "type": "code"
+    },
+    {
+      "start": 10480,
+      "end": 10498,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 10498,
+      "end": 10509,
+      "content": " Admitted.\n",
+      "type": "code"
+    },
+    {
+      "start": 10509,
+      "end": 10518,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 10518,
+      "end": 10520,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 10520,
+      "end": 11164,
+      "content": "(** **** Exercise: 3 stars, advanced (alternate)\n\n    Complete the following definition of [alternate], which\n    interleaves two lists into one, alternating between elements taken\n    from the first list and elements from the second.  See the tests\n    below for more specific examples.\n\n    Hint: there are natural ways of writing [alternate] that fail to\n    satisfy Rocq's requirement that all [Fixpoint] definitions be\n    _structurally recursive_, as mentioned in [Basics]. If you\n    encounter this difficulty, consider pattern matching against both\n    lists at the same time with the \"multiple pattern\" syntax we've\n    seen before. *)",
+      "type": "exercise_start",
+      "name": "alternate",
+      "stars": 3,
+      "category": "advanced"
+    },
+    {
+      "start": 11164,
+      "end": 11215,
+      "content": "\n\nFixpoint alternate (l1 l2 : natlist) : natlist\n  ",
+      "type": "code",
+      "declarations": [
+        "alternate"
+      ]
+    },
+    {
+      "start": 11215,
+      "end": 11268,
+      "content": "(* REPLACE THIS LINE WITH \":= _your_definition_ .\" *)",
+      "type": "comment"
+    },
+    {
+      "start": 11268,
+      "end": 11353,
+      "content": ". Admitted.\n\nExample test_alternate1:\n  alternate [1;2;3] [4;5;6] = [1;4;2;5;3;6].\n  ",
+      "type": "code",
+      "declarations": [
+        "test_alternate1"
+      ]
+    },
+    {
+      "start": 11353,
+      "end": 11371,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 11371,
+      "end": 11447,
+      "content": " Admitted.\n\nExample test_alternate2:\n  alternate [1] [4;5;6] = [1;4;5;6].\n  ",
+      "type": "code",
+      "declarations": [
+        "test_alternate2"
+      ]
+    },
+    {
+      "start": 11447,
+      "end": 11465,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 11465,
+      "end": 11541,
+      "content": " Admitted.\n\nExample test_alternate3:\n  alternate [1;2;3] [4] = [1;4;2;3].\n  ",
+      "type": "code",
+      "declarations": [
+        "test_alternate3"
+      ]
+    },
+    {
+      "start": 11541,
+      "end": 11559,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 11559,
+      "end": 11632,
+      "content": " Admitted.\n\nExample test_alternate4:\n  alternate [] [20;30] = [20;30].\n  ",
+      "type": "code",
+      "declarations": [
+        "test_alternate4"
+      ]
+    },
+    {
+      "start": 11632,
+      "end": 11650,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 11650,
+      "end": 11661,
+      "content": " Admitted.\n",
+      "type": "code"
+    },
+    {
+      "start": 11661,
+      "end": 11670,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 11670,
+      "end": 11672,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 11672,
+      "end": 11743,
+      "content": "(* ----------------------------------------------------------------- *)",
+      "type": "comment"
+    },
+    {
+      "start": 11743,
+      "end": 11744,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 11744,
+      "end": 11769,
+      "content": "(** *** Bags via Lists *)",
+      "type": "heading",
+      "level": 3
+    },
+    {
+      "start": 11769,
+      "end": 11771,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 11771,
+      "end": 11956,
+      "content": "(** A [bag] (or [multiset]) is like a set, except that each element\n    can appear multiple times rather than just once.  One way of\n    representating a bag of numbers is as a list. *)",
+      "type": "prose"
+    },
+    {
+      "start": 11956,
+      "end": 11986,
+      "content": "\n\nDefinition bag := natlist.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 11986,
+      "end": 12168,
+      "content": "(** **** Exercise: 3 stars, standard, especially useful (bag_functions)\n\n    Complete the following definitions for the functions [count],\n    [sum], [add], and [member] for bags. *)",
+      "type": "heading",
+      "level": 4
+    },
+    {
+      "start": 12168,
+      "end": 12213,
+      "content": "\n\nFixpoint count (v : nat) (s : bag) : nat\n  ",
+      "type": "code"
+    },
+    {
+      "start": 12213,
+      "end": 12266,
+      "content": "(* REPLACE THIS LINE WITH \":= _your_definition_ .\" *)",
+      "type": "comment"
+    },
+    {
+      "start": 12266,
+      "end": 12279,
+      "content": ". Admitted.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 12279,
+      "end": 12339,
+      "content": "(** All these proofs can be completed with [reflexivity]. *)",
+      "type": "prose"
+    },
+    {
+      "start": 12339,
+      "end": 12403,
+      "content": "\n\nExample test_count1:              count 1 [1;2;3;1;4;1] = 3.\n ",
+      "type": "code"
+    },
+    {
+      "start": 12403,
+      "end": 12421,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 12421,
+      "end": 12494,
+      "content": " Admitted.\nExample test_count2:              count 6 [1;2;3;1;4;1] = 0.\n ",
+      "type": "code"
+    },
+    {
+      "start": 12494,
+      "end": 12512,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 12512,
+      "end": 12524,
+      "content": " Admitted.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 12524,
+      "end": 13000,
+      "content": "(** Multiset [sum] is similar to set [union]: [sum a b] contains all\n    the elements of [a] and those of [b].  (Mathematicians usually\n    define [union] on multisets a little bit differently -- using max\n    instead of sum -- which is why we don't call this operation\n    [union].)\n\n    We've deliberately given you a header that does not give explicit\n    names to the arguments.  Implement [sum] in terms of an\n    already-defined function, without changing the header. *)",
+      "type": "prose"
+    },
+    {
+      "start": 13000,
+      "end": 13039,
+      "content": "\n\nDefinition sum : bag -> bag -> bag\n  ",
+      "type": "code"
+    },
+    {
+      "start": 13039,
+      "end": 13092,
+      "content": "(* REPLACE THIS LINE WITH \":= _your_definition_ .\" *)",
+      "type": "comment"
+    },
+    {
+      "start": 13092,
+      "end": 13173,
+      "content": ". Admitted.\n\nExample test_sum1:              count 1 (sum [1;2;3] [1;4;1]) = 3.\n ",
+      "type": "code"
+    },
+    {
+      "start": 13173,
+      "end": 13191,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 13191,
+      "end": 13246,
+      "content": " Admitted.\n\nDefinition add (v : nat) (s : bag) : bag\n  ",
+      "type": "code"
+    },
+    {
+      "start": 13246,
+      "end": 13299,
+      "content": "(* REPLACE THIS LINE WITH \":= _your_definition_ .\" *)",
+      "type": "comment"
+    },
+    {
+      "start": 13299,
+      "end": 13376,
+      "content": ". Admitted.\n\nExample test_add1:                count 1 (add 1 [1;4;1]) = 3.\n ",
+      "type": "code"
+    },
+    {
+      "start": 13376,
+      "end": 13394,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 13394,
+      "end": 13469,
+      "content": " Admitted.\nExample test_add2:                count 5 (add 1 [1;4;1]) = 0.\n ",
+      "type": "code"
+    },
+    {
+      "start": 13469,
+      "end": 13487,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 13487,
+      "end": 13544,
+      "content": " Admitted.\n\nFixpoint member (v : nat) (s : bag) : bool\n  ",
+      "type": "code"
+    },
+    {
+      "start": 13544,
+      "end": 13597,
+      "content": "(* REPLACE THIS LINE WITH \":= _your_definition_ .\" *)",
+      "type": "comment"
+    },
+    {
+      "start": 13597,
+      "end": 13670,
+      "content": ". Admitted.\n\nExample test_member1:             member 1 [1;4;1] = true.\n ",
+      "type": "code"
+    },
+    {
+      "start": 13670,
+      "end": 13688,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 13688,
+      "end": 13760,
+      "content": " Admitted.\n\nExample test_member2:             member 2 [1;4;1] = false.\n",
+      "type": "code"
+    },
+    {
+      "start": 13760,
+      "end": 13778,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 13778,
+      "end": 13789,
+      "content": " Admitted.\n",
+      "type": "code"
+    },
+    {
+      "start": 13789,
+      "end": 13798,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 13798,
+      "end": 13800,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 13800,
+      "end": 13936,
+      "content": "(** **** Exercise: 3 stars, standard, optional (bag_more_functions)\n\n    Here are some more [bag] functions for you to practice with. *)",
+      "type": "exercise_start",
+      "name": "bag_more_functions",
+      "stars": 3,
+      "category": "optional"
+    },
+    {
+      "start": 13936,
+      "end": 13938,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 13938,
+      "end": 14215,
+      "content": "(** When [remove_one] is applied to a bag without the number to\n    remove, it should return the same bag unchanged.  (This exercise\n    is optional, but students following the advanced track will need\n    to fill in the definition of [remove_one] for a later\n    exercise.) *)",
+      "type": "prose"
+    },
+    {
+      "start": 14215,
+      "end": 14265,
+      "content": "\n\nFixpoint remove_one (v : nat) (s : bag) : bag\n  ",
+      "type": "code",
+      "declarations": [
+        "remove_one"
+      ]
+    },
+    {
+      "start": 14265,
+      "end": 14318,
+      "content": "(* REPLACE THIS LINE WITH \":= _your_definition_ .\" *)",
+      "type": "comment"
+    },
+    {
+      "start": 14318,
+      "end": 14401,
+      "content": ". Admitted.\n\nExample test_remove_one1:\n  count 5 (remove_one 5 [2;1;5;4;1]) = 0.\n  ",
+      "type": "code",
+      "declarations": [
+        "test_remove_one1"
+      ]
+    },
+    {
+      "start": 14401,
+      "end": 14419,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 14419,
+      "end": 14499,
+      "content": " Admitted.\n\nExample test_remove_one2:\n  count 5 (remove_one 5 [2;1;4;1]) = 0.\n  ",
+      "type": "code",
+      "declarations": [
+        "test_remove_one2"
+      ]
+    },
+    {
+      "start": 14499,
+      "end": 14517,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 14517,
+      "end": 14601,
+      "content": " Admitted.\n\nExample test_remove_one3:\n  count 4 (remove_one 5 [2;1;4;5;1;4]) = 2.\n  ",
+      "type": "code",
+      "declarations": [
+        "test_remove_one3"
+      ]
+    },
+    {
+      "start": 14601,
+      "end": 14619,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 14619,
+      "end": 14705,
+      "content": " Admitted.\n\nExample test_remove_one4:\n  count 5 (remove_one 5 [2;1;5;4;5;1;4]) = 1.\n  ",
+      "type": "code",
+      "declarations": [
+        "test_remove_one4"
+      ]
+    },
+    {
+      "start": 14705,
+      "end": 14723,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 14723,
+      "end": 14779,
+      "content": " Admitted.\n\nFixpoint remove_all (v:nat) (s:bag) : bag\n  ",
+      "type": "code",
+      "declarations": [
+        "remove_all"
+      ]
+    },
+    {
+      "start": 14779,
+      "end": 14832,
+      "content": "(* REPLACE THIS LINE WITH \":= _your_definition_ .\" *)",
+      "type": "comment"
+    },
+    {
+      "start": 14832,
+      "end": 14913,
+      "content": ". Admitted.\n\nExample test_remove_all1:  count 5 (remove_all 5 [2;1;5;4;1]) = 0.\n ",
+      "type": "code",
+      "declarations": [
+        "test_remove_all1"
+      ]
+    },
+    {
+      "start": 14913,
+      "end": 14931,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 14931,
+      "end": 15008,
+      "content": " Admitted.\nExample test_remove_all2:  count 5 (remove_all 5 [2;1;4;1]) = 0.\n ",
+      "type": "code",
+      "declarations": [
+        "test_remove_all2"
+      ]
+    },
+    {
+      "start": 15008,
+      "end": 15026,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 15026,
+      "end": 15107,
+      "content": " Admitted.\nExample test_remove_all3:  count 4 (remove_all 5 [2;1;4;5;1;4]) = 2.\n ",
+      "type": "code",
+      "declarations": [
+        "test_remove_all3"
+      ]
+    },
+    {
+      "start": 15107,
+      "end": 15125,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 15125,
+      "end": 15214,
+      "content": " Admitted.\nExample test_remove_all4:  count 5 (remove_all 5 [2;1;5;4;5;1;4;5;1;4]) = 0.\n ",
+      "type": "code",
+      "declarations": [
+        "test_remove_all4"
+      ]
+    },
+    {
+      "start": 15214,
+      "end": 15232,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 15232,
+      "end": 15293,
+      "content": " Admitted.\n\nFixpoint included (s1 : bag) (s2 : bag) : bool\n  ",
+      "type": "code",
+      "declarations": [
+        "included"
+      ]
+    },
+    {
+      "start": 15293,
+      "end": 15346,
+      "content": "(* REPLACE THIS LINE WITH \":= _your_definition_ .\" *)",
+      "type": "comment"
+    },
+    {
+      "start": 15346,
+      "end": 15430,
+      "content": ". Admitted.\n\nExample test_included1:              included [1;2] [2;1;4;1] = true.\n ",
+      "type": "code",
+      "declarations": [
+        "test_included1"
+      ]
+    },
+    {
+      "start": 15430,
+      "end": 15448,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 15448,
+      "end": 15533,
+      "content": " Admitted.\nExample test_included2:              included [1;2;2] [2;1;4;1] = false.\n ",
+      "type": "code",
+      "declarations": [
+        "test_included2"
+      ]
+    },
+    {
+      "start": 15533,
+      "end": 15551,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 15551,
+      "end": 15562,
+      "content": " Admitted.\n",
+      "type": "code"
+    },
+    {
+      "start": 15562,
+      "end": 15571,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 15571,
+      "end": 15573,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 15573,
+      "end": 15759,
+      "content": "(** **** Exercise: 2 stars, standard, optional (add_inc_count)\n\n    Adding a value to a bag should increase the value's count by one.\n    State this as a theorem and prove it in Rocq. *)",
+      "type": "exercise_start",
+      "name": "add_inc_count",
+      "stars": 2,
+      "category": "optional"
+    },
+    {
+      "start": 15759,
+      "end": 15760,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 15760,
+      "end": 15811,
+      "content": "(*\nTheorem add_inc_count : ...\nProof.\n  ...\nQed.\n*)",
+      "type": "comment"
+    },
+    {
+      "start": 15811,
+      "end": 15813,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 15813,
+      "end": 15852,
+      "content": "(* Do not modify the following line: *)",
+      "type": "comment"
+    },
+    {
+      "start": 15852,
+      "end": 15926,
+      "content": "\nDefinition manual_grade_for_add_inc_count : option (nat*string) := None.\n",
+      "type": "code",
+      "declarations": [
+        "manual_grade_for_add_inc_count"
+      ]
+    },
+    {
+      "start": 15926,
+      "end": 15935,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 15935,
+      "end": 15937,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 15937,
+      "end": 16008,
+      "content": "(* ################################################################# *)",
+      "type": "comment"
+    },
+    {
+      "start": 16008,
+      "end": 16009,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 16009,
+      "end": 16039,
+      "content": "(** * Reasoning About Lists *)",
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "start": 16039,
+      "end": 16041,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 16041,
+      "end": 16232,
+      "content": "(** As with numbers, simple facts about list-processing\n    functions can sometimes be proved entirely by simplification.  For\n    example, just [reflexivity] is enough for this theorem... *)",
+      "type": "prose"
+    },
+    {
+      "start": 16232,
+      "end": 16313,
+      "content": "\n\nTheorem nil_app : forall l : natlist,\n  [] ++ l = l.\nProof. reflexivity. Qed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 16313,
+      "end": 16520,
+      "content": "(** ...because the [[]] is substituted into the \"scrutinee\" (the\n    expression whose value is being \"scrutinized\" by the match) in the\n    definition of [app], allowing the match itself to be simplified. *)",
+      "type": "prose"
+    },
+    {
+      "start": 16520,
+      "end": 16522,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 16522,
+      "end": 16676,
+      "content": "(** Also, as with numbers, it is sometimes helpful to perform case\n    analysis on the possible shapes -- empty or non-empty -- of an unknown\n    list. *)",
+      "type": "prose"
+    },
+    {
+      "start": 16676,
+      "end": 16803,
+      "content": "\n\nTheorem tl_length_pred : forall l:natlist,\n  pred (length l) = length (tl l).\nProof.\n  intros l. destruct l as [| n l'].\n  - ",
+      "type": "code"
+    },
+    {
+      "start": 16803,
+      "end": 16816,
+      "content": "(* l = nil *)",
+      "type": "comment"
+    },
+    {
+      "start": 16816,
+      "end": 16838,
+      "content": "\n    reflexivity.\n  - ",
+      "type": "code"
+    },
+    {
+      "start": 16838,
+      "end": 16857,
+      "content": "(* l = cons n l' *)",
+      "type": "comment"
+    },
+    {
+      "start": 16857,
+      "end": 16882,
+      "content": "\n    reflexivity.  Qed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 16882,
+      "end": 17212,
+      "content": "(** Here, the [nil] case works because we've chosen to define\n    [tl nil = nil]. Notice that the [as] annotation on the [destruct]\n    tactic here introduces two names, [n] and [l'], corresponding to\n    the fact that the [cons] constructor for lists takes two\n    arguments (the head and tail of the list it is constructing). *)",
+      "type": "prose"
+    },
+    {
+      "start": 17212,
+      "end": 17214,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 17214,
+      "end": 17342,
+      "content": "(** Usually, though, interesting theorems about lists require\n    induction for their proofs.  We'll see how to do this next. *)",
+      "type": "prose"
+    },
+    {
+      "start": 17342,
+      "end": 17344,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 17344,
+      "end": 17714,
+      "content": "(** (Micro-Sermon: As we get deeper into this material, simply\n    _reading_ proof scripts will not help you very much.  Rather, it\n    is important to step through the details of each one using Rocq and\n    think about what each step achieves.  Otherwise it is more or less\n    guaranteed that the exercises will make no sense when you get to\n    them.  'Nuff said.) *)",
+      "type": "prose"
+    },
+    {
+      "start": 17714,
+      "end": 17716,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 17716,
+      "end": 17787,
+      "content": "(* ================================================================= *)",
+      "type": "comment"
+    },
+    {
+      "start": 17787,
+      "end": 17788,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 17788,
+      "end": 17816,
+      "content": "(** ** Induction on Lists *)",
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "start": 17816,
+      "end": 17818,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 17818,
+      "end": 19359,
+      "content": "(** Proofs by induction over datatypes like [natlist] are a\n    little less familiar than standard natural number induction, but\n    the idea is equally simple.  Each [Inductive] declaration defines\n    a set of data values that can be built up using the declared\n    constructors.  For example, a boolean can be either [true] or\n    [false]; a number can be either [O] or else [S] applied to another\n    number; and a list can be either [nil] or else [cons] applied to a\n    number and a list.  Moreover, applications of the declared\n    constructors to one another are the _only_ possible shapes that\n    elements of an inductively defined set can have.\n\n    This last fact directly gives rise to a way of reasoning about\n    inductively defined sets: a number is either [O] or else it is [S]\n    applied to some _smaller_ number; a list is either [nil] or else\n    it is [cons] applied to some number and some _smaller_ list;\n    etc.  Thus, if we have in mind some proposition [P] that mentions a\n    list [l] and we want to argue that [P] holds for _all_ lists, we\n    can reason as follows:\n\n      - First, show that [P] is true of [l] when [l] is [nil].\n\n      - Then show that [P] is true of [l] when [l] is [cons n l'] for\n        some number [n] and some smaller list [l'], assuming that [P]\n        is true for [l'].\n\n    Since larger lists can always be broken down into smaller ones,\n    eventually reaching [nil], these two arguments together establish\n    the truth of [P] for all lists [l].\n\n    Here's a concrete example: *)",
+      "type": "prose"
+    },
+    {
+      "start": 19359,
+      "end": 19510,
+      "content": "\n\nTheorem app_assoc : forall l1 l2 l3 : natlist,\n  (l1 ++ l2) ++ l3 = l1 ++ (l2 ++ l3).\nProof.\n  intros l1 l2 l3. induction l1 as [| n l1' IHl1'].\n  - ",
+      "type": "code"
+    },
+    {
+      "start": 19510,
+      "end": 19524,
+      "content": "(* l1 = nil *)",
+      "type": "comment"
+    },
+    {
+      "start": 19524,
+      "end": 19546,
+      "content": "\n    reflexivity.\n  - ",
+      "type": "code"
+    },
+    {
+      "start": 19546,
+      "end": 19567,
+      "content": "(* l1 = cons n l1' *)",
+      "type": "comment"
+    },
+    {
+      "start": 19567,
+      "end": 19617,
+      "content": "\n    simpl. rewrite -> IHl1'. reflexivity.  Qed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 19617,
+      "end": 20426,
+      "content": "(** Notice that, as we saw with induction on natural numbers,\n    the [as...] clause provided to the [induction] tactic gives a name\n    to the induction hypothesis corresponding to the smaller list\n    [l1'] in the [cons] case.\n\n    Once again, this Rocq proof is not especially illuminating as a\n    static document -- it is easy to see what's going on if you are\n    reading the proof in an interactive Rocq session and you can see\n    the current goal and context at each point, but this state is not\n    visible in the written-down parts of the Rocq proof.  So a\n    natural-language proof -- one written for human readers -- would\n    include more explicit signposts; in particular, it helps the\n    reader stay oriented to remind them exactly what the induction\n    hypothesis is in the second case. *)",
+      "type": "prose"
+    },
+    {
+      "start": 20426,
+      "end": 20428,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 20428,
+      "end": 20497,
+      "content": "(** For comparison, here is an informal proof of the same theorem. *)",
+      "type": "prose"
+    },
+    {
+      "start": 20497,
+      "end": 20499,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 20499,
+      "end": 21156,
+      "content": "(** _Theorem_: For all lists [l1], [l2], and [l3],\n               [(l1 ++ l2) ++ l3 = l1 ++ (l2 ++ l3)].\n\n   _Proof_: By induction on [l1].\n\n   - First, suppose [l1 = []].  We must show\n\n       ([] ++ l2) ++ l3 = [] ++ (l2 ++ l3),\n\n     which follows directly from the definition of [++].\n\n   - Next, suppose [l1 = n::l1'], with\n\n       (l1' ++ l2) ++ l3 = l1' ++ (l2 ++ l3)\n\n     (the induction hypothesis). We must show\n\n       ((n :: l1') ++ l2) ++ l3 = (n :: l1') ++ (l2 ++ l3).\n\n     By the definition of [++], this follows from\n\n       n :: ((l1' ++ l2) ++ l3) = n :: (l1' ++ (l2 ++ l3)),\n\n     which is immediate from the induction hypothesis.  [] *)",
+      "type": "prose"
+    },
+    {
+      "start": 21156,
+      "end": 21158,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 21158,
+      "end": 21229,
+      "content": "(* ----------------------------------------------------------------- *)",
+      "type": "comment"
+    },
+    {
+      "start": 21229,
+      "end": 21230,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 21230,
+      "end": 21264,
+      "content": "(** *** Generalizing Statements *)",
+      "type": "heading",
+      "level": 3
+    },
+    {
+      "start": 21264,
+      "end": 21266,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 21266,
+      "end": 21624,
+      "content": "(** In some situations, it is necessary to generalize a\n    statement in order to prove it by induction.  Intuitively, the\n    reason is that a more general statement also yields a more general\n    (stronger) inductive hypothesis.  If you find yourself stuck in a\n    proof, it may help to step back and see whether you can prove a\n    stronger statement. *)",
+      "type": "prose"
+    },
+    {
+      "start": 21624,
+      "end": 21774,
+      "content": "\n\nTheorem repeat_double_firsttry : forall c n: nat,\n  repeat n c ++ repeat n c = repeat n (c + c).\nProof.\n  intros c. induction c as [| c' IHc'].\n  - ",
+      "type": "code"
+    },
+    {
+      "start": 21774,
+      "end": 21785,
+      "content": "(* c = 0 *)",
+      "type": "comment"
+    },
+    {
+      "start": 21785,
+      "end": 21824,
+      "content": "\n    intros n. simpl. reflexivity.\n  - ",
+      "type": "code"
+    },
+    {
+      "start": 21824,
+      "end": 21838,
+      "content": "(* c = S c' *)",
+      "type": "comment"
+    },
+    {
+      "start": 21838,
+      "end": 21864,
+      "content": "\n    intros n. simpl.\n    ",
+      "type": "code"
+    },
+    {
+      "start": 21864,
+      "end": 22140,
+      "content": "(*  Now we seem to be stuck.  The IH cannot be used to\n        rewrite [repeat n (c' + S c')]: it only works\n        for [repeat n (c' + c')]. If the IH were more liberal here\n        (e.g., if it worked for an arbitrary second summand),\n        the proof would go through. *)",
+      "type": "comment"
+    },
+    {
+      "start": 22140,
+      "end": 22149,
+      "content": "\nAbort.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 22149,
+      "end": 22247,
+      "content": "(** To get a more general inductive hypothesis, we can generalize\n    the statement as follows: *)",
+      "type": "prose"
+    },
+    {
+      "start": 22247,
+      "end": 22484,
+      "content": "\n\nTheorem repeat_plus: forall c1 c2 n: nat,\n    repeat n c1 ++ repeat n c2 = repeat n (c1 + c2).\nProof.\n  intros c1 c2 n.\n  induction c1 as [| c1' IHc1'].\n  - simpl. reflexivity.\n  - simpl.\n    rewrite <- IHc1'.\n    reflexivity.\n  Qed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 22484,
+      "end": 22555,
+      "content": "(* ----------------------------------------------------------------- *)",
+      "type": "comment"
+    },
+    {
+      "start": 22555,
+      "end": 22556,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 22556,
+      "end": 22583,
+      "content": "(** *** Reversing a List *)",
+      "type": "heading",
+      "level": 3
+    },
+    {
+      "start": 22583,
+      "end": 22585,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 22585,
+      "end": 22731,
+      "content": "(** For a slightly more involved example of inductive proof over\n    lists, suppose we use [app] to define a list-reversing function\n    [rev]: *)",
+      "type": "prose"
+    },
+    {
+      "start": 22731,
+      "end": 22990,
+      "content": "\n\nFixpoint rev (l:natlist) : natlist :=\n  match l with\n  | nil    => nil\n  | h :: t => rev t ++ [h]\n  end.\n\nExample test_rev1:            rev [1;2;3] = [3;2;1].\nProof. reflexivity.  Qed.\nExample test_rev2:            rev nil = nil.\nProof. reflexivity.  Qed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 22990,
+      "end": 23159,
+      "content": "(** For something a bit more challenging, let's prove that\n    reversing a list does not change its length.  Our first attempt\n    gets stuck in the successor case... *)",
+      "type": "prose"
+    },
+    {
+      "start": 23159,
+      "end": 23293,
+      "content": "\n\nTheorem rev_length_firsttry : forall l : natlist,\n  length (rev l) = length l.\nProof.\n  intros l. induction l as [| n l' IHl'].\n  - ",
+      "type": "code"
+    },
+    {
+      "start": 23293,
+      "end": 23306,
+      "content": "(* l = nil *)",
+      "type": "comment"
+    },
+    {
+      "start": 23306,
+      "end": 23328,
+      "content": "\n    reflexivity.\n  - ",
+      "type": "code"
+    },
+    {
+      "start": 23328,
+      "end": 23345,
+      "content": "(* l = n :: l' *)",
+      "type": "comment"
+    },
+    {
+      "start": 23345,
+      "end": 23350,
+      "content": "\n    ",
+      "type": "code"
+    },
+    {
+      "start": 23350,
+      "end": 23425,
+      "content": "(* This is the tricky case.  Let's begin as usual\n       by simplifying. *)",
+      "type": "comment"
+    },
+    {
+      "start": 23425,
+      "end": 23441,
+      "content": "\n    simpl.\n    ",
+      "type": "code"
+    },
+    {
+      "start": 23441,
+      "end": 23710,
+      "content": "(* Now we seem to be stuck: the goal is an equality\n       involving [++], but we don't have any useful equations\n       in either the immediate context or in the global\n       environment!  We can make a little progress by using\n       the IH to rewrite the goal... *)",
+      "type": "comment"
+    },
+    {
+      "start": 23710,
+      "end": 23736,
+      "content": "\n    rewrite <- IHl'.\n    ",
+      "type": "code"
+    },
+    {
+      "start": 23736,
+      "end": 23778,
+      "content": "(* ... but now we can't go any further. *)",
+      "type": "comment"
+    },
+    {
+      "start": 23778,
+      "end": 23787,
+      "content": "\nAbort.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 23787,
+      "end": 23993,
+      "content": "(** A first attempt to make progress would be to prove exactly\n    the statement that we are missing at this point.  But this attempt\n    will fail because the inductive hypothesis is not general enough. *)",
+      "type": "prose"
+    },
+    {
+      "start": 23993,
+      "end": 24140,
+      "content": "\nTheorem app_rev_length_S_firsttry: forall l n,\n  length (rev l ++ [n]) = S (length (rev l)).\nProof.\n  intros l. induction l as [| m l' IHl'].\n  - ",
+      "type": "code"
+    },
+    {
+      "start": 24140,
+      "end": 24152,
+      "content": "(* l = [] *)",
+      "type": "comment"
+    },
+    {
+      "start": 24152,
+      "end": 24191,
+      "content": "\n    intros n. simpl. reflexivity.\n  - ",
+      "type": "code"
+    },
+    {
+      "start": 24191,
+      "end": 24207,
+      "content": "(* l = m:: l' *)",
+      "type": "comment"
+    },
+    {
+      "start": 24207,
+      "end": 24233,
+      "content": "\n    intros n. simpl.\n    ",
+      "type": "code"
+    },
+    {
+      "start": 24233,
+      "end": 24259,
+      "content": "(* IHl' not applicable. *)",
+      "type": "comment"
+    },
+    {
+      "start": 24259,
+      "end": 24268,
+      "content": "\nAbort.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 24268,
+      "end": 24439,
+      "content": "(** It turns out that the above lemma is more specific than it\n    needs to be. We can strengthen the lemma to work not only on reversed\n    lists but on general lists. *)",
+      "type": "prose"
+    },
+    {
+      "start": 24439,
+      "end": 24565,
+      "content": "\nTheorem app_length_S: forall l n,\n  length (l ++ [n]) = S (length l).\nProof.\n  intros l n. induction l as [| m l' IHl'].\n  - ",
+      "type": "code"
+    },
+    {
+      "start": 24565,
+      "end": 24577,
+      "content": "(* l = [] *)",
+      "type": "comment"
+    },
+    {
+      "start": 24577,
+      "end": 24606,
+      "content": "\n    simpl. reflexivity.\n  - ",
+      "type": "code"
+    },
+    {
+      "start": 24606,
+      "end": 24622,
+      "content": "(* l = m:: l' *)",
+      "type": "comment"
+    },
+    {
+      "start": 24622,
+      "end": 24675,
+      "content": "\n    simpl.\n    rewrite IHl'.\n    reflexivity.\nQed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 24675,
+      "end": 24721,
+      "content": "(** Now we can complete the original proof. *)",
+      "type": "prose"
+    },
+    {
+      "start": 24721,
+      "end": 24846,
+      "content": "\n\nTheorem rev_length : forall l : natlist,\n  length (rev l) = length l.\nProof.\n  intros l. induction l as [| n l' IHl'].\n  - ",
+      "type": "code"
+    },
+    {
+      "start": 24846,
+      "end": 24859,
+      "content": "(* l = nil *)",
+      "type": "comment"
+    },
+    {
+      "start": 24859,
+      "end": 24881,
+      "content": "\n    reflexivity.\n  - ",
+      "type": "code"
+    },
+    {
+      "start": 24881,
+      "end": 24895,
+      "content": "(* l = cons *)",
+      "type": "comment"
+    },
+    {
+      "start": 24895,
+      "end": 24980,
+      "content": "\n    simpl.\n    rewrite -> app_length_S.\n    rewrite -> IHl'.\n    reflexivity.\nQed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 24980,
+      "end": 25181,
+      "content": "(** Note that the [app_length_S] lemma we proved above is pretty\n    narrow, requiring that the second list contains only a single element.\n    We can prove a more general version for any two lists. *)",
+      "type": "prose"
+    },
+    {
+      "start": 25181,
+      "end": 25285,
+      "content": "\nTheorem app_length : forall l1 l2 : natlist,\n  length (l1 ++ l2) = (length l1) + (length l2).\nProof.\n  ",
+      "type": "code"
+    },
+    {
+      "start": 25285,
+      "end": 25306,
+      "content": "(* WORKED IN CLASS *)",
+      "type": "comment"
+    },
+    {
+      "start": 25306,
+      "end": 25360,
+      "content": "\n  intros l1 l2. induction l1 as [| n l1' IHl1'].\n  - ",
+      "type": "code"
+    },
+    {
+      "start": 25360,
+      "end": 25374,
+      "content": "(* l1 = nil *)",
+      "type": "comment"
+    },
+    {
+      "start": 25374,
+      "end": 25396,
+      "content": "\n    reflexivity.\n  - ",
+      "type": "code"
+    },
+    {
+      "start": 25396,
+      "end": 25411,
+      "content": "(* l1 = cons *)",
+      "type": "comment"
+    },
+    {
+      "start": 25411,
+      "end": 25461,
+      "content": "\n    simpl. rewrite -> IHl1'. reflexivity.  Qed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 25461,
+      "end": 26150,
+      "content": "(** For comparison, here are informal proofs of these two theorems:\n\n    _Theorem_: For all lists [l1] and [l2],\n       [length (l1 ++ l2) = length l1 + length l2].\n\n    _Proof_: By induction on [l1].\n\n    - First, suppose [l1 = []].  We must show\n\n        length ([] ++ l2) = length [] + length l2,\n\n      which follows directly from the definitions of [length],\n      [++], and [plus].\n\n    - Next, suppose [l1 = n::l1'], with\n\n        length (l1' ++ l2) = length l1' + length l2.\n\n      We must show\n\n        length ((n::l1') ++ l2) = length (n::l1') + length l2.\n\n      This follows directly from the definitions of [length] and [++]\n      together with the induction hypothesis. [] *)",
+      "type": "prose"
+    },
+    {
+      "start": 26150,
+      "end": 26152,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 26152,
+      "end": 26903,
+      "content": "(** _Theorem_: For all lists [l], [length (rev l) = length l].\n\n    _Proof_: By induction on [l].\n\n      - First, suppose [l = []].  We must show\n\n          length (rev []) = length [],\n\n        which follows directly from the definitions of [length]\n        and [rev].\n\n      - Next, suppose [l = n::l'], with\n\n          length (rev l') = length l'.\n\n        We must show\n\n          length (rev (n :: l')) = length (n :: l').\n\n        By the definition of [rev], this follows from\n\n          length ((rev l') ++ [n]) = S (length l')\n\n        which, by the previous lemma, is the same as\n\n          length (rev l') + length [n] = S (length l').\n\n        This follows directly from the induction hypothesis and the\n        definition of [length]. [] *)",
+      "type": "prose"
+    },
+    {
+      "start": 26903,
+      "end": 26905,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 26905,
+      "end": 27284,
+      "content": "(** The style of these proofs is rather longwinded and pedantic.\n    After reading a couple like this, we might find it easier to\n    follow proofs that give fewer details (which we can easily work\n    out in our own minds or on scratch paper if necessary) and just\n    highlight the non-obvious steps.  In this more compressed style,\n    the above proof might look like this: *)",
+      "type": "prose"
+    },
+    {
+      "start": 27284,
+      "end": 27286,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 27286,
+      "end": 27649,
+      "content": "(** _Theorem_: For all lists [l], [length (rev l) = length l].\n\n    _Proof_: First observe, by a straightforward induction on [l],\n     that [length (l ++ [n]) = S (length l)] for any [l].  The main\n     property then follows by another induction on [l], using the\n     observation together with the induction hypothesis in the case\n     where [l = n'::l']. [] *)",
+      "type": "prose"
+    },
+    {
+      "start": 27649,
+      "end": 27651,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 27651,
+      "end": 27986,
+      "content": "(** Which style is preferable in a given situation depends on\n    the sophistication of the expected audience and how similar the\n    proof at hand is to ones that they will already be familiar with.\n    The more pedantic style is a good default for our present purposes\n    because we're trying to be ultra-clear about the details. *)",
+      "type": "prose"
+    },
+    {
+      "start": 27986,
+      "end": 27988,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 27988,
+      "end": 28059,
+      "content": "(* ================================================================= *)",
+      "type": "comment"
+    },
+    {
+      "start": 28059,
+      "end": 28060,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 28060,
+      "end": 28078,
+      "content": "(** ** [Search] *)",
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "start": 28078,
+      "end": 28080,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 28080,
+      "end": 28596,
+      "content": "(** We've seen that proofs can make use of other theorems we've\n    already proved, e.g., using [rewrite].  But in order to refer to a\n    theorem, we need to know its name!  Indeed, it is often hard even\n    to remember what theorems have been proven, much less what they\n    are called.\n\n    Rocq's [Search] command is quite helpful with this.\n\n    Let's say you've forgotten the name of a theorem about [rev].  The\n    command [Search rev] will cause Rocq to display a list of all\n    theorems involving [rev]. *)",
+      "type": "prose"
+    },
+    {
+      "start": 28596,
+      "end": 28611,
+      "content": "\n\nSearch rev.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 28611,
+      "end": 28798,
+      "content": "(** Or say you've forgotten the name of the theorem showing that plus\n    is commutative.  You can use a pattern to search for all theorems\n    involving the equality of two additions. *)",
+      "type": "prose"
+    },
+    {
+      "start": 28798,
+      "end": 28825,
+      "content": "\n\nSearch (_ + _ = _ + _).\n\n",
+      "type": "code"
+    },
+    {
+      "start": 28825,
+      "end": 28989,
+      "content": "(** You'll see a lot of results there, nearly all of them from the\n    standard library.  To restrict the results, you can search inside\n    a particular module: *)",
+      "type": "prose"
+    },
+    {
+      "start": 28989,
+      "end": 29033,
+      "content": "\n\nSearch (_ + _ = _ + _) inside Induction.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 29033,
+      "end": 29148,
+      "content": "(** You can also make the search more precise by using variables in\n    the search pattern instead of wildcards: *)",
+      "type": "prose"
+    },
+    {
+      "start": 29148,
+      "end": 29179,
+      "content": "\n\nSearch (?x + ?y = ?y + ?x).\n\n",
+      "type": "code"
+    },
+    {
+      "start": 29179,
+      "end": 29381,
+      "content": "(** (The question mark in front of the variable is needed to indicate\n    that it is a variable in the search pattern, rather than a defined\n    identifier that is expected to be in scope currently.) *)",
+      "type": "prose"
+    },
+    {
+      "start": 29381,
+      "end": 29383,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 29383,
+      "end": 29689,
+      "content": "(** Keep [Search] in mind as you do the following exercises and\n    throughout the rest of the book; it can save you a lot of time!\n\n    Your IDE likely has its own functionality to help with searching.\n    For example, in VSRocq, you can open a tab for performing searches\n    with [Command-Control-K]. *)",
+      "type": "prose"
+    },
+    {
+      "start": 29689,
+      "end": 29691,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 29691,
+      "end": 29762,
+      "content": "(* ================================================================= *)",
+      "type": "comment"
+    },
+    {
+      "start": 29762,
+      "end": 29763,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 29763,
+      "end": 29795,
+      "content": "(** ** List Exercises, Part 1 *)",
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "start": 29795,
+      "end": 29797,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 29797,
+      "end": 29884,
+      "content": "(** **** Exercise: 3 stars, standard (list_exercises)\n\n    More practice with lists: *)",
+      "type": "exercise_start",
+      "name": "list_exercises",
+      "stars": 3,
+      "category": "standard"
+    },
+    {
+      "start": 29884,
+      "end": 29950,
+      "content": "\n\nTheorem app_nil_r : forall l : natlist,\n  l ++ [] = l.\nProof.\n  ",
+      "type": "code",
+      "declarations": [
+        "app_nil_r"
+      ]
+    },
+    {
+      "start": 29950,
+      "end": 29968,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 29968,
+      "end": 30073,
+      "content": " Admitted.\n\nTheorem rev_app_distr: forall l1 l2 : natlist,\n  rev (l1 ++ l2) = rev l2 ++ rev l1.\nProof.\n  ",
+      "type": "code",
+      "declarations": [
+        "rev_app_distr"
+      ]
+    },
+    {
+      "start": 30073,
+      "end": 30091,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 30091,
+      "end": 30103,
+      "content": " Admitted.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 30103,
+      "end": 30231,
+      "content": "(** An _involution_ is a function that is its own inverse. That is,\n    applying the function twice yield the original input. *)",
+      "type": "prose"
+    },
+    {
+      "start": 30231,
+      "end": 30305,
+      "content": "\nTheorem rev_involutive : forall l : natlist,\n  rev (rev l) = l.\nProof.\n  ",
+      "type": "code",
+      "declarations": [
+        "rev_involutive"
+      ]
+    },
+    {
+      "start": 30305,
+      "end": 30323,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 30323,
+      "end": 30335,
+      "content": " Admitted.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 30335,
+      "end": 30479,
+      "content": "(** There is a short solution to the next one.  If you find yourself\n    getting tangled up, step back and try to look for a simpler\n    way. *)",
+      "type": "prose"
+    },
+    {
+      "start": 30479,
+      "end": 30596,
+      "content": "\n\nTheorem app_assoc4 : forall l1 l2 l3 l4 : natlist,\n  l1 ++ (l2 ++ (l3 ++ l4)) = ((l1 ++ l2) ++ l3) ++ l4.\nProof.\n  ",
+      "type": "code",
+      "declarations": [
+        "app_assoc4"
+      ]
+    },
+    {
+      "start": 30596,
+      "end": 30614,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 30614,
+      "end": 30626,
+      "content": " Admitted.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 30626,
+      "end": 30685,
+      "content": "(** An exercise about your implementation of [nonzeros]: *)",
+      "type": "prose"
+    },
+    {
+      "start": 30685,
+      "end": 30797,
+      "content": "\n\nLemma nonzeros_app : forall l1 l2 : natlist,\n  nonzeros (l1 ++ l2) = (nonzeros l1) ++ (nonzeros l2).\nProof.\n  ",
+      "type": "code",
+      "declarations": [
+        "nonzeros_app"
+      ]
+    },
+    {
+      "start": 30797,
+      "end": 30815,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 30815,
+      "end": 30826,
+      "content": " Admitted.\n",
+      "type": "code"
+    },
+    {
+      "start": 30826,
+      "end": 30835,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 30835,
+      "end": 30837,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 30837,
+      "end": 31042,
+      "content": "(** **** Exercise: 2 stars, standard (eqblist)\n\n    Fill in the definition of [eqblist], which compares\n    lists of numbers for equality.  Prove that [eqblist l l]\n    yields [true] for every list [l]. *)",
+      "type": "exercise_start",
+      "name": "eqblist",
+      "stars": 2,
+      "category": "standard"
+    },
+    {
+      "start": 31042,
+      "end": 31088,
+      "content": "\n\nFixpoint eqblist (l1 l2 : natlist) : bool\n  ",
+      "type": "code",
+      "declarations": [
+        "eqblist"
+      ]
+    },
+    {
+      "start": 31088,
+      "end": 31141,
+      "content": "(* REPLACE THIS LINE WITH \":= _your_definition_ .\" *)",
+      "type": "comment"
+    },
+    {
+      "start": 31141,
+      "end": 31207,
+      "content": ". Admitted.\n\nExample test_eqblist1 :\n  (eqblist nil nil = true).\n ",
+      "type": "code",
+      "declarations": [
+        "test_eqblist1"
+      ]
+    },
+    {
+      "start": 31207,
+      "end": 31225,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 31225,
+      "end": 31295,
+      "content": " Admitted.\n\nExample test_eqblist2 :\n  eqblist [1;2;3] [1;2;3] = true.\n",
+      "type": "code",
+      "declarations": [
+        "test_eqblist2"
+      ]
+    },
+    {
+      "start": 31295,
+      "end": 31313,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 31313,
+      "end": 31385,
+      "content": " Admitted.\n\nExample test_eqblist3 :\n  eqblist [1;2;3] [1;2;4] = false.\n ",
+      "type": "code",
+      "declarations": [
+        "test_eqblist3"
+      ]
+    },
+    {
+      "start": 31385,
+      "end": 31403,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 31403,
+      "end": 31487,
+      "content": " Admitted.\n\nTheorem eqblist_refl : forall l:natlist,\n  true = eqblist l l.\nProof.\n  ",
+      "type": "code",
+      "declarations": [
+        "eqblist_refl"
+      ]
+    },
+    {
+      "start": 31487,
+      "end": 31505,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 31505,
+      "end": 31516,
+      "content": " Admitted.\n",
+      "type": "code"
+    },
+    {
+      "start": 31516,
+      "end": 31525,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 31525,
+      "end": 31527,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 31527,
+      "end": 31598,
+      "content": "(* ================================================================= *)",
+      "type": "comment"
+    },
+    {
+      "start": 31598,
+      "end": 31599,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 31599,
+      "end": 31631,
+      "content": "(** ** List Exercises, Part 2 *)",
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "start": 31631,
+      "end": 31633,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 31633,
+      "end": 31730,
+      "content": "(** Here are a couple of little theorems to prove about your\n    definitions about bags above. *)",
+      "type": "prose"
+    },
+    {
+      "start": 31730,
+      "end": 31732,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 31732,
+      "end": 31793,
+      "content": "(** **** Exercise: 1 star, standard (count_member_nonzero) *)",
+      "type": "exercise_start",
+      "name": "count_member_nonzero",
+      "stars": 1,
+      "category": "standard"
+    },
+    {
+      "start": 31793,
+      "end": 31887,
+      "content": "\nTheorem count_member_nonzero : forall (s : bag),\n  1 <=? (count 1 (1 :: s)) = true.\nProof.\n  ",
+      "type": "code",
+      "declarations": [
+        "count_member_nonzero"
+      ]
+    },
+    {
+      "start": 31887,
+      "end": 31905,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 31905,
+      "end": 31916,
+      "content": " Admitted.\n",
+      "type": "code"
+    },
+    {
+      "start": 31916,
+      "end": 31925,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 31925,
+      "end": 31927,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 31927,
+      "end": 32049,
+      "content": "(** The following lemma about [leb] might help you in the next\n    exercise (it will also be useful in later chapters). *)",
+      "type": "prose"
+    },
+    {
+      "start": 32049,
+      "end": 32153,
+      "content": "\n\nTheorem leb_n_Sn : forall n,\n  n <=? (S n) = true.\nProof.\n  intros n. induction n as [| n' IHn'].\n  - ",
+      "type": "code"
+    },
+    {
+      "start": 32153,
+      "end": 32160,
+      "content": "(* 0 *)",
+      "type": "comment"
+    },
+    {
+      "start": 32160,
+      "end": 32190,
+      "content": "\n    simpl.  reflexivity.\n  - ",
+      "type": "code"
+    },
+    {
+      "start": 32190,
+      "end": 32200,
+      "content": "(* S n' *)",
+      "type": "comment"
+    },
+    {
+      "start": 32200,
+      "end": 32248,
+      "content": "\n    simpl.  rewrite IHn'.  reflexivity.  Qed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 32248,
+      "end": 32354,
+      "content": "(** Before doing the next exercise, make sure you've filled in the\n   definition of [remove_one] above. *)",
+      "type": "prose"
+    },
+    {
+      "start": 32354,
+      "end": 32355,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 32355,
+      "end": 32427,
+      "content": "(** **** Exercise: 3 stars, advanced (remove_does_not_increase_count) *)",
+      "type": "exercise_start",
+      "name": "remove_does_not_increase_count",
+      "stars": 3,
+      "category": "advanced"
+    },
+    {
+      "start": 32427,
+      "end": 32548,
+      "content": "\nTheorem remove_does_not_increase_count: forall (s : bag),\n  (count 0 (remove_one 0 s)) <=? (count 0 s) = true.\nProof.\n  ",
+      "type": "code",
+      "declarations": [
+        "remove_does_not_increase_count"
+      ]
+    },
+    {
+      "start": 32548,
+      "end": 32566,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 32566,
+      "end": 32577,
+      "content": " Admitted.\n",
+      "type": "code"
+    },
+    {
+      "start": 32577,
+      "end": 32586,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 32586,
+      "end": 32588,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 32588,
+      "end": 33045,
+      "content": "(** **** Exercise: 3 stars, standard, optional (bag_count_sum)\n\n    Write down an interesting theorem [bag_count_sum] about bags\n    involving the functions [count] and [sum], and prove it using\n    Rocq.  (You may find that the difficulty of the proof depends on\n    how you defined [count]!\n\n    Hint: If you defined [count] using [=?] you may find it useful\n    to know that [destruct] works on arbitrary expressions, not just\n    simple identifiers.)\n*)",
+      "type": "exercise_start",
+      "name": "bag_count_sum",
+      "stars": 3,
+      "category": "optional"
+    },
+    {
+      "start": 33045,
+      "end": 33046,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 33046,
+      "end": 33072,
+      "content": "(* FILL IN HERE\n\n    [] *)",
+      "type": "comment"
+    },
+    {
+      "start": 33072,
+      "end": 33074,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 33074,
+      "end": 33136,
+      "content": "(** **** Exercise: 3 stars, advanced (involution_injective) *)",
+      "type": "exercise_start",
+      "name": "involution_injective",
+      "stars": 3,
+      "category": "advanced"
+    },
+    {
+      "start": 33136,
+      "end": 33138,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 33138,
+      "end": 33359,
+      "content": "(** Prove that every involution is injective.\n\n    Involutions were defined above in [rev_involutive]. An _injective_\n    function is one-to-one: it maps distinct inputs to distinct\n    outputs, without any collisions. *)",
+      "type": "prose"
+    },
+    {
+      "start": 33359,
+      "end": 33509,
+      "content": "\n\nTheorem involution_injective : forall (f : nat -> nat),\n    (forall n : nat, n = f (f n)) -> (forall n1 n2 : nat, f n1 = f n2 -> n1 = n2).\nProof.\n  ",
+      "type": "code",
+      "declarations": [
+        "involution_injective"
+      ]
+    },
+    {
+      "start": 33509,
+      "end": 33527,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 33527,
+      "end": 33539,
+      "content": " Admitted.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 33539,
+      "end": 33548,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 33548,
+      "end": 33550,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 33550,
+      "end": 33877,
+      "content": "(** **** Exercise: 2 stars, advanced (rev_injective)\n\n    Prove that [rev] is injective. Do not prove this by induction --\n    that would be hard. Instead, re-use the same proof technique that\n    you used for [involution_injective]. (But: Don't try to use that\n    exercise directly as a lemma: the types are not the same!) *)",
+      "type": "exercise_start",
+      "name": "rev_injective",
+      "stars": 2,
+      "category": "advanced"
+    },
+    {
+      "start": 33877,
+      "end": 33968,
+      "content": "\n\nTheorem rev_injective : forall (l1 l2 : natlist),\n  rev l1 = rev l2 -> l1 = l2.\nProof.\n  ",
+      "type": "code",
+      "declarations": [
+        "rev_injective"
+      ]
+    },
+    {
+      "start": 33968,
+      "end": 33986,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 33986,
+      "end": 33997,
+      "content": " Admitted.\n",
+      "type": "code"
+    },
+    {
+      "start": 33997,
+      "end": 34006,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 34006,
+      "end": 34008,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 34008,
+      "end": 34079,
+      "content": "(* ################################################################# *)",
+      "type": "comment"
+    },
+    {
+      "start": 34079,
+      "end": 34080,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 34080,
+      "end": 34096,
+      "content": "(** * Options *)",
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "start": 34096,
+      "end": 34098,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 34098,
+      "end": 34320,
+      "content": "(** Suppose we want to write a function that returns the [n]th\n    element of some list.  If we give it type [nat -> natlist -> nat],\n    then we'll have to choose some number to return when the list is\n    too short... *)",
+      "type": "prose"
+    },
+    {
+      "start": 34320,
+      "end": 34515,
+      "content": "\n\nFixpoint nth_bad (l:natlist) (n:nat) : nat :=\n  match l with\n  | nil => 42\n  | a :: l' => match n with\n               | 0 => a\n               | S n' => nth_bad l' n'\n               end\n  end.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 34515,
+      "end": 34838,
+      "content": "(** This solution is not so good: If [nth_bad] returns [42], we\n    don't know whether that value actually appears in the input\n    or whether we gave bad arguments. A better alternative is to change the\n    return type of [nth_bad] to include an error value as a possible\n    outcome. We call this new type [natoption]. *)",
+      "type": "prose"
+    },
+    {
+      "start": 34838,
+      "end": 34900,
+      "content": "\n\nInductive natoption : Type :=\n  | Some (n : nat)\n  | None.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 34900,
+      "end": 35136,
+      "content": "(* Note that we've capitalized the constructor names [None] and\n   [Some], following their definition in Rocq's standard library.  In\n   general, constructor (and variable) names can begin with either\n   capital or lowercase letters. *)",
+      "type": "comment"
+    },
+    {
+      "start": 35136,
+      "end": 35138,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 35138,
+      "end": 35517,
+      "content": "(** We can then change the above definition of [nth_bad] to\n    return [None] when the list is too short and [Some a] when the\n    list has enough members and [a] appears at position [n]. We call\n    this new function [nth_error] to indicate that it may result in an\n    error.\n\n    (As we see here, constructors of inductive definitions are allowed\n    to be be capitalized.) *)",
+      "type": "prose"
+    },
+    {
+      "start": 35517,
+      "end": 35977,
+      "content": "\n\nFixpoint nth_error (l:natlist) (n:nat) : natoption :=\n  match l with\n  | nil => None\n  | a :: l' => match n with\n               | O => Some a\n               | S n' => nth_error l' n'\n               end\n  end.\n\nExample test_nth_error1 : nth_error [4;5;6;7] 0 = Some 4.\nProof. reflexivity. Qed.\nExample test_nth_error2 : nth_error [4;5;6;7] 3 = Some 7.\nProof. reflexivity. Qed.\nExample test_nth_error3 : nth_error [4;5;6;7] 9 = None.\nProof. reflexivity. Qed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 35977,
+      "end": 36115,
+      "content": "(** (In the HTML version, the boilerplate proofs of these\n    examples are elided.  Click on a box if you want to see the\n    details.) *)",
+      "type": "prose"
+    },
+    {
+      "start": 36115,
+      "end": 36117,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 36117,
+      "end": 36233,
+      "content": "(** The function below pulls the [nat] out of a [natoption], returning\n    a supplied default in the [None] case. *)",
+      "type": "prose"
+    },
+    {
+      "start": 36233,
+      "end": 36348,
+      "content": "\n\nDefinition option_elim (d : nat) (o : natoption) : nat :=\n  match o with\n  | Some n' => n'\n  | None => d\n  end.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 36348,
+      "end": 36527,
+      "content": "(** **** Exercise: 2 stars, standard (hd_error)\n\n    Using the same idea, fix the [hd] function from earlier so we don't\n    have to pass a default element for the [nil] case.  *)",
+      "type": "exercise_start",
+      "name": "hd_error",
+      "stars": 2,
+      "category": "standard"
+    },
+    {
+      "start": 36527,
+      "end": 36577,
+      "content": "\n\nDefinition hd_error (l : natlist) : natoption\n  ",
+      "type": "code",
+      "declarations": [
+        "hd_error"
+      ]
+    },
+    {
+      "start": 36577,
+      "end": 36630,
+      "content": "(* REPLACE THIS LINE WITH \":= _your_definition_ .\" *)",
+      "type": "comment"
+    },
+    {
+      "start": 36630,
+      "end": 36689,
+      "content": ". Admitted.\n\nExample test_hd_error1 : hd_error [] = None.\n ",
+      "type": "code",
+      "declarations": [
+        "test_hd_error1"
+      ]
+    },
+    {
+      "start": 36689,
+      "end": 36707,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 36707,
+      "end": 36768,
+      "content": " Admitted.\n\nExample test_hd_error2 : hd_error [1] = Some 1.\n ",
+      "type": "code",
+      "declarations": [
+        "test_hd_error2"
+      ]
+    },
+    {
+      "start": 36768,
+      "end": 36786,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 36786,
+      "end": 36849,
+      "content": " Admitted.\n\nExample test_hd_error3 : hd_error [5;6] = Some 5.\n ",
+      "type": "code",
+      "declarations": [
+        "test_hd_error3"
+      ]
+    },
+    {
+      "start": 36849,
+      "end": 36867,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 36867,
+      "end": 36879,
+      "content": " Admitted.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 36879,
+      "end": 36888,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 36888,
+      "end": 36890,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 36890,
+      "end": 37019,
+      "content": "(** **** Exercise: 1 star, standard, optional (option_elim_hd)\n\n    This exercise relates your new [hd_error] to the old [hd]. *)",
+      "type": "exercise_start",
+      "name": "option_elim_hd",
+      "stars": 1,
+      "category": "optional"
+    },
+    {
+      "start": 37019,
+      "end": 37140,
+      "content": "\n\nTheorem option_elim_hd : forall (l:natlist) (default:nat),\n  hd default l = option_elim default (hd_error l).\nProof.\n  ",
+      "type": "code",
+      "declarations": [
+        "option_elim_hd"
+      ]
+    },
+    {
+      "start": 37140,
+      "end": 37158,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 37158,
+      "end": 37169,
+      "content": " Admitted.\n",
+      "type": "code"
+    },
+    {
+      "start": 37169,
+      "end": 37178,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 37178,
+      "end": 37194,
+      "content": "\n\nEnd NatList.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 37194,
+      "end": 37265,
+      "content": "(* ################################################################# *)",
+      "type": "comment"
+    },
+    {
+      "start": 37265,
+      "end": 37266,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 37266,
+      "end": 37287,
+      "content": "(** * Partial Maps *)",
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "start": 37287,
+      "end": 37289,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 37289,
+      "end": 37508,
+      "content": "(** As a final illustration of how data structures can be defined in\n    Rocq, here is a simple _partial map_ data type, analogous to the\n    map or dictionary data structures found in most programming\n    languages. *)",
+      "type": "prose"
+    },
+    {
+      "start": 37508,
+      "end": 37510,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 37510,
+      "end": 37611,
+      "content": "(** First, we define a new inductive datatype [id] to serve as the\n    \"keys\" of our partial maps. *)",
+      "type": "prose"
+    },
+    {
+      "start": 37611,
+      "end": 37655,
+      "content": "\n\nInductive id : Type :=\n  | Id (n : nat).\n\n",
+      "type": "code"
+    },
+    {
+      "start": 37655,
+      "end": 37883,
+      "content": "(** Internally, an [id] is just a number.  Introducing a separate type\n    by wrapping each nat with the tag [Id] makes definitions more\n    readable and gives us flexibility to change representations later\n    if we want to. *)",
+      "type": "prose"
+    },
+    {
+      "start": 37883,
+      "end": 37885,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 37885,
+      "end": 37935,
+      "content": "(** We'll also need an equality test for [id]s: *)",
+      "type": "prose"
+    },
+    {
+      "start": 37935,
+      "end": 38028,
+      "content": "\n\nDefinition eqb_id (x1 x2 : id) :=\n  match x1, x2 with\n  | Id n1, Id n2 => n1 =? n2\n  end.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 38028,
+      "end": 38080,
+      "content": "(** **** Exercise: 1 star, standard (eqb_id_refl) *)",
+      "type": "exercise_start",
+      "name": "eqb_id_refl",
+      "stars": 1,
+      "category": "standard"
+    },
+    {
+      "start": 38080,
+      "end": 38141,
+      "content": "\nTheorem eqb_id_refl : forall x, eqb_id x x = true.\nProof.\n  ",
+      "type": "code",
+      "declarations": [
+        "eqb_id_refl"
+      ]
+    },
+    {
+      "start": 38141,
+      "end": 38159,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 38159,
+      "end": 38170,
+      "content": " Admitted.\n",
+      "type": "code"
+    },
+    {
+      "start": 38170,
+      "end": 38179,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 38179,
+      "end": 38181,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 38181,
+      "end": 38227,
+      "content": "(** Now we define the type of partial maps: *)",
+      "type": "prose"
+    },
+    {
+      "start": 38227,
+      "end": 38265,
+      "content": "\n\nModule PartialMap.\nExport NatList.  ",
+      "type": "code"
+    },
+    {
+      "start": 38265,
+      "end": 38319,
+      "content": "(* make the definitions from NatList available here *)",
+      "type": "comment"
+    },
+    {
+      "start": 38319,
+      "end": 38413,
+      "content": "\n\nInductive partial_map : Type :=\n  | empty\n  | record (i : id) (v : nat) (m : partial_map).\n\n",
+      "type": "code"
+    },
+    {
+      "start": 38413,
+      "end": 38744,
+      "content": "(** This declaration can be read: \"There are two ways to construct a\n    [partial_map]: either using the constructor [empty] to represent an\n    empty partial map, or applying the constructor [record] to\n    a key, a value, and an existing [partial_map] to construct a\n    [partial_map] with an additional key-to-value mapping.\" *)",
+      "type": "prose"
+    },
+    {
+      "start": 38744,
+      "end": 38746,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 38746,
+      "end": 38936,
+      "content": "(** The [update] function overrides the entry for a given key in a\n    partial map by shadowing it with a new one (or simply adds a new\n    entry if the given key is not already present). *)",
+      "type": "prose"
+    },
+    {
+      "start": 38936,
+      "end": 39071,
+      "content": "\n\nDefinition update (d : partial_map)\n                  (x : id) (value : nat)\n                  : partial_map :=\n  record x value d.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 39071,
+      "end": 39352,
+      "content": "(** Last, the [find] function searches a [partial_map] for a given\n    key.  It returns [None] if the key was not found and [Some val] if\n    the key was associated with [val]. If the same key is mapped to\n    multiple values, [find] will return the first one it\n    encounters. *)",
+      "type": "prose"
+    },
+    {
+      "start": 39352,
+      "end": 39563,
+      "content": "\n\nFixpoint find (x : id) (d : partial_map) : natoption :=\n  match d with\n  | empty         => None\n  | record y v d' => if eqb_id x y\n                     then Some v\n                     else find x d'\n  end.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 39563,
+      "end": 39613,
+      "content": "(** **** Exercise: 1 star, standard (update_eq) *)",
+      "type": "exercise_start",
+      "name": "update_eq",
+      "stars": 1,
+      "category": "standard"
+    },
+    {
+      "start": 39613,
+      "end": 39724,
+      "content": "\nTheorem update_eq :\n  forall (d : partial_map) (x : id) (v: nat),\n    find x (update d x v) = Some v.\nProof.\n ",
+      "type": "code",
+      "declarations": [
+        "update_eq"
+      ]
+    },
+    {
+      "start": 39724,
+      "end": 39742,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 39742,
+      "end": 39753,
+      "content": " Admitted.\n",
+      "type": "code"
+    },
+    {
+      "start": 39753,
+      "end": 39762,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 39762,
+      "end": 39764,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 39764,
+      "end": 39815,
+      "content": "(** **** Exercise: 1 star, standard (update_neq) *)",
+      "type": "exercise_start",
+      "name": "update_neq",
+      "stars": 1,
+      "category": "standard"
+    },
+    {
+      "start": 39815,
+      "end": 39953,
+      "content": "\nTheorem update_neq :\n  forall (d : partial_map) (x y : id) (o: nat),\n    eqb_id x y = false -> find x (update d y o) = find x d.\nProof.\n ",
+      "type": "code",
+      "declarations": [
+        "update_neq"
+      ]
+    },
+    {
+      "start": 39953,
+      "end": 39971,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 39971,
+      "end": 39982,
+      "content": " Admitted.\n",
+      "type": "code"
+    },
+    {
+      "start": 39982,
+      "end": 39991,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 39991,
+      "end": 40009,
+      "content": "\nEnd PartialMap.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 40009,
+      "end": 40031,
+      "content": "(* 2026-08-24 09:55 *)",
+      "type": "comment"
+    },
+    {
+      "start": 40031,
+      "end": 40032,
+      "content": "\n",
+      "type": "code"
+    }
+  ]
+}

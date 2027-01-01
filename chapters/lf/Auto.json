@@ -1,0 +1,2154 @@
+{
+  "volume": "lf",
+  "chapter": "Auto",
+  "title": "Auto: More Automation",
+  "order": 17,
+  "imports": "Set Warnings \"-notation-overridden,-notation-incompatible-prefix\".\nFrom Stdlib Require Import Arith List.\nFrom Stdlib Require Import Lia.\nFrom Stdlib Require Import Strings.String.\nFrom LF Require Import Maps.\nFrom LF Require Import Imp.\nSet Default Goal Selector \"!\".",
+  "blocks": [
+    {
+      "start": 0,
+      "end": 30,
+      "content": "(** * Auto: More Automation *)",
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "start": 30,
+      "end": 302,
+      "content": "\n\nSet Warnings \"-notation-overridden,-notation-incompatible-prefix\".\nFrom Stdlib Require Import Arith List.\nFrom Stdlib Require Import Lia.\nFrom Stdlib Require Import Strings.String.\nFrom LF Require Import Maps.\nFrom LF Require Import Imp.\nSet Default Goal Selector \"!\".\n\n",
+      "type": "code"
+    },
+    {
+      "start": 302,
+      "end": 1532,
+      "content": "(** Up to now, we've used the manual part of Rocq's tactic\n    facilities.  In this chapter, we'll learn more about some of\n    Rocq's powerful automation features: proof search via the [auto]\n    tactic, automated forward reasoning via the [Ltac] hypothesis\n    matching machinery, and deferred instantiation of existential\n    variables using [eapply] and [eauto].  Using these features\n    together with Ltac's scripting facilities will enable us to make\n    some of our proofs startlingly short!  Used properly, they can\n    also make proofs more maintainable and robust to changes in\n    underlying definitions.  A deeper treatment of [auto] and [eauto]\n    can be found in the [UseAuto] chapter in _Programming Language\n    Foundations_.\n\n    There's one other major category of automation we haven't discussed much\n    yet, namely built-in decision procedures for specific kinds of problems:\n    [lia] is one example, and at the end of the chapter we will introduce one\n    more called [congruence].\n\n    We start with the [auto] tactic, though, and our motivating example will be\n    the following proof, repeated with just a few small changes from the\n    [Imp] chapter.  We will simplify this proof in several stages. *)",
+      "type": "prose"
+    },
+    {
+      "start": 1532,
+      "end": 1760,
+      "content": "\n\nTheorem ceval_deterministic: forall c st st1 st2,\n  st =[ c ]=> st1  ->\n  st =[ c ]=> st2 ->\n  st1 = st2.\nProof.\n  intros c st st1 st2 E1 E2;\n  generalize dependent st2;\n  induction E1; intros st2 E2; inversion E2; subst.\n  - ",
+      "type": "code"
+    },
+    {
+      "start": 1760,
+      "end": 1772,
+      "content": "(* E_Skip *)",
+      "type": "comment"
+    },
+    {
+      "start": 1772,
+      "end": 1790,
+      "content": " reflexivity.\n  - ",
+      "type": "code"
+    },
+    {
+      "start": 1790,
+      "end": 1802,
+      "content": "(* E_Asgn *)",
+      "type": "comment"
+    },
+    {
+      "start": 1802,
+      "end": 1820,
+      "content": " reflexivity.\n  - ",
+      "type": "code"
+    },
+    {
+      "start": 1820,
+      "end": 1831,
+      "content": "(* E_Seq *)",
+      "type": "comment"
+    },
+    {
+      "start": 1831,
+      "end": 1899,
+      "content": "\n    rewrite (IHE1_1 st'0 H1) in *.\n    apply IHE1_2. assumption.\n  ",
+      "type": "code"
+    },
+    {
+      "start": 1899,
+      "end": 1913,
+      "content": "(* E_IfTrue *)",
+      "type": "comment"
+    },
+    {
+      "start": 1913,
+      "end": 1918,
+      "content": "\n  - ",
+      "type": "code"
+    },
+    {
+      "start": 1918,
+      "end": 1943,
+      "content": "(* b evaluates to true *)",
+      "type": "comment"
+    },
+    {
+      "start": 1943,
+      "end": 1976,
+      "content": "\n    apply IHE1. assumption.\n  - ",
+      "type": "code"
+    },
+    {
+      "start": 1976,
+      "end": 2018,
+      "content": "(* b evaluates to false (contradiction) *)",
+      "type": "comment"
+    },
+    {
+      "start": 2018,
+      "end": 2056,
+      "content": "\n    rewrite H in H5. discriminate.\n  ",
+      "type": "code"
+    },
+    {
+      "start": 2056,
+      "end": 2071,
+      "content": "(* E_IfFalse *)",
+      "type": "comment"
+    },
+    {
+      "start": 2071,
+      "end": 2076,
+      "content": "\n  - ",
+      "type": "code"
+    },
+    {
+      "start": 2076,
+      "end": 2117,
+      "content": "(* b evaluates to true (contradiction) *)",
+      "type": "comment"
+    },
+    {
+      "start": 2117,
+      "end": 2157,
+      "content": "\n    rewrite H in H5. discriminate.\n  - ",
+      "type": "code"
+    },
+    {
+      "start": 2157,
+      "end": 2183,
+      "content": "(* b evaluates to false *)",
+      "type": "comment"
+    },
+    {
+      "start": 2183,
+      "end": 2214,
+      "content": "\n    apply IHE1. assumption.\n  ",
+      "type": "code"
+    },
+    {
+      "start": 2214,
+      "end": 2232,
+      "content": "(* E_WhileFalse *)",
+      "type": "comment"
+    },
+    {
+      "start": 2232,
+      "end": 2237,
+      "content": "\n  - ",
+      "type": "code"
+    },
+    {
+      "start": 2237,
+      "end": 2263,
+      "content": "(* b evaluates to false *)",
+      "type": "comment"
+    },
+    {
+      "start": 2263,
+      "end": 2285,
+      "content": "\n    reflexivity.\n  - ",
+      "type": "code"
+    },
+    {
+      "start": 2285,
+      "end": 2326,
+      "content": "(* b evaluates to true (contradiction) *)",
+      "type": "comment"
+    },
+    {
+      "start": 2326,
+      "end": 2364,
+      "content": "\n    rewrite H in H2. discriminate.\n  ",
+      "type": "code"
+    },
+    {
+      "start": 2364,
+      "end": 2381,
+      "content": "(* E_WhileTrue *)",
+      "type": "comment"
+    },
+    {
+      "start": 2381,
+      "end": 2386,
+      "content": "\n  - ",
+      "type": "code"
+    },
+    {
+      "start": 2386,
+      "end": 2428,
+      "content": "(* b evaluates to false (contradiction) *)",
+      "type": "comment"
+    },
+    {
+      "start": 2428,
+      "end": 2468,
+      "content": "\n    rewrite H in H4. discriminate.\n  - ",
+      "type": "code"
+    },
+    {
+      "start": 2468,
+      "end": 2493,
+      "content": "(* b evaluates to true *)",
+      "type": "comment"
+    },
+    {
+      "start": 2493,
+      "end": 2566,
+      "content": "\n    rewrite (IHE1_1 st'0 H3) in *.\n    apply IHE1_2. assumption.  Qed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 2566,
+      "end": 2637,
+      "content": "(* ################################################################# *)",
+      "type": "comment"
+    },
+    {
+      "start": 2637,
+      "end": 2638,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 2638,
+      "end": 2664,
+      "content": "(** * The [auto] Tactic *)",
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "start": 2664,
+      "end": 2666,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 2666,
+      "end": 2803,
+      "content": "(** Thus far, our proof scripts mostly work backward by applying\n    relevant hypotheses or lemmas to the goal by name, one at a time. *)",
+      "type": "prose"
+    },
+    {
+      "start": 2803,
+      "end": 2962,
+      "content": "\n\nExample auto_example_1 : forall (P Q R: Prop),\n  (P -> Q) -> (Q -> R) -> P -> R.\nProof.\n  intros P Q R HPQ HQR HP.\n  apply HQR. apply HPQ. assumption.\nQed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 2962,
+      "end": 3112,
+      "content": "(** The [auto] tactic tries to free us from this drudgery by _searching_\n    for a sequence of applications to the goal that will finally prove it: *)",
+      "type": "prose"
+    },
+    {
+      "start": 3112,
+      "end": 3217,
+      "content": "\n\nExample auto_example_1' : forall (P Q R: Prop),\n  (P -> Q) -> (Q -> R) -> P -> R.\nProof.\n  auto.\nQed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 3217,
+      "end": 3320,
+      "content": "(** The [auto] tactic solves goals that are solvable by any combination of\n    [intros] and [apply]. *)",
+      "type": "prose"
+    },
+    {
+      "start": 3320,
+      "end": 3322,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 3322,
+      "end": 3508,
+      "content": "(** Using [auto] is always \"safe\" in the sense that it will\n    never fail and will never change the proof state: either it\n    completely solves the current goal, or it does nothing. *)",
+      "type": "prose"
+    },
+    {
+      "start": 3508,
+      "end": 3510,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 3510,
+      "end": 3565,
+      "content": "(** Here is a larger example showing [auto]'s power: *)",
+      "type": "prose"
+    },
+    {
+      "start": 3565,
+      "end": 3746,
+      "content": "\n\nExample auto_example_2 : forall P Q R S T U : Prop,\n  (P -> Q) ->\n  (P -> R) ->\n  (T -> R) ->\n  (S -> T -> U) ->\n  ((P -> Q) -> (P -> S)) ->\n  T ->\n  P ->\n  U.\nProof. auto. Qed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 3746,
+      "end": 4425,
+      "content": "(** Intuitively, we can understand the [auto] tactic as recursively performing\n    the following backward search steps:\n\n    - If [assumption] closes the goal, we are done.\n\n    - If the goal is an implication ([->]) or an universal quantifier\n      ([forall]), call the [intro] tactic (the unary version of [intros])\n      and continue with the new goal.\n\n    - Otherwise, apply a hypothesis whose conclusion unifies with the goal, and\n      recurse on the new subgoals. If some subgoal cannot be closed, backtrack\n      and try any other hypothesis unifying with the goal.\n\n  If no candidate path leads to a complete proof, [auto] does nothing, leaving\n  the goal unchanged. *)",
+      "type": "prose"
+    },
+    {
+      "start": 4425,
+      "end": 4427,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 4427,
+      "end": 4661,
+      "content": "(** If [auto] does not solve our goal as expected we can use [debug\n    auto] to see a trace. In fact, [debug auto] prints the whole\n    search trace even when [auto] _succeeds_, so we can also use it to\n    watch [auto] backtrack: *)",
+      "type": "prose"
+    },
+    {
+      "start": 4661,
+      "end": 4724,
+      "content": "\n\nExample auto_algorithm : forall (P Q R: Prop),\n  (Q -> R) -> ",
+      "type": "code"
+    },
+    {
+      "start": 4724,
+      "end": 4760,
+      "content": "(* HQR : requires [Q] -- dead end *)",
+      "type": "comment"
+    },
+    {
+      "start": 4760,
+      "end": 4782,
+      "content": "\n  ((P -> P) -> R) -> ",
+      "type": "code"
+    },
+    {
+      "start": 4782,
+      "end": 4902,
+      "content": "(* HPPR : requires [P -> P] -- proved by [intro]\n                                                    and [assumption] *)",
+      "type": "comment"
+    },
+    {
+      "start": 4902,
+      "end": 4956,
+      "content": "\n  R.\nProof. intros P Q R HQR HPPR. debug auto. Qed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 4956,
+      "end": 5098,
+      "content": "(** Proof search could, in principle, take an arbitrarily long time,\n    so there is a limit to how deep [auto] will search (by default 5). *)",
+      "type": "prose"
+    },
+    {
+      "start": 5098,
+      "end": 5289,
+      "content": "\n\nExample auto_example_3 : forall (P Q R S T U: Prop),\n  (P -> Q) ->\n  (Q -> R) ->\n  (R -> S) ->\n  (S -> T) ->\n  (T -> U) ->\n  P ->\n  U.\nProof.\n  intros P Q R S T U HPQ HQR HRS HST HTU HP.\n  ",
+      "type": "code"
+    },
+    {
+      "start": 5289,
+      "end": 5355,
+      "content": "(* [auto] does nothing for this goal, even if it seems solvable *)",
+      "type": "comment"
+    },
+    {
+      "start": 5355,
+      "end": 5367,
+      "content": "\n  auto.\n\n  ",
+      "type": "code"
+    },
+    {
+      "start": 5367,
+      "end": 5470,
+      "content": "(* Let's see what [auto] does with the default search depth\n     of 5 by adding the [debug] keyword: *)",
+      "type": "comment"
+    },
+    {
+      "start": 5470,
+      "end": 5488,
+      "content": "\n  debug auto.\n\n  ",
+      "type": "code"
+    },
+    {
+      "start": 5488,
+      "end": 5514,
+      "content": "(* What it did is this: *)",
+      "type": "comment"
+    },
+    {
+      "start": 5514,
+      "end": 5517,
+      "content": "\n  ",
+      "type": "code"
+    },
+    {
+      "start": 5517,
+      "end": 5533,
+      "content": "(* apply HTU. *)",
+      "type": "comment"
+    },
+    {
+      "start": 5533,
+      "end": 5536,
+      "content": "\n  ",
+      "type": "code"
+    },
+    {
+      "start": 5536,
+      "end": 5552,
+      "content": "(* apply HST. *)",
+      "type": "comment"
+    },
+    {
+      "start": 5552,
+      "end": 5555,
+      "content": "\n  ",
+      "type": "code"
+    },
+    {
+      "start": 5555,
+      "end": 5571,
+      "content": "(* apply HRS. *)",
+      "type": "comment"
+    },
+    {
+      "start": 5571,
+      "end": 5574,
+      "content": "\n  ",
+      "type": "code"
+    },
+    {
+      "start": 5574,
+      "end": 5590,
+      "content": "(* apply HQR. *)",
+      "type": "comment"
+    },
+    {
+      "start": 5590,
+      "end": 5593,
+      "content": "\n  ",
+      "type": "code"
+    },
+    {
+      "start": 5593,
+      "end": 5609,
+      "content": "(* apply HPQ. *)",
+      "type": "comment"
+    },
+    {
+      "start": 5609,
+      "end": 5612,
+      "content": "\n  ",
+      "type": "code"
+    },
+    {
+      "start": 5612,
+      "end": 5692,
+      "content": "(* But then it couldn't prove [P]\n     even though it had [P] as a hypothesis *)",
+      "type": "comment"
+    },
+    {
+      "start": 5692,
+      "end": 5696,
+      "content": "\n\n  ",
+      "type": "code"
+    },
+    {
+      "start": 5696,
+      "end": 5824,
+      "content": "(* With an optional argument to [auto] we can change the maximum\n     search depth; in this case a depth of 6 does the trick: *)",
+      "type": "comment"
+    },
+    {
+      "start": 5824,
+      "end": 5841,
+      "content": "\n  auto 6.\nQed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 5841,
+      "end": 6146,
+      "content": "(** When searching for potential proofs of the current goal,\n    [auto] considers the hypotheses in the current context together\n    with a _hint database_ of other lemmas and constructors.  Some\n    common lemmas about equality and logical operators are installed\n    in this hint database by default. *)",
+      "type": "prose"
+    },
+    {
+      "start": 6146,
+      "end": 6251,
+      "content": "\n\nExample auto_example_4 : forall P Q R : Prop,\n  Q ->\n  (Q -> R) ->\n  P \\/ (Q /\\ R).\nProof. auto. Qed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 6251,
+      "end": 6456,
+      "content": "(** If we want to see which facts [auto] is using, we can use [info_auto]\n    instead. As opposed to [debug auto] which also prints failed paths,\n    [info_auto] only displays the successful proof path. *)",
+      "type": "prose"
+    },
+    {
+      "start": 6456,
+      "end": 6569,
+      "content": "\n\nExample auto_example_4' : forall P Q R : Prop,\n  Q ->\n  (Q -> R) ->\n  P \\/ (Q /\\ R).\nProof.\n  info_auto.\nQed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 6569,
+      "end": 6639,
+      "content": "(** [auto] used the following facts from the default hint database: *)",
+      "type": "prose"
+    },
+    {
+      "start": 6639,
+      "end": 6798,
+      "content": "\nCheck or_intror : forall A B : Prop, B -> A \\/ B.\nCheck conj : forall A B : Prop, A -> B -> A /\\ B.\n\nExample auto_example_5: 2 = 2.\nProof.\n  info_auto.\nQed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 6798,
+      "end": 6894,
+      "content": "(** [auto] subsumes reflexivity because [eq_refl] is\n    a fact in the default hint database: *)",
+      "type": "prose"
+    },
+    {
+      "start": 6894,
+      "end": 6936,
+      "content": "\nCheck @eq_refl : forall A (x:A), x = x.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 6936,
+      "end": 7060,
+      "content": "(** We can extend the hint database just for the purposes of one\n    application of [auto] by writing \"[auto using ...]\". *)",
+      "type": "prose"
+    },
+    {
+      "start": 7060,
+      "end": 7285,
+      "content": "\n\nLemma le_antisym : forall n m: nat, (n <= m /\\ m <= n) -> n = m.\nProof. lia. Qed.\n\nExample auto_example_6 : forall n m p q : nat,\n  (p = q -> (n <= m /\\ m <= n)) ->\n  p = q ->\n  n = m.\nProof.\n  auto using le_antisym.\nQed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 7285,
+      "end": 8100,
+      "content": "(** Of course, in any given development there will probably be\n    some specific constructors and lemmas that are used very often in\n    proofs.  We can add these to the global hint database by writing\n\n      Hint Resolve T : core.\n\n    at the top level, where [T] is a top-level theorem or a\n    constructor of an inductively defined proposition (i.e., anything\n    whose type is an implication).  As a shorthand, we can write\n\n      Hint Constructors c : core.\n\n    to tell Rocq to do a [Hint Resolve] for _all_ of the constructors\n    from the inductive definition of [c].\n\n    It is also sometimes necessary to add\n\n      Hint Unfold d : core.\n\n    where [d] is a defined symbol, so that [auto] knows to unfold uses\n    of [d], thus enabling further possibilities for applying lemmas that\n    it knows about. *)",
+      "type": "prose"
+    },
+    {
+      "start": 8100,
+      "end": 8102,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 8102,
+      "end": 8370,
+      "content": "(** It is also possible to define specialized hint databases (besides\n    [core]) that can be activated only when needed; indeed, it is good\n    style to create your own hint databases instead of polluting\n    [core].\n\n    See the Rocq reference manual for details. *)",
+      "type": "prose"
+    },
+    {
+      "start": 8370,
+      "end": 8523,
+      "content": "\n\nHint Resolve le_antisym : core.\n\nExample auto_example_6' : forall n m p q : nat,\n  (p = q -> (n <= m /\\ m <= n)) ->\n  p = q ->\n  n = m.\nProof.\n  auto. ",
+      "type": "code"
+    },
+    {
+      "start": 8523,
+      "end": 8556,
+      "content": "(* picks up hint from database *)",
+      "type": "comment"
+    },
+    {
+      "start": 8556,
+      "end": 8693,
+      "content": "\nQed.\n\nDefinition is_fortytwo x := (x = 42).\n\nExample auto_example_7: forall x,\n  (x <= 42 /\\ 42 <= x) -> is_fortytwo x.\nProof.\n  auto.  ",
+      "type": "code"
+    },
+    {
+      "start": 8693,
+      "end": 8711,
+      "content": "(* does nothing *)",
+      "type": "comment"
+    },
+    {
+      "start": 8711,
+      "end": 8845,
+      "content": "\nAbort.\n\nHint Unfold is_fortytwo : core.\n\nExample auto_example_7' : forall x,\n  (x <= 42 /\\ 42 <= x) -> is_fortytwo x.\nProof.\n  auto. ",
+      "type": "code"
+    },
+    {
+      "start": 8845,
+      "end": 8871,
+      "content": "(* try also: info_auto. *)",
+      "type": "comment"
+    },
+    {
+      "start": 8871,
+      "end": 8878,
+      "content": "\nQed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 8878,
+      "end": 9104,
+      "content": "(** Note that the [Hint Unfold is_fortytwo] command above the\n    example is needed because, unlike the normal [apply] tactic, the\n    [simple apply] steps that are performed by [auto] do not do any\n    automatic unfolding. *)",
+      "type": "prose"
+    },
+    {
+      "start": 9104,
+      "end": 9106,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 9106,
+      "end": 9211,
+      "content": "(** Let's take a first pass over [ceval_deterministic], using [auto]\n    to simplify the proof script. *)",
+      "type": "prose"
+    },
+    {
+      "start": 9211,
+      "end": 9440,
+      "content": "\n\nTheorem ceval_deterministic': forall c st st1 st2,\n  st =[ c ]=> st1  ->\n  st =[ c ]=> st2 ->\n  st1 = st2.\nProof.\n  intros c st st1 st2 E1 E2.\n  generalize dependent st2.\n  induction E1; intros st2 E2;\n    inversion E2; subst; ",
+      "type": "code"
+    },
+    {
+      "start": 9440,
+      "end": 9460,
+      "content": "(* <- ends with ; *)",
+      "type": "comment"
+    },
+    {
+      "start": 9460,
+      "end": 9483,
+      "content": "\n    auto.             ",
+      "type": "code"
+    },
+    {
+      "start": 9483,
+      "end": 9528,
+      "content": "(* <---- here's one good place to try auto *)",
+      "type": "comment"
+    },
+    {
+      "start": 9528,
+      "end": 9533,
+      "content": "\n  - ",
+      "type": "code"
+    },
+    {
+      "start": 9533,
+      "end": 9544,
+      "content": "(* E_Seq *)",
+      "type": "comment"
+    },
+    {
+      "start": 9544,
+      "end": 9602,
+      "content": "\n    rewrite (IHE1_1 st'0 H1) in *.\n    auto.             ",
+      "type": "code"
+    },
+    {
+      "start": 9602,
+      "end": 9628,
+      "content": "(* <---- here's another *)",
+      "type": "comment"
+    },
+    {
+      "start": 9628,
+      "end": 9633,
+      "content": "\n  - ",
+      "type": "code"
+    },
+    {
+      "start": 9633,
+      "end": 9647,
+      "content": "(* E_IfTrue *)",
+      "type": "comment"
+    },
+    {
+      "start": 9647,
+      "end": 9687,
+      "content": "\n    rewrite H in H5. discriminate.\n  - ",
+      "type": "code"
+    },
+    {
+      "start": 9687,
+      "end": 9702,
+      "content": "(* E_IfFalse *)",
+      "type": "comment"
+    },
+    {
+      "start": 9702,
+      "end": 9742,
+      "content": "\n    rewrite H in H5. discriminate.\n  - ",
+      "type": "code"
+    },
+    {
+      "start": 9742,
+      "end": 9760,
+      "content": "(* E_WhileFalse *)",
+      "type": "comment"
+    },
+    {
+      "start": 9760,
+      "end": 9800,
+      "content": "\n    rewrite H in H2. discriminate.\n  - ",
+      "type": "code"
+    },
+    {
+      "start": 9800,
+      "end": 9831,
+      "content": "(* E_WhileTrue, with b false *)",
+      "type": "comment"
+    },
+    {
+      "start": 9831,
+      "end": 9871,
+      "content": "\n    rewrite H in H4. discriminate.\n  - ",
+      "type": "code"
+    },
+    {
+      "start": 9871,
+      "end": 9901,
+      "content": "(* E_WhileTrue, with b true *)",
+      "type": "comment"
+    },
+    {
+      "start": 9901,
+      "end": 9959,
+      "content": "\n    rewrite (IHE1_1 st'0 H3) in *.\n    auto.             ",
+      "type": "code"
+    },
+    {
+      "start": 9959,
+      "end": 9982,
+      "content": "(* <---- and another *)",
+      "type": "comment"
+    },
+    {
+      "start": 9982,
+      "end": 9989,
+      "content": "\nQed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 9989,
+      "end": 10398,
+      "content": "(** When we are using a particular tactic many times in a proof, we\n    can use a variant of the [Proof] command to make that tactic into\n    a default within the proof.  Saying [Proof with t] (where [t] is\n    an arbitrary tactic) allows us to use [t1...] as a shorthand for\n    [t1;t] within the proof.  As an illustration, here is an alternate\n    version of the previous proof, using [Proof with auto]. *)",
+      "type": "prose"
+    },
+    {
+      "start": 10398,
+      "end": 10646,
+      "content": "\n\nTheorem ceval_deterministic'_alt: forall c st st1 st2,\n  st =[ c ]=> st1 ->\n  st =[ c ]=> st2 ->\n  st1 = st2.\nProof with auto.\n  intros c st st1 st2 E1 E2.\n  generalize dependent st2.\n  induction E1; intros st2 E2;\n    inversion E2; subst...\n  - ",
+      "type": "code"
+    },
+    {
+      "start": 10646,
+      "end": 10657,
+      "content": "(* E_Seq *)",
+      "type": "comment"
+    },
+    {
+      "start": 10657,
+      "end": 10699,
+      "content": "\n    rewrite (IHE1_1 st'0 H1) in *...\n  - ",
+      "type": "code"
+    },
+    {
+      "start": 10699,
+      "end": 10713,
+      "content": "(* E_IfTrue *)",
+      "type": "comment"
+    },
+    {
+      "start": 10713,
+      "end": 10753,
+      "content": "\n    rewrite H in H5. discriminate.\n  - ",
+      "type": "code"
+    },
+    {
+      "start": 10753,
+      "end": 10768,
+      "content": "(* E_IfFalse *)",
+      "type": "comment"
+    },
+    {
+      "start": 10768,
+      "end": 10808,
+      "content": "\n    rewrite H in H5. discriminate.\n  - ",
+      "type": "code"
+    },
+    {
+      "start": 10808,
+      "end": 10826,
+      "content": "(* E_WhileFalse *)",
+      "type": "comment"
+    },
+    {
+      "start": 10826,
+      "end": 10866,
+      "content": "\n    rewrite H in H2. discriminate.\n  - ",
+      "type": "code"
+    },
+    {
+      "start": 10866,
+      "end": 10897,
+      "content": "(* E_WhileTrue, with b false *)",
+      "type": "comment"
+    },
+    {
+      "start": 10897,
+      "end": 10937,
+      "content": "\n    rewrite H in H4. discriminate.\n  - ",
+      "type": "code"
+    },
+    {
+      "start": 10937,
+      "end": 10967,
+      "content": "(* E_WhileTrue, with b true *)",
+      "type": "comment"
+    },
+    {
+      "start": 10967,
+      "end": 11011,
+      "content": "\n    rewrite (IHE1_1 st'0 H3) in *...\nQed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 11011,
+      "end": 11082,
+      "content": "(* ================================================================= *)",
+      "type": "comment"
+    },
+    {
+      "start": 11082,
+      "end": 11083,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 11083,
+      "end": 11103,
+      "content": "(** ** Exercises  *)",
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "start": 11103,
+      "end": 11183,
+      "content": "\n\nFrom LF Require IndProp.\n\nModule Exercises.\n\nImport IndProp. Import Pumping.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 11183,
+      "end": 11390,
+      "content": "(** **** Exercise: 1 star, standard (pumping_constant_ge_1_redux)\n\n    Use [auto], [lia], and [;] to reprove this lemma in a \"single\" line.\n    The \"official\" proof in [IndProp] takes about a dozen lines. *)",
+      "type": "exercise_start",
+      "name": "pumping_constant_ge_1_redux",
+      "stars": 1,
+      "category": "standard"
+    },
+    {
+      "start": 11390,
+      "end": 11481,
+      "content": "\n\nLemma pumping_constant_ge_1 :\n  forall T (re : reg_exp T),\n    pumping_constant re >= 1.\n",
+      "type": "code",
+      "declarations": [
+        "pumping_constant_ge_1"
+      ]
+    },
+    {
+      "start": 11481,
+      "end": 11499,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 11499,
+      "end": 11510,
+      "content": " Admitted.\n",
+      "type": "code"
+    },
+    {
+      "start": 11510,
+      "end": 11549,
+      "content": "(* Do not modify the following line: *)",
+      "type": "comment"
+    },
+    {
+      "start": 11549,
+      "end": 11637,
+      "content": "\nDefinition manual_grade_for_pumping_constant_ge_1_redux : option (nat*string) := None.\n",
+      "type": "code",
+      "declarations": [
+        "manual_grade_for_pumping_constant_ge_1_redux"
+      ]
+    },
+    {
+      "start": 11637,
+      "end": 11646,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 11646,
+      "end": 11648,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 11648,
+      "end": 11719,
+      "content": "(* ----------------------------------------------------------------- *)",
+      "type": "comment"
+    },
+    {
+      "start": 11719,
+      "end": 11720,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 11720,
+      "end": 11772,
+      "content": "(** *** Regular Expression Optimization Exercise  *)",
+      "type": "heading",
+      "level": 3
+    },
+    {
+      "start": 11772,
+      "end": 11774,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 11774,
+      "end": 11833,
+      "content": "(** **** Exercise: 3 stars, standard (re_opt_match_auto) *)",
+      "type": "exercise_start",
+      "name": "re_opt_match_auto",
+      "stars": 3,
+      "category": "standard"
+    },
+    {
+      "start": 11833,
+      "end": 11835,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 11835,
+      "end": 12432,
+      "content": "(** As a simple illustration of the benefits of automation,\n    let's consider another problem on regular expressions, which we\n    formalized in [IndProp].  A given set of strings can be\n    denoted by many different regular expressions.  For example, [App\n    EmptyString re] matches exactly the same strings as [re].  We can\n    write a function that \"optimizes\" any regular expression into a\n    potentially simpler one by applying this fact throughout the r.e.\n    (Note that, for simplicity, the function does not optimize\n    expressions that arise as the result of other optimizations.) *)",
+      "type": "prose"
+    },
+    {
+      "start": 12432,
+      "end": 12954,
+      "content": "\n\nFixpoint re_opt {T:Type} (re: reg_exp T) : reg_exp T :=\n  match re with\n  | App _ EmptySet => EmptySet\n  | App EmptyStr re2 => re_opt re2\n  | App re1 EmptyStr => re_opt re1\n  | App re1 re2 => App (re_opt re1) (re_opt re2)\n  | Union EmptySet re2 => re_opt re2\n  | Union re1 EmptySet => re_opt re1\n  | Union re1 re2 => Union (re_opt re1) (re_opt re2)\n  | Star EmptySet => EmptyStr\n  | Star EmptyStr => EmptyStr\n  | Star re => Star (re_opt re)\n  | EmptySet => EmptySet\n  | EmptyStr => EmptyStr\n  | Char x => Char x\n  end.\n\n",
+      "type": "code",
+      "declarations": [
+        "re_opt"
+      ]
+    },
+    {
+      "start": 12954,
+      "end": 13126,
+      "content": "(** We would like to show the equivalence of re's with their\n    \"optimized\" form.  Here is an incredibly tedious manual\n    proof of (one direction of) its correctness: *)",
+      "type": "prose"
+    },
+    {
+      "start": 13126,
+      "end": 13412,
+      "content": "\n\nLemma re_opt_match : forall T (re: reg_exp T) s,\n  s =~ re -> s =~ re_opt re.\nProof.\n  intros T re s M.\n  induction M\n    as [| x'\n       | s1 re1 s2 re2 Hmatch1 IH1 Hmatch2 IH2\n       | s1 re1 re2 Hmatch IH | s2 re1 re2 Hmatch IH\n       | re | s1 s2 re Hmatch1 IH1 Hmatch2 IH2].\n  - ",
+      "type": "code",
+      "declarations": [
+        "re_opt_match"
+      ]
+    },
+    {
+      "start": 13412,
+      "end": 13424,
+      "content": "(* MEmpty *)",
+      "type": "comment"
+    },
+    {
+      "start": 13424,
+      "end": 13450,
+      "content": " simpl. apply MEmpty.\n  - ",
+      "type": "code"
+    },
+    {
+      "start": 13450,
+      "end": 13461,
+      "content": "(* MChar *)",
+      "type": "comment"
+    },
+    {
+      "start": 13461,
+      "end": 13486,
+      "content": " simpl. apply MChar.\n  - ",
+      "type": "code"
+    },
+    {
+      "start": 13486,
+      "end": 13496,
+      "content": "(* MApp *)",
+      "type": "comment"
+    },
+    {
+      "start": 13496,
+      "end": 15112,
+      "content": " simpl.\n    destruct re1.\n    + inversion IH1.\n    + inversion IH1. simpl. destruct re2.\n      * apply IH2.\n      * apply IH2.\n      * apply IH2.\n      * apply IH2.\n      * apply IH2.\n      * apply IH2.\n    + destruct re2.\n      * inversion IH2.\n      * inversion IH2. rewrite app_nil_r. apply IH1.\n      * apply MApp.\n        -- apply IH1.\n        -- apply IH2.\n      * apply MApp.\n        -- apply IH1.\n        -- apply IH2.\n      * apply MApp.\n        -- apply IH1.\n        -- apply IH2.\n      * apply MApp.\n        -- apply IH1.\n        -- apply IH2.\n    + destruct re2.\n      * inversion IH2.\n      * inversion IH2. rewrite app_nil_r.  apply IH1.\n      * apply MApp.\n        -- apply IH1.\n        -- apply IH2.\n      * apply MApp.\n        -- apply IH1.\n        -- apply IH2.\n      * apply MApp.\n        -- apply IH1.\n        -- apply IH2.\n      * apply MApp.\n        -- apply IH1.\n        -- apply IH2.\n    + destruct re2.\n      * inversion IH2.\n      * inversion IH2. rewrite app_nil_r. apply IH1.\n      * apply MApp.\n        -- apply IH1.\n        -- apply IH2.\n      * apply MApp.\n        -- apply IH1.\n        -- apply IH2.\n      * apply MApp.\n        -- apply IH1.\n        -- apply IH2.\n      * apply MApp.\n        -- apply IH1.\n        -- apply IH2.\n    + destruct re2.\n      * inversion IH2.\n      * inversion IH2. rewrite app_nil_r. apply IH1.\n      * apply MApp.\n        -- apply IH1.\n        -- apply IH2.\n      * apply MApp.\n        -- apply IH1.\n        -- apply IH2.\n      * apply MApp.\n        -- apply IH1.\n        -- apply IH2.\n      * apply MApp.\n        -- apply IH1.\n        -- apply IH2.\n  - ",
+      "type": "code"
+    },
+    {
+      "start": 15112,
+      "end": 15125,
+      "content": "(* MUnionL *)",
+      "type": "comment"
+    },
+    {
+      "start": 15125,
+      "end": 16190,
+      "content": " simpl.\n    destruct re1.\n    + inversion IH.\n    + destruct re2.\n      * apply IH.\n      * apply MUnionL. apply IH.\n      * apply MUnionL. apply IH.\n      * apply MUnionL. apply IH.\n      * apply MUnionL. apply IH.\n      * apply MUnionL. apply IH.\n    + destruct re2.\n      * apply IH.\n      * apply MUnionL. apply IH.\n      * apply MUnionL. apply IH.\n      * apply MUnionL. apply IH.\n      * apply MUnionL. apply IH.\n      * apply MUnionL. apply IH.\n    + destruct re2.\n      * apply IH.\n      * apply MUnionL. apply IH.\n      * apply MUnionL. apply IH.\n      * apply MUnionL. apply IH.\n      * apply MUnionL. apply IH.\n      * apply MUnionL. apply IH.\n    + destruct re2.\n      * apply IH.\n      * apply MUnionL. apply IH.\n      * apply MUnionL. apply IH.\n      * apply MUnionL. apply IH.\n      * apply MUnionL. apply IH.\n      * apply MUnionL. apply IH.\n    + destruct re2.\n      * apply IH.\n      * apply MUnionL. apply IH.\n      * apply MUnionL. apply IH.\n      * apply MUnionL. apply IH.\n      * apply MUnionL. apply IH.\n      * apply MUnionL. apply IH.\n  - ",
+      "type": "code"
+    },
+    {
+      "start": 16190,
+      "end": 16203,
+      "content": "(* MUnionR *)",
+      "type": "comment"
+    },
+    {
+      "start": 16203,
+      "end": 17283,
+      "content": " simpl.\n    destruct re1.\n    + apply IH.\n    + destruct re2.\n      * inversion IH.\n      * apply MUnionR. apply IH.\n      * apply MUnionR. apply IH.\n      * apply MUnionR. apply IH.\n      * apply MUnionR. apply IH.\n      * apply MUnionR. apply IH.\n    + destruct re2.\n      * inversion IH.\n      * apply MUnionR. apply IH.\n      * apply MUnionR. apply IH.\n      * apply MUnionR. apply IH.\n      * apply MUnionR. apply IH.\n      * apply MUnionR. apply IH.\n    + destruct re2.\n      * inversion IH.\n      * apply MUnionR. apply IH.\n      * apply MUnionR. apply IH.\n      * apply MUnionR. apply IH.\n      * apply MUnionR. apply IH.\n      * apply MUnionR. apply IH.\n    + destruct re2.\n      * inversion IH.\n      * apply MUnionR. apply IH.\n      * apply MUnionR. apply IH.\n      * apply MUnionR. apply IH.\n      * apply MUnionR. apply IH.\n      * apply MUnionR. apply IH.\n    + destruct re2.\n      * inversion IH.\n      * apply MUnionR. apply IH.\n      * apply MUnionR. apply IH.\n      * apply MUnionR. apply IH.\n      * apply MUnionR. apply IH.\n      * apply MUnionR. apply IH.\n - ",
+      "type": "code"
+    },
+    {
+      "start": 17283,
+      "end": 17295,
+      "content": "(* MStar0 *)",
+      "type": "comment"
+    },
+    {
+      "start": 17295,
+      "end": 17587,
+      "content": " simpl.\n    destruct re.\n    + apply MEmpty.\n    + apply MEmpty.\n    + apply MStar0.\n    + apply MStar0.\n    + apply MStar0.\n    + simpl.\n      destruct re.\n      * apply MStar0.\n      * apply MStar0.\n      * apply MStar0.\n      * apply MStar0.\n      * apply MStar0.\n      * apply MStar0.\n - ",
+      "type": "code"
+    },
+    {
+      "start": 17587,
+      "end": 17601,
+      "content": "(* MStarApp *)",
+      "type": "comment"
+    },
+    {
+      "start": 17601,
+      "end": 17987,
+      "content": " simpl.\n   destruct re.\n   + inversion IH1.\n   + inversion IH1. inversion IH2. apply MEmpty.\n   + apply star_app.\n     * apply MStar1. apply IH1.\n     * apply IH2.\n   + apply star_app.\n     * apply MStar1.  apply IH1.\n     * apply IH2.\n   + apply star_app.\n     * apply MStar1.  apply IH1.\n     * apply IH2.\n   + apply star_app.\n     * apply MStar1.  apply IH1.\n     * apply IH2.\nQed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 17987,
+      "end": 18569,
+      "content": "(** Use [auto] to shorten the proof. The proof above is about 200\n    lines. Reduce it to 50 or fewer lines of similar\n    density. Eliminate all uses of [apply], thus removing the need to\n    name specific constructors and lemmas about regular expressions.\n\n    Hint: You can use a bottom-up approach. First copy-paste the\n    entire proof below. Then automate the innermost bullets first,\n    proceeding outwards. Frequently double-check that the entire proof\n    still compiles. If it doesn't, undo the most recent changes you\n    made until you get back to a compiling proof. *)",
+      "type": "prose"
+    },
+    {
+      "start": 18569,
+      "end": 18658,
+      "content": "\n\nLemma re_opt_match'' : forall T (re: reg_exp T) s,\n  s =~ re -> s =~ re_opt re.\nProof.\n",
+      "type": "code",
+      "declarations": [
+        "re_opt_match''"
+      ]
+    },
+    {
+      "start": 18658,
+      "end": 18676,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 18676,
+      "end": 18687,
+      "content": " Admitted.\n",
+      "type": "code"
+    },
+    {
+      "start": 18687,
+      "end": 18726,
+      "content": "(* Do not modify the following line: *)",
+      "type": "comment"
+    },
+    {
+      "start": 18726,
+      "end": 18801,
+      "content": "\nDefinition manual_grade_for_re_opt_match'' : option (nat*string) := None.\n",
+      "type": "code",
+      "declarations": [
+        "manual_grade_for_re_opt_match''"
+      ]
+    },
+    {
+      "start": 18801,
+      "end": 18810,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 18810,
+      "end": 18812,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 18812,
+      "end": 18883,
+      "content": "(* ----------------------------------------------------------------- *)",
+      "type": "comment"
+    },
+    {
+      "start": 18883,
+      "end": 18884,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 18884,
+      "end": 18921,
+      "content": "(** *** Optional Pumping Exercise  *)",
+      "type": "heading",
+      "level": 3
+    },
+    {
+      "start": 18921,
+      "end": 18923,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 18923,
+      "end": 19144,
+      "content": "(** **** Exercise: 3 stars, advanced, optional (pumping_redux_strong)\n\n    Use [auto], [lia], [repeat], [;], [try], etc. to shorten the official proof\n    of the stronger Pumping Lemma optional exercise from [IndProp]. *)",
+      "type": "exercise_start",
+      "name": "pumping_redux_strong",
+      "stars": 3,
+      "category": "optional"
+    },
+    {
+      "start": 19144,
+      "end": 19426,
+      "content": "\n\nLemma pumping : forall T (re : reg_exp T) s,\n    s =~ re ->\n    pumping_constant re <= length s ->\n    exists s1 s2 s3,\n      s = s1 ++ s2 ++ s3 /\\\n        s2 <> [] /\\\n        length s1 + length s2 <= pumping_constant re /\\\n        forall m, s1 ++ napp m s2 ++ s3 =~ re.\nProof.\n  ",
+      "type": "code",
+      "declarations": [
+        "pumping"
+      ]
+    },
+    {
+      "start": 19426,
+      "end": 19444,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 19444,
+      "end": 19455,
+      "content": " Admitted.\n",
+      "type": "code"
+    },
+    {
+      "start": 19455,
+      "end": 19494,
+      "content": "(* Do not modify the following line: *)",
+      "type": "comment"
+    },
+    {
+      "start": 19494,
+      "end": 19575,
+      "content": "\nDefinition manual_grade_for_pumping_redux_strong : option (nat*string) := None.\n",
+      "type": "code",
+      "declarations": [
+        "manual_grade_for_pumping_redux_strong"
+      ]
+    },
+    {
+      "start": 19575,
+      "end": 19584,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 19584,
+      "end": 19602,
+      "content": "\n\nEnd Exercises.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 19602,
+      "end": 19673,
+      "content": "(* ################################################################# *)",
+      "type": "comment"
+    },
+    {
+      "start": 19673,
+      "end": 19674,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 19674,
+      "end": 19707,
+      "content": "(** * Searching For Hypotheses *)",
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "start": 19707,
+      "end": 19709,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 19709,
+      "end": 20543,
+      "content": "(** The proof has become simpler, but there is still an annoying\n    degree of repetition. Let's start by tackling the contradiction\n    cases. Each of them occurs in a situation where we have both\n\n      H1: beval st b = false\n\n    and\n\n      H2: beval st b = true\n\n    as hypotheses.  The contradiction is evident, but demonstrating it\n    is a little complicated: we have to locate the two hypotheses [H1]\n    and [H2] and do a [rewrite] following by a [discriminate].  We'd\n    like to automate this process.\n\n    (In fact, Rocq has a built-in tactic [congruence] that will do the\n    job in this case.  We'll ignore this tactic for now, in order to\n    demonstrate how to build forward-search tactics by hand.)\n\n    As a first step, we can abstract out the piece of script in\n    question by writing a little function in Ltac. *)",
+      "type": "prose"
+    },
+    {
+      "start": 20543,
+      "end": 20830,
+      "content": "\n\nLtac rwd H1 H2 := rewrite H1 in H2; discriminate.\n\nTheorem ceval_deterministic'': forall c st st1 st2,\n  st =[ c ]=> st1  ->\n  st =[ c ]=> st2 ->\n  st1 = st2.\nProof.\n  intros c st st1 st2 E1 E2.\n  generalize dependent st2;\n  induction E1; intros st2 E2; inversion E2; subst; auto.\n  - ",
+      "type": "code"
+    },
+    {
+      "start": 20830,
+      "end": 20841,
+      "content": "(* E_Seq *)",
+      "type": "comment"
+    },
+    {
+      "start": 20841,
+      "end": 20891,
+      "content": "\n    rewrite (IHE1_1 st'0 H1) in *.\n    auto.\n  - ",
+      "type": "code"
+    },
+    {
+      "start": 20891,
+      "end": 20905,
+      "content": "(* E_IfTrue *)",
+      "type": "comment"
+    },
+    {
+      "start": 20905,
+      "end": 20936,
+      "content": "\n    rwd H H5.                 ",
+      "type": "code"
+    },
+    {
+      "start": 20936,
+      "end": 20948,
+      "content": "(* <----- *)",
+      "type": "comment"
+    },
+    {
+      "start": 20948,
+      "end": 20953,
+      "content": "\n  - ",
+      "type": "code"
+    },
+    {
+      "start": 20953,
+      "end": 20968,
+      "content": "(* E_IfFalse *)",
+      "type": "comment"
+    },
+    {
+      "start": 20968,
+      "end": 20999,
+      "content": "\n    rwd H H5.                 ",
+      "type": "code"
+    },
+    {
+      "start": 20999,
+      "end": 21011,
+      "content": "(* <----- *)",
+      "type": "comment"
+    },
+    {
+      "start": 21011,
+      "end": 21016,
+      "content": "\n  - ",
+      "type": "code"
+    },
+    {
+      "start": 21016,
+      "end": 21034,
+      "content": "(* E_WhileFalse *)",
+      "type": "comment"
+    },
+    {
+      "start": 21034,
+      "end": 21065,
+      "content": "\n    rwd H H2.                 ",
+      "type": "code"
+    },
+    {
+      "start": 21065,
+      "end": 21077,
+      "content": "(* <----- *)",
+      "type": "comment"
+    },
+    {
+      "start": 21077,
+      "end": 21082,
+      "content": "\n  - ",
+      "type": "code"
+    },
+    {
+      "start": 21082,
+      "end": 21109,
+      "content": "(* E_WhileTrue - b false *)",
+      "type": "comment"
+    },
+    {
+      "start": 21109,
+      "end": 21140,
+      "content": "\n    rwd H H4.                 ",
+      "type": "code"
+    },
+    {
+      "start": 21140,
+      "end": 21152,
+      "content": "(* <----- *)",
+      "type": "comment"
+    },
+    {
+      "start": 21152,
+      "end": 21157,
+      "content": "\n  - ",
+      "type": "code"
+    },
+    {
+      "start": 21157,
+      "end": 21182,
+      "content": "(* EWhileTrue - b true *)",
+      "type": "comment"
+    },
+    {
+      "start": 21182,
+      "end": 21234,
+      "content": "\n    rewrite (IHE1_1 st'0 H3) in *.\n    auto. Qed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 21234,
+      "end": 21397,
+      "content": "(** That's a bit better, but we really want Rocq to discover the\n    relevant hypotheses for us.  We can do this by using the [match\n    goal] facility of Ltac. *)",
+      "type": "prose"
+    },
+    {
+      "start": 21397,
+      "end": 21505,
+      "content": "\n\nLtac find_rwd :=\n  match goal with\n    H1: ?E = true, H2: ?E = false |- _\n       =>\n    rwd H1 H2\n  end.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 21505,
+      "end": 21954,
+      "content": "(** This [match goal] looks for two distinct hypotheses that\n    have the form of equalities, with the same arbitrary expression\n    [E] on the left and with conflicting boolean values on the right.\n    If such hypotheses are found, it binds [H1] and [H2] to their\n    names and applies the [rwd] tactic to [H1] and [H2].\n\n    Adding this tactic to the ones that we invoke in each case of the\n    induction handles all of the contradictory cases. *)",
+      "type": "prose"
+    },
+    {
+      "start": 21954,
+      "end": 22235,
+      "content": "\n\nTheorem ceval_deterministic''': forall c st st1 st2,\n  st =[ c ]=> st1  ->\n  st =[ c ]=> st2 ->\n  st1 = st2.\nProof.\n  intros c st st1 st2 E1 E2.\n  generalize dependent st2;\n  induction E1; intros st2 E2; inversion E2; subst;\n       try find_rwd;                                  ",
+      "type": "code"
+    },
+    {
+      "start": 22235,
+      "end": 22248,
+      "content": "(* <------ *)",
+      "type": "comment"
+    },
+    {
+      "start": 22248,
+      "end": 22266,
+      "content": "\n       auto.\n  - ",
+      "type": "code"
+    },
+    {
+      "start": 22266,
+      "end": 22277,
+      "content": "(* E_Seq *)",
+      "type": "comment"
+    },
+    {
+      "start": 22277,
+      "end": 22327,
+      "content": "\n    rewrite (IHE1_1 st'0 H1) in *.\n    auto.\n  - ",
+      "type": "code"
+    },
+    {
+      "start": 22327,
+      "end": 22353,
+      "content": "(* E_WhileTrue - b true *)",
+      "type": "comment"
+    },
+    {
+      "start": 22353,
+      "end": 22405,
+      "content": "\n    rewrite (IHE1_1 st'0 H3) in *.\n    auto. Qed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 22405,
+      "end": 22628,
+      "content": "(** Let's see about the remaining cases. Each of them involves\n    rewriting a hypothesis after feeding it with the required\n    condition. We can automate the task of finding the relevant\n    hypotheses to rewrite with. *)",
+      "type": "prose"
+    },
+    {
+      "start": 22628,
+      "end": 22761,
+      "content": "\n\nLtac find_eqn :=\n  match goal with\n    H1: forall x, ?P x -> ?L = ?R,\n    H2: ?P ?X\n    |- _\n    => rewrite (H1 X H2) in *\n  end.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 22761,
+      "end": 23420,
+      "content": "(** The pattern [forall x, ?P x -> ?L = ?R] matches any hypothesis of\n    the form \"for all [x], _some property of [x]_ implies _some\n    equality_.\"  The property of [x] is bound to the pattern variable\n    [P], and the left- and right-hand sides of the equality are bound\n    to [L] and [R].  The name of this hypothesis is bound to [H1].\n    Then the pattern [?P ?X] matches any hypothesis that provides\n    evidence that [P] holds for some concrete [X].  If both patterns\n    succeed, we apply the [rewrite] tactic (instantiating the\n    quantified [x] with [X] and providing [H2] as the required\n    evidence for [P X]) in all hypotheses and the goal. *)",
+      "type": "prose"
+    },
+    {
+      "start": 23420,
+      "end": 23689,
+      "content": "\n\n\n\nTheorem ceval_deterministic'''': forall c st st1 st2,\n  st =[ c ]=> st1  ->\n  st =[ c ]=> st2 ->\n  st1 = st2.\nProof.\n  intros c st st1 st2 E1 E2.\n  generalize dependent st2;\n  induction E1; intros st2 E2; inversion E2; subst;\n    try find_rwd;\n    try find_eqn;    ",
+      "type": "code"
+    },
+    {
+      "start": 23689,
+      "end": 23703,
+      "content": "(* <------- *)",
+      "type": "comment"
+    },
+    {
+      "start": 23703,
+      "end": 23720,
+      "content": "\n    auto.\nQed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 23720,
+      "end": 23918,
+      "content": "(** The big payoff in this approach is that the new proof script is\n    more robust in the face of changes to our language.  To test this,\n    let's try adding a [REPEAT] command to the language. *)",
+      "type": "prose"
+    },
+    {
+      "start": 23918,
+      "end": 24127,
+      "content": "\n\nModule Repeat.\n\nInductive com : Type :=\n  | CSkip\n  | CAsgn (x : string) (a : aexp)\n  | CSeq (c1 c2 : com)\n  | CIf (b : bexp) (c1 c2 : com)\n  | CWhile (b : bexp) (c : com)\n  | CRepeat (c : com) (b : bexp).\n\n",
+      "type": "code"
+    },
+    {
+      "start": 24127,
+      "end": 24372,
+      "content": "(** [REPEAT] behaves like [while], except that the loop guard is\n    checked _after_ each execution of the body, with the loop\n    repeating as long as the guard stays _false_.  Because of this,\n    the body will always execute at least once. *)",
+      "type": "prose"
+    },
+    {
+      "start": 24372,
+      "end": 26484,
+      "content": "\n\nNotation \"'repeat' x 'until' y 'end'\" :=\n         (CRepeat x y)\n            (in custom com at level 0,\n             x at level 99, y at level 99).\nNotation \"'skip'\"  :=\n         CSkip (in custom com at level 0).\nNotation \"x := y\"  :=\n         (CAsgn x y)\n            (in custom com at level 0, x constr at level 0,\n             y at level 85, no associativity).\nNotation \"x ; y\" :=\n         (CSeq x y)\n           (in custom com at level 90, right associativity).\nNotation \"'if' x 'then' y 'else' z 'end'\" :=\n         (CIf x y z)\n           (in custom com at level 89, x at level 99,\n            y at level 99, z at level 99).\nNotation \"'while' x 'do' y 'end'\" :=\n         (CWhile x y)\n            (in custom com at level 89, x at level 99, y at level 99).\n\nReserved Notation \"st '=[' c ']=>' st'\"\n         (at level 40, c custom com at level 99, st' constr at next level).\n\nInductive ceval : com -> state -> state -> Prop :=\n  | E_Skip : forall st,\n      st =[ skip ]=> st\n  | E_Asgn  : forall st a1 n x,\n      aeval st a1 = n ->\n      st =[ x := a1 ]=> (x !-> n ; st)\n  | E_Seq : forall c1 c2 st st' st'',\n      st  =[ c1 ]=> st'  ->\n      st' =[ c2 ]=> st'' ->\n      st  =[ c1 ; c2 ]=> st''\n  | E_IfTrue : forall st st' b c1 c2,\n      beval st b = true ->\n      st =[ c1 ]=> st' ->\n      st =[ if b then c1 else c2 end ]=> st'\n  | E_IfFalse : forall st st' b c1 c2,\n      beval st b = false ->\n      st =[ c2 ]=> st' ->\n      st =[ if b then c1 else c2 end ]=> st'\n  | E_WhileFalse : forall b st c,\n      beval st b = false ->\n      st =[ while b do c end ]=> st\n  | E_WhileTrue : forall st st' st'' b c,\n      beval st b = true ->\n      st  =[ c ]=> st' ->\n      st' =[ while b do c end ]=> st'' ->\n      st  =[ while b do c end ]=> st''\n  | E_RepeatEnd : forall st st' b c,\n      st  =[ c ]=> st' ->\n      beval st' b = true ->\n      st  =[ repeat c until b end ]=> st'\n  | E_RepeatLoop : forall st st' st'' b c,\n      st  =[ c ]=> st' ->\n      beval st' b = false ->\n      st' =[ repeat c until b end ]=> st'' ->\n      st  =[ repeat c until b end ]=> st''\n\n  where \"st =[ c ]=> st'\" := (ceval c st st').\n\n",
+      "type": "code"
+    },
+    {
+      "start": 26484,
+      "end": 26652,
+      "content": "(** Our first attempt at the determinacy proof does not quite succeed:\n    the [E_RepeatEnd] and [E_RepeatLoop] cases are not handled by our\n    previous automation. *)",
+      "type": "prose"
+    },
+    {
+      "start": 26652,
+      "end": 26918,
+      "content": "\n\nTheorem ceval_deterministic: forall c st st1 st2,\n  st =[ c ]=> st1  ->\n  st =[ c ]=> st2 ->\n  st1 = st2.\nProof.\n  intros c st st1 st2 E1 E2.\n  generalize dependent st2;\n  induction E1;\n    intros st2 E2; inversion E2; subst; try find_rwd; try find_eqn; auto.\n  - ",
+      "type": "code"
+    },
+    {
+      "start": 26918,
+      "end": 26935,
+      "content": "(* E_RepeatEnd *)",
+      "type": "comment"
+    },
+    {
+      "start": 26935,
+      "end": 26942,
+      "content": "\n    + ",
+      "type": "code"
+    },
+    {
+      "start": 26942,
+      "end": 26984,
+      "content": "(* b evaluates to false (contradiction) *)",
+      "type": "comment"
+    },
+    {
+      "start": 26984,
+      "end": 27009,
+      "content": "\n       find_rwd.\n       ",
+      "type": "code"
+    },
+    {
+      "start": 27009,
+      "end": 27121,
+      "content": "(* oops: why didn't [find_rwd] solve this for us already?\n          answer: we did things in the wrong order. *)",
+      "type": "comment"
+    },
+    {
+      "start": 27121,
+      "end": 27126,
+      "content": "\n  - ",
+      "type": "code"
+    },
+    {
+      "start": 27126,
+      "end": 27144,
+      "content": "(* E_RepeatLoop *)",
+      "type": "comment"
+    },
+    {
+      "start": 27144,
+      "end": 27152,
+      "content": "\n     + ",
+      "type": "code"
+    },
+    {
+      "start": 27152,
+      "end": 27193,
+      "content": "(* b evaluates to true (contradiction) *)",
+      "type": "comment"
+    },
+    {
+      "start": 27193,
+      "end": 27218,
+      "content": "\n        find_rwd.\nQed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 27218,
+      "end": 27321,
+      "content": "(** Fortunately, to fix this, we just have to swap the invocations of\n    [find_eqn] and [find_rwd]. *)",
+      "type": "prose"
+    },
+    {
+      "start": 27321,
+      "end": 27603,
+      "content": "\n\nTheorem ceval_deterministic': forall c st st1 st2,\n  st =[ c ]=> st1  ->\n  st =[ c ]=> st2 ->\n  st1 = st2.\nProof.\n  intros c st st1 st2 E1 E2.\n  generalize dependent st2;\n  induction E1;\n    intros st2 E2; inversion E2; subst; try find_eqn; try find_rwd; auto.\nQed.\n\nEnd Repeat.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 27603,
+      "end": 27933,
+      "content": "(** These examples just give a flavor of what \"hyper-automation\"\n    can achieve in Rocq.  The details of [match goal] are a bit\n    tricky (and debugging scripts using it is, frankly, not very\n    pleasant).  But it is well worth adding at least simple uses to\n    your proofs, both to avoid tedium and to \"future proof\" them. *)",
+      "type": "prose"
+    },
+    {
+      "start": 27933,
+      "end": 27935,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 27935,
+      "end": 28006,
+      "content": "(* ################################################################# *)",
+      "type": "comment"
+    },
+    {
+      "start": 28006,
+      "end": 28007,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 28007,
+      "end": 28048,
+      "content": "(** * The [eapply] and [eauto] tactics *)",
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "start": 28048,
+      "end": 28050,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 28050,
+      "end": 28264,
+      "content": "(** To close the chapter, let's look at one more convenience\n    feature of Rocq: its ability to delay instantiation of\n    quantifiers.  To motivate this feature, recall this example from\n    the [Imp] chapter: *)",
+      "type": "prose"
+    },
+    {
+      "start": 28264,
+      "end": 28412,
+      "content": "\n\nExample ceval_example1:\n  empty_st =[\n    X := 2;\n    if (X <= 1)\n      then Y := 3\n      else Z := 4\n    end\n  ]=> (Z !-> 4 ; X !-> 2).\nProof.\n  ",
+      "type": "code"
+    },
+    {
+      "start": 28412,
+      "end": 28459,
+      "content": "(* We supply the intermediate state [st']... *)",
+      "type": "comment"
+    },
+    {
+      "start": 28459,
+      "end": 28608,
+      "content": "\n  apply E_Seq with (st' := X !-> 2).\n  - apply E_Asgn. reflexivity.\n  - apply E_IfFalse.\n    + reflexivity.\n    + apply E_Asgn. reflexivity.\nQed.\n\n\n",
+      "type": "code"
+    },
+    {
+      "start": 28608,
+      "end": 29616,
+      "content": "(** In the first step of the proof, we had to explicitly provide a\n    longish expression to help Rocq instantiate a \"hidden\" argument to\n    the [E_Seq] constructor.  This was needed because the definition\n    of [E_Seq]...\n\n          E_Seq : forall c1 c2 st st' st'',\n            st  =[ c1 ]=> st'  ->\n            st' =[ c2 ]=> st'' ->\n            st  =[ c1 ; c2 ]=> st''\n\n   is quantified over a variable, [st'], that does not appear in its\n   conclusion, so unifying its conclusion with the goal state doesn't\n   help Rocq find a suitable value for this variable.  If we leave\n   out the [with], this step fails (\"Error: Unable to find an\n   instance for the variable [st']\").\n\n   What's silly about this error is that the appropriate value for\n   [st'] will actually become obvious in the very next step, where we\n   apply [E_Asgn].  If Rocq could just wait until we get to this step,\n   there would be no need for us to give the value explicitly.  This\n   is exactly what the [eapply] tactic allows: *)",
+      "type": "prose"
+    },
+    {
+      "start": 29616,
+      "end": 29765,
+      "content": "\n\nExample ceval'_example1:\n  empty_st =[\n    X := 2;\n    if (X <= 1)\n      then Y := 3\n      else Z := 4\n    end\n  ]=> (Z !-> 4 ; X !-> 2).\nProof.\n  ",
+      "type": "code"
+    },
+    {
+      "start": 29765,
+      "end": 29772,
+      "content": "(* 1 *)",
+      "type": "comment"
+    },
+    {
+      "start": 29772,
+      "end": 29787,
+      "content": " eapply E_Seq. ",
+      "type": "code"
+    },
+    {
+      "start": 29787,
+      "end": 29831,
+      "content": "(* introduces [?st'] existential variable *)",
+      "type": "comment"
+    },
+    {
+      "start": 29831,
+      "end": 29836,
+      "content": "\n  - ",
+      "type": "code"
+    },
+    {
+      "start": 29836,
+      "end": 29843,
+      "content": "(* 2 *)",
+      "type": "comment"
+    },
+    {
+      "start": 29843,
+      "end": 29858,
+      "content": " apply E_Asgn. ",
+      "type": "code"
+    },
+    {
+      "start": 29858,
+      "end": 29963,
+      "content": "(* instantiates [?st'] with [X !-> ?n];\n                       using a fresh existential variable [?n] *)",
+      "type": "comment"
+    },
+    {
+      "start": 29963,
+      "end": 29968,
+      "content": "\n    ",
+      "type": "code"
+    },
+    {
+      "start": 29968,
+      "end": 29975,
+      "content": "(* 3 *)",
+      "type": "comment"
+    },
+    {
+      "start": 29975,
+      "end": 29996,
+      "content": " simpl. reflexivity. ",
+      "type": "code"
+    },
+    {
+      "start": 29996,
+      "end": 30028,
+      "content": "(* instantiates [?n] with [2] *)",
+      "type": "comment"
+    },
+    {
+      "start": 30028,
+      "end": 30033,
+      "content": "\n  - ",
+      "type": "code"
+    },
+    {
+      "start": 30033,
+      "end": 30040,
+      "content": "(* 4 *)",
+      "type": "comment"
+    },
+    {
+      "start": 30040,
+      "end": 30116,
+      "content": " apply E_IfFalse.\n    + reflexivity.\n    + apply E_Asgn. reflexivity.\nQed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 30116,
+      "end": 31028,
+      "content": "(** The [eapply H] tactic behaves just like [apply H] except\n    that, after it finishes unifying the goal state with the\n    conclusion of [H], it skips checking whether all the variables\n    that were introduced in the process have been given concrete\n    values during unification.\n\n    If you step through the proof above, you'll see that the goal\n    state at position [1] mentions the _existential variable_ [?st']\n    in both of the generated subgoals.  The next step (which gets us\n    to position [2]) replaces [?st'] with a concrete value.  This new\n    value contains a new existential variable [?n], which is\n    instantiated in its turn by the following [reflexivity] step,\n    position [3].  When we start working on the second subgoal\n    (position [4]), we observe that the occurrence of [?st'] in this\n    subgoal has been replaced by the value that it was given during\n    the first subgoal. *)",
+      "type": "prose"
+    },
+    {
+      "start": 31028,
+      "end": 31030,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 31030,
+      "end": 31169,
+      "content": "(** Several of the tactics that we've seen so far, including [exists],\n    [constructor], and [auto], have variants similar to [eapply]. *)",
+      "type": "prose"
+    },
+    {
+      "start": 31169,
+      "end": 31171,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 31171,
+      "end": 31618,
+      "content": "(** For instance, in addition to [exists] Rocq also provides an\n    [eexists] tactic. To prove a goal of the form [exists x, P x], the\n    [exists t] tactic requires us to supply a concrete term [t],\n    changing the goal to [P t]. The [eexists] tactic instead\n    introduces a fresh existential variable [?x] in its place, leaving\n    us with the goal [P ?x]. The value of [?x] has to be determined by\n    unification in some later proof step. *)",
+      "type": "prose"
+    },
+    {
+      "start": 31618,
+      "end": 31851,
+      "content": "\n\nExample eexists_example : exists s',\n  (Y !-> 1 ; X !-> 2) =[\n    if (X <= Y)\n      then Z := Y - X\n      else Y := X + Z\n    end\n  ]=> s'.\nProof.\n  eexists. eapply E_IfFalse.\n  - reflexivity.\n  - eapply E_Asgn. reflexivity.\nQed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 31851,
+      "end": 32247,
+      "content": "(** Similarly, [econstructor] is to [constructor] what [eapply] is to\n    [apply].  In the proof of [ceval'_example1], we could have written\n    [econstructor] in place of [eapply E_Seq]: Rocq would pick the\n    matching constructor ([E_Seq]) and leave the intermediate state as\n    an existential variable, to be determined by a later step. Here is\n    that proof again, using [econstructor]. *)",
+      "type": "prose"
+    },
+    {
+      "start": 32247,
+      "end": 32526,
+      "content": "\n\nExample econstructor_example :\n  empty_st =[\n    X := 2;\n    if (X <= 1)\n      then Y := 3\n      else Z := 4\n    end\n  ]=> (Z !-> 4 ; X !-> 2).\nProof.\n  econstructor.\n  - apply E_Asgn. reflexivity.\n  - apply E_IfFalse.\n    + reflexivity.\n    + apply E_Asgn. reflexivity.\nQed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 32526,
+      "end": 32808,
+      "content": "(** The [eauto] tactic works like [auto], except that it uses [eapply]\n    instead of [apply]. Before using it in an example, we give some\n    hints to [eauto] about using the constructors of [ceval] and the\n    definitions of [state] and [total_map] as part of its proof search. *)",
+      "type": "prose"
+    },
+    {
+      "start": 32808,
+      "end": 32842,
+      "content": "\n\nHint Constructors ceval : core.\n",
+      "type": "code"
+    },
+    {
+      "start": 32842,
+      "end": 32946,
+      "content": "(* HIDE CH: I think better would be to choose another example that\n   doesn't need `Hint Transparent` *)",
+      "type": "comment"
+    },
+    {
+      "start": 32946,
+      "end": 33152,
+      "content": "\nHint Transparent state total_map : core.\n\nExample eauto_example : exists s',\n  (Y !-> 1 ; X !-> 2) =[\n    if (X <= Y)\n      then Z := Y - X\n      else Y := X + Z\n    end\n  ]=> s'.\nProof. info_eauto. Qed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 33152,
+      "end": 33206,
+      "content": "(** [info_eauto] shows us which facts [eauto] uses. *)",
+      "type": "prose"
+    },
+    {
+      "start": 33206,
+      "end": 33208,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 33208,
+      "end": 33590,
+      "content": "(** Pro tip: One might think that, since [eapply] and [eauto]\n    are more powerful than [apply] and [auto], we should just use them\n    all the time.  Unfortunately, they are also significantly slower\n    -- especially [eauto].  Rocq experts tend to use [apply] and [auto]\n    most of the time, only switching to the [e] variants when the\n    ordinary variants don't do the job. *)",
+      "type": "prose"
+    },
+    {
+      "start": 33590,
+      "end": 33592,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 33592,
+      "end": 33663,
+      "content": "(* ################################################################# *)",
+      "type": "comment"
+    },
+    {
+      "start": 33663,
+      "end": 33664,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 33664,
+      "end": 33709,
+      "content": "(** * Constraints on Existential Variables *)",
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "start": 33709,
+      "end": 33711,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 33711,
+      "end": 34016,
+      "content": "(** In order for [Qed] to succeed, all existential variables need to\n    be determined by the end of the proof. Otherwise Rocq\n    will (rightly) refuse to accept the proof. Remember that the Rocq\n    tactics build proof objects, and proof objects containing\n    existential variables are not complete. *)",
+      "type": "prose"
+    },
+    {
+      "start": 34016,
+      "end": 34228,
+      "content": "\n\nLemma silly1 : forall (P : nat -> nat -> Prop) (Q : nat -> Prop),\n  (forall x y : nat, P x y) ->\n  (forall x y : nat, P x y -> Q x) ->\n  Q 42.\nProof.\n  intros P Q HP HQ. eapply HQ. apply HP. Unshelve. exact 0.\n",
+      "type": "code"
+    },
+    {
+      "start": 34228,
+      "end": 34554,
+      "content": "(** Rocq gives a warning after [apply HP]: \"All the remaining goals\n    are on the shelf,\" means that we've finished all our top-level\n    proof obligations but along the way we've put some aside to be\n    done later, and we have not finished those.  Trying to close the\n    proof with [Qed] would yield an error. (Try it!) *)",
+      "type": "prose"
+    },
+    {
+      "start": 34554,
+      "end": 34563,
+      "content": "\nAbort.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 34563,
+      "end": 34899,
+      "content": "(** An additional constraint is that existential variables cannot be\n    instantiated with terms containing ordinary variables that did not\n    exist at the time the existential variable was created.  (The\n    reason for this technical restriction is that allowing such\n    instantiation would lead to inconsistency of Rocq's logic.) *)",
+      "type": "prose"
+    },
+    {
+      "start": 34899,
+      "end": 35120,
+      "content": "\n\nLemma silly2 :\n  forall (P : nat -> nat -> Prop) (Q : nat -> Prop),\n  (exists y, P 42 y) ->\n  (forall x y : nat, P x y -> Q x) ->\n  Q 42.\nProof.\n  intros P Q HP HQ. eapply HQ. destruct HP as [y HP'].\n  Fail apply HP'.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 35120,
+      "end": 35329,
+      "content": "(** The error we get, with some details elided, is:\n\n      cannot instantiate \"?y\" because \"y\" is not in its scope\n\n    In this case there is an easy fix: doing [destruct HP] _before_\n    doing [eapply HQ]. *)",
+      "type": "prose"
+    },
+    {
+      "start": 35329,
+      "end": 35563,
+      "content": "\nAbort.\n\nLemma silly2_fixed :\n  forall (P : nat -> nat -> Prop) (Q : nat -> Prop),\n  (exists y, P 42 y) ->\n  (forall x y : nat, P x y -> Q x) ->\n  Q 42.\nProof.\n  intros P Q HP HQ. destruct HP as [y HP'].\n  eapply HQ. apply HP'.\nQed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 35563,
+      "end": 36012,
+      "content": "(** The [apply HP'] in the last step unifies the existential variable\n    in the goal with the variable [y].\n\n    Note that the [assumption] tactic doesn't work in this case, since\n    it cannot handle existential variables.  However, Rocq also\n    provides an [eassumption] tactic that solves the goal if one of\n    the premises matches the goal up to instantiations of existential\n    variables. We can use it instead of [apply HP'] if we like. *)",
+      "type": "prose"
+    },
+    {
+      "start": 36012,
+      "end": 36243,
+      "content": "\n\nLemma silly2_eassumption : forall (P : nat -> nat -> Prop) (Q : nat -> Prop),\n  (exists y, P 42 y) ->\n  (forall x y : nat, P x y -> Q x) ->\n  Q 42.\nProof.\n  intros P Q HP HQ. destruct HP as [y HP']. eapply HQ. eassumption.\nQed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 36243,
+      "end": 36346,
+      "content": "(** The [eauto] tactic will use [eapply] and [eassumption], streamlining\n    the proof even further. *)",
+      "type": "prose"
+    },
+    {
+      "start": 36346,
+      "end": 36554,
+      "content": "\n\nLemma silly2_eauto : forall (P : nat -> nat -> Prop) (Q : nat -> Prop),\n  (exists y, P 42 y) ->\n  (forall x y : nat, P x y -> Q x) ->\n  Q 42.\nProof.\n  intros P Q HP HQ. destruct HP as [y HP']. eauto.\nQed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 36554,
+      "end": 36625,
+      "content": "(* ################################################################# *)",
+      "type": "comment"
+    },
+    {
+      "start": 36625,
+      "end": 36626,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 36626,
+      "end": 36681,
+      "content": "(** * Solver for Equalities: The [congruence] Tactic *)",
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "start": 36681,
+      "end": 36683,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 36683,
+      "end": 36976,
+      "content": "(** Rocq has several special-purpose tactics that can solve certain\n    kinds of goals automatically, based on algorithms for specific\n    mathematical or logical domains. One of these tactics, [lia],\n    were already introduced in [Imp], and here we will\n    learn one more: [congruence].  *)",
+      "type": "prose"
+    },
+    {
+      "start": 36976,
+      "end": 36978,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 36978,
+      "end": 37424,
+      "content": "(** The [lia] tactic makes use of facts about addition and\n    multiplication to prove equalities. A more basic way of treating\n    such formulas is to regard every function appearing in them as\n    a black box: nothing is known about the function's behavior.\n    Based on the properties of equality itself, it is still possible\n    to prove some formulas. For example, [y = f x -> g y = g (f x)],\n    even if we know nothing about [f] or [g]: *)",
+      "type": "prose"
+    },
+    {
+      "start": 37424,
+      "end": 37592,
+      "content": "\n\nTheorem eq_example1 :\n  forall (A B C : Type) (f : A -> B) (g : B -> C) (x : A) (y : B),\n    y = f x -> g y = g (f x).\nProof.\n  intros. rewrite H. reflexivity.\nQed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 37592,
+      "end": 37780,
+      "content": "(** The essential properties of equality are that it is:\n\n    - reflexive\n\n    - symmetric\n\n    - transitive\n\n    - a _congruence_: it respects function and predicate\n      application. *)",
+      "type": "prose"
+    },
+    {
+      "start": 37780,
+      "end": 37782,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 37782,
+      "end": 38007,
+      "content": "(** It is that congruence property that we're using when we\n    [rewrite] in the proof above: if [a = b] then [f a = f b].  (The\n    [ProofObjects] chapter explores this idea further under the\n    name \"Leibniz equality\".) *)",
+      "type": "prose"
+    },
+    {
+      "start": 38007,
+      "end": 38009,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 38009,
+      "end": 38129,
+      "content": "(** The [congruence] tactic is a decision procedure for equality with\n    uninterpreted functions and other symbols.  *)",
+      "type": "prose"
+    },
+    {
+      "start": 38129,
+      "end": 38278,
+      "content": "\n\nTheorem eq_example1' :\n  forall (A B C : Type) (f : A -> B) (g : B -> C) (x : A) (y : B),\n    y = f x -> g y = g (f x).\nProof.\n  congruence.\nQed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 38278,
+      "end": 38408,
+      "content": "(** The [congruence] tactic is able to work with constructors,\n    even taking advantage of their injectivity and distinctness. *)",
+      "type": "prose"
+    },
+    {
+      "start": 38408,
+      "end": 38625,
+      "content": "\n\nTheorem eq_example2 : forall (n m o p : nat),\n    (n, o) = (m, p) ->\n    n = m.\nProof.\n  congruence.\nQed.\n\nTheorem eq_example3 : forall (X : Type) (h : X) (t : list X),\n    nil <> h :: t.\nProof.\n  congruence.\nQed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 38625,
+      "end": 38754,
+      "content": "(** This gives us another way to simplify our determinism proof,\n    which gets quite short even without using custom tactics: *)",
+      "type": "prose"
+    },
+    {
+      "start": 38754,
+      "end": 39023,
+      "content": "\n\nTheorem ceval_deterministic_congruence: forall c st st1 st2,\n  st =[ c ]=> st1  ->\n  st =[ c ]=> st2 ->\n  st1 = st2.\nProof.\n  intros c st st1 st2 E1 E2.\n  generalize dependent st2.\n  induction E1; intros st2 E2;\n    inversion E2; subst;\n    auto;\n    try congruence. ",
+      "type": "code"
+    },
+    {
+      "start": 39023,
+      "end": 39130,
+      "content": "(* <---- this solves 4 cases, previously proved\n                             by rewrite and discriminate *)",
+      "type": "comment"
+    },
+    {
+      "start": 39130,
+      "end": 39135,
+      "content": "\n  - ",
+      "type": "code"
+    },
+    {
+      "start": 39135,
+      "end": 39146,
+      "content": "(* E_Seq *)",
+      "type": "comment"
+    },
+    {
+      "start": 39146,
+      "end": 39196,
+      "content": "\n    rewrite (IHE1_1 st'0 H1) in *.\n    auto.\n  - ",
+      "type": "code"
+    },
+    {
+      "start": 39196,
+      "end": 39226,
+      "content": "(* E_WhileTrue, with b true *)",
+      "type": "comment"
+    },
+    {
+      "start": 39226,
+      "end": 39278,
+      "content": "\n    rewrite (IHE1_1 st'0 H3) in *.\n    auto.\nQed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 39278,
+      "end": 39553,
+      "content": "(** **** Exercise: 2 stars, standard (automatic_solvers)\n\n    The exercises below could be proved with (relatively) long manual\n    proof scripts, but each can be solved with just a single\n    invocation of an automatic solver we learned about ([congruence]\n    or [lia]). *)",
+      "type": "exercise_start",
+      "name": "automatic_solvers",
+      "stars": 2,
+      "category": "standard"
+    },
+    {
+      "start": 39553,
+      "end": 39646,
+      "content": "\n\nTheorem cons_equal : forall {X} (n m: X) (l: list X),\n    n = m -> n :: l = m :: l.\nProof. ",
+      "type": "code",
+      "declarations": [
+        "cons_equal"
+      ]
+    },
+    {
+      "start": 39646,
+      "end": 39664,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 39664,
+      "end": 39760,
+      "content": " Admitted.\n\nTheorem plus_le_cancel_r : forall n m p : nat,\n    n + p <= m + p -> n <= m.\nProof. ",
+      "type": "code",
+      "declarations": [
+        "plus_le_cancel_r"
+      ]
+    },
+    {
+      "start": 39760,
+      "end": 39778,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 39778,
+      "end": 39841,
+      "content": " Admitted.\n\nTheorem no_half : forall n,\n    2 * n <> 1.\nProof. ",
+      "type": "code",
+      "declarations": [
+        "no_half"
+      ]
+    },
+    {
+      "start": 39841,
+      "end": 39859,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 39859,
+      "end": 39992,
+      "content": " Admitted.\n\nTheorem pair_equal : forall {X} (a b c d: X) (e: X * X),\n    (a, (b, c)) = (d, e) ->\n    e = (d, c) ->\n    b = d.\nProof. ",
+      "type": "code",
+      "declarations": [
+        "pair_equal"
+      ]
+    },
+    {
+      "start": 39992,
+      "end": 40010,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 40010,
+      "end": 40021,
+      "content": " Admitted.\n",
+      "type": "code"
+    },
+    {
+      "start": 40021,
+      "end": 40030,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 40030,
+      "end": 40033,
+      "content": "\n\n\n",
+      "type": "code"
+    },
+    {
+      "start": 40033,
+      "end": 40055,
+      "content": "(* 2026-08-24 10:03 *)",
+      "type": "comment"
+    },
+    {
+      "start": 40055,
+      "end": 40056,
+      "content": "\n",
+      "type": "code"
+    }
+  ]
+}

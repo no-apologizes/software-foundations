@@ -1,0 +1,413 @@
+{
+  "volume": "lf",
+  "chapter": "ImpParser",
+  "title": "ImpParser: Lexing and Parsing in Rocq",
+  "order": 14,
+  "imports": "Set Warnings \"-notation-overridden,-notation-incompatible-prefix\".\nFrom Stdlib Require Import Strings.String.\nFrom Stdlib Require Import Strings.Ascii.\nFrom Stdlib Require Import Arith.\nFrom Stdlib Require Import Init.Nat.\nFrom Stdlib Require Import EqNat.\nFrom Stdlib Require Import List. Import ListNotations.\nFrom LF Require Import Maps Imp.",
+  "blocks": [
+    {
+      "start": 0,
+      "end": 46,
+      "content": "(** * ImpParser: Lexing and Parsing in Rocq *)",
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "start": 46,
+      "end": 48,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 48,
+      "end": 490,
+      "content": "(** The development of the Imp language in [Imp.v] completely ignores\n    issues of concrete syntax -- how an ascii string that a programmer\n    might write gets translated into abstract syntax trees defined by\n    the datatypes [aexp], [bexp], and [com].  In this chapter, we\n    illustrate how the rest of the story can be filled in by building\n    a simple lexical analyzer and parser using Rocq's functional\n    programming facilities. *)",
+      "type": "prose"
+    },
+    {
+      "start": 490,
+      "end": 492,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 492,
+      "end": 1029,
+      "content": "(** It is not important to understand all the details here (and\n    accordingly, the explanations are fairly terse and there are no\n    exercises).  The main point is simply to demonstrate that it can\n    be done.  You are invited to look through the code -- most of it\n    is not very complicated, though the parser relies on some\n    \"monadic\" programming idioms that may require a little work to\n    make out -- but most readers will probably want to just skim down\n    to the Examples section at the very end to get the punchline. *)",
+      "type": "prose"
+    },
+    {
+      "start": 1029,
+      "end": 1405,
+      "content": "\n\nSet Warnings \"-notation-overridden,-notation-incompatible-prefix\".\nFrom Stdlib Require Import Strings.String.\nFrom Stdlib Require Import Strings.Ascii.\nFrom Stdlib Require Import Arith.\nFrom Stdlib Require Import Init.Nat.\nFrom Stdlib Require Import EqNat.\nFrom Stdlib Require Import List. Import ListNotations.\nFrom LF Require Import Maps Imp.\nLocal Open Scope com_scope.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 1405,
+      "end": 1476,
+      "content": "(* ################################################################# *)",
+      "type": "comment"
+    },
+    {
+      "start": 1476,
+      "end": 1477,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 1477,
+      "end": 1495,
+      "content": "(** * Internals *)",
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "start": 1495,
+      "end": 1497,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 1497,
+      "end": 1568,
+      "content": "(* ================================================================= *)",
+      "type": "comment"
+    },
+    {
+      "start": 1568,
+      "end": 1569,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 1569,
+      "end": 1595,
+      "content": "(** ** Lexical Analysis *)",
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "start": 1595,
+      "end": 1690,
+      "content": "\n\nDefinition isWhite (c : ascii) : bool :=\n  let n := nat_of_ascii c in\n  orb (orb (n =? 32)   ",
+      "type": "code"
+    },
+    {
+      "start": 1690,
+      "end": 1701,
+      "content": "(* space *)",
+      "type": "comment"
+    },
+    {
+      "start": 1701,
+      "end": 1725,
+      "content": "\n           (n =? 9))   ",
+      "type": "code"
+    },
+    {
+      "start": 1725,
+      "end": 1734,
+      "content": "(* tab *)",
+      "type": "comment"
+    },
+    {
+      "start": 1734,
+      "end": 1758,
+      "content": "\n      (orb (n =? 10)   ",
+      "type": "code"
+    },
+    {
+      "start": 1758,
+      "end": 1772,
+      "content": "(* linefeed *)",
+      "type": "comment"
+    },
+    {
+      "start": 1772,
+      "end": 1796,
+      "content": "\n           (n =? 13)). ",
+      "type": "code"
+    },
+    {
+      "start": 1796,
+      "end": 1818,
+      "content": "(* Carriage return. *)",
+      "type": "comment"
+    },
+    {
+      "start": 1818,
+      "end": 3821,
+      "content": "\n\nNotation \"x '<=?' y\" := (x <=? y)\n  (at level 70, no associativity) : nat_scope.\n\nDefinition isLowerAlpha (c : ascii) : bool :=\n  let n := nat_of_ascii c in\n    andb (97 <=? n) (n <=? 122).\n\nDefinition isAlpha (c : ascii) : bool :=\n  let n := nat_of_ascii c in\n    orb (andb (65 <=? n) (n <=? 90))\n        (andb (97 <=? n) (n <=? 122)).\n\nDefinition isDigit (c : ascii) : bool :=\n  let n := nat_of_ascii c in\n     andb (48 <=? n) (n <=? 57).\n\nInductive chartype := white | alpha | digit | other.\n\nDefinition classifyChar (c : ascii) : chartype :=\n  if isWhite c then\n    white\n  else if isAlpha c then\n    alpha\n  else if isDigit c then\n    digit\n  else\n    other.\n\nFixpoint list_of_string (s : string) : list ascii :=\n  match s with\n  | EmptyString => []\n  | String c s => c :: (list_of_string s)\n  end.\n\nDefinition string_of_list (xs : list ascii) : string :=\n  fold_right String EmptyString xs.\n\nDefinition token := string.\n\nFixpoint tokenize_helper (cls : chartype) (acc xs : list ascii)\n                       : list (list ascii) :=\n  let tk := match acc with [] => [] | _::_ => [rev acc] end in\n  match xs with\n  | [] => tk\n  | (x::xs') =>\n    match cls, classifyChar x, x with\n    | _, _, \"(\"      =>\n      tk ++ [\"(\"]::(tokenize_helper other [] xs')\n    | _, _, \")\"      =>\n      tk ++ [\")\"]::(tokenize_helper other [] xs')\n    | _, white, _    =>\n      tk ++ (tokenize_helper white [] xs')\n    | alpha,alpha,x  =>\n      tokenize_helper alpha (x::acc) xs'\n    | digit,digit,x  =>\n      tokenize_helper digit (x::acc) xs'\n    | other,other,x  =>\n      tokenize_helper other (x::acc) xs'\n    | _,tp,x         =>\n      tk ++ (tokenize_helper tp [x] xs')\n    end\n  end %char.\n\nDefinition tokenize (s : string) : list string :=\n  map string_of_list (tokenize_helper white [] (list_of_string s)).\n\nExample tokenize_ex1 :\n    tokenize \"abc12=3  223*(3+(a+c))\" %string\n  = [\"abc\"; \"12\"; \"=\"; \"3\"; \"223\";\n       \"*\"; \"(\"; \"3\"; \"+\"; \"(\";\n       \"a\"; \"+\"; \"c\"; \")\"; \")\"]%string.\nProof. reflexivity. Qed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 3821,
+      "end": 3892,
+      "content": "(* ================================================================= *)",
+      "type": "comment"
+    },
+    {
+      "start": 3892,
+      "end": 3893,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 3893,
+      "end": 3910,
+      "content": "(** ** Parsing *)",
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "start": 3910,
+      "end": 3912,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 3912,
+      "end": 3983,
+      "content": "(* ----------------------------------------------------------------- *)",
+      "type": "comment"
+    },
+    {
+      "start": 3983,
+      "end": 3984,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 3984,
+      "end": 4014,
+      "content": "(** *** Options With Errors *)",
+      "type": "heading",
+      "level": 3
+    },
+    {
+      "start": 4014,
+      "end": 4016,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 4016,
+      "end": 4060,
+      "content": "(** An [option] type with error messages: *)",
+      "type": "prose"
+    },
+    {
+      "start": 4060,
+      "end": 4185,
+      "content": "\n\nInductive optionE (X:Type) : Type :=\n  | SomeE (x : X)\n  | NoneE (s : string).\n\nArguments SomeE {X}.\nArguments NoneE {X}.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 4185,
+      "end": 4285,
+      "content": "(** Some syntactic sugar to make writing nested match-expressions on\n    optionE more convenient. *)",
+      "type": "prose"
+    },
+    {
+      "start": 4285,
+      "end": 4696,
+      "content": "\n\nNotation \"' p <- e1 ;; e2\"\n   := (match e1 with\n       | SomeE p => e2\n       | NoneE err => NoneE err\n       end)\n   (right associativity, p pattern, at level 60, e1 at next level).\n\nNotation \"'TRY' e1 'OR' e2\"\n   := (\n    let result := e1 in\n    match result with\n       | SomeE _  => result\n       | NoneE _ => e2\n       end)\n   (right associativity,\n    at level 60, e1 at next level, e2 at next level).\n\n",
+      "type": "code"
+    },
+    {
+      "start": 4696,
+      "end": 4767,
+      "content": "(* ----------------------------------------------------------------- *)",
+      "type": "comment"
+    },
+    {
+      "start": 4767,
+      "end": 4768,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 4768,
+      "end": 4819,
+      "content": "(** *** Generic Combinators for Building Parsers *)",
+      "type": "heading",
+      "level": 3
+    },
+    {
+      "start": 4819,
+      "end": 5182,
+      "content": "\n\nOpen Scope string_scope.\n\nDefinition parser (T : Type) :=\n  list token -> optionE (T * list token).\n\nFixpoint many_helper {T} (p : parser T) acc steps xs :=\n  match steps, p xs with\n  | 0, _ =>\n      NoneE \"Too many recursive calls\"\n  | _, NoneE _ =>\n      SomeE ((rev acc), xs)\n  | S steps', SomeE (t, xs') =>\n      many_helper p (t :: acc) steps' xs'\n  end.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 5182,
+      "end": 5244,
+      "content": "(** A (step-indexed) parser that expects zero or more [p]s: *)",
+      "type": "prose"
+    },
+    {
+      "start": 5244,
+      "end": 5343,
+      "content": "\n\nDefinition many {T} (p : parser T) (steps : nat) : parser (list T) :=\n  many_helper p [] steps.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 5343,
+      "end": 5403,
+      "content": "(** A parser that expects a given token, followed by [p]: *)",
+      "type": "prose"
+    },
+    {
+      "start": 5403,
+      "end": 5740,
+      "content": "\n\nDefinition firstExpect {T} (t : token) (p : parser T)\n                     : parser T :=\n  fun xs => match xs with\n            | x::xs' =>\n              if string_dec x t\n              then p xs'\n              else NoneE (\"expected '\" ++ t ++ \"'.\")\n            | [] =>\n              NoneE (\"expected '\" ++ t ++ \"'.\")\n            end.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 5740,
+      "end": 5788,
+      "content": "(** A parser that expects a particular token: *)",
+      "type": "prose"
+    },
+    {
+      "start": 5788,
+      "end": 5882,
+      "content": "\n\nDefinition expect (t : token) : parser unit :=\n  firstExpect t (fun xs => SomeE (tt, xs)).\n\n",
+      "type": "code"
+    },
+    {
+      "start": 5882,
+      "end": 5953,
+      "content": "(* ----------------------------------------------------------------- *)",
+      "type": "comment"
+    },
+    {
+      "start": 5953,
+      "end": 5954,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 5954,
+      "end": 5999,
+      "content": "(** *** A Recursive-Descent Parser for Imp *)",
+      "type": "heading",
+      "level": 3
+    },
+    {
+      "start": 5999,
+      "end": 6001,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 6001,
+      "end": 6020,
+      "content": "(** Identifiers: *)",
+      "type": "prose"
+    },
+    {
+      "start": 6020,
+      "end": 6326,
+      "content": "\n\nDefinition parseIdentifier (xs : list token)\n                         : optionE (string * list token) :=\nmatch xs with\n| [] => NoneE \"Expected identifier\"\n| x::xs' =>\n    if forallb isLowerAlpha (list_of_string x) then\n      SomeE (x, xs')\n    else\n      NoneE (\"Illegal identifier:'\" ++ x ++ \"'\")\nend.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 6326,
+      "end": 6341,
+      "content": "(** Numbers: *)",
+      "type": "prose"
+    },
+    {
+      "start": 6341,
+      "end": 6804,
+      "content": "\n\nDefinition parseNumber (xs : list token)\n                     : optionE (nat * list token) :=\nmatch xs with\n| [] => NoneE \"Expected number\"\n| x::xs' =>\n    if forallb isDigit (list_of_string x) then\n      SomeE (fold_left\n               (fun n d =>\n                  10 * n + (nat_of_ascii d -\n                            nat_of_ascii \"0\"%char))\n               (list_of_string x)\n               0,\n             xs')\n    else\n      NoneE \"Expected number\"\nend.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 6804,
+      "end": 6839,
+      "content": "(** Parse arithmetic expressions *)",
+      "type": "prose"
+    },
+    {
+      "start": 6839,
+      "end": 8646,
+      "content": "\n\nFixpoint parsePrimaryExp (steps:nat)\n                         (xs : list token)\n                       : optionE (aexp * list token) :=\n  match steps with\n  | 0 => NoneE \"Too many recursive calls\"\n  | S steps' =>\n      TRY ' (i, rest) <- parseIdentifier xs ;;\n          SomeE (AId i, rest)\n      OR\n      TRY ' (n, rest) <- parseNumber xs ;;\n          SomeE (ANum n, rest)\n      OR\n      ' (e, rest) <- firstExpect \"(\" (parseSumExp steps') xs ;;\n      ' (u, rest') <- expect \")\" rest ;;\n      SomeE (e,rest')\n  end\n\nwith parseProductExp (steps:nat)\n                     (xs : list token) :=\n  match steps with\n  | 0 => NoneE \"Too many recursive calls\"\n  | S steps' =>\n    ' (e, rest) <- parsePrimaryExp steps' xs ;;\n    ' (es, rest') <- many (firstExpect \"*\" (parsePrimaryExp steps'))\n                          steps' rest ;;\n    SomeE (fold_left AMult es e, rest')\n  end\n\nwith parseSumExp (steps:nat) (xs : list token)  :=\n  match steps with\n  | 0 => NoneE \"Too many recursive calls\"\n  | S steps' =>\n    ' (e, rest) <- parseProductExp steps' xs ;;\n    ' (es, rest') <-\n        many (fun xs =>\n                TRY ' (e,rest') <-\n                    firstExpect \"+\"\n                                (parseProductExp steps') xs ;;\n                    SomeE ( (true, e), rest')\n                OR\n                ' (e, rest') <-\n                    firstExpect \"-\"\n                                (parseProductExp steps') xs ;;\n                SomeE ( (false, e), rest'))\n        steps' rest ;;\n      SomeE (fold_left (fun e0 term =>\n                          match term with\n                          | (true,  e) => APlus e0 e\n                          | (false, e) => AMinus e0 e\n                          end)\n                       es e,\n             rest')\n  end.\n\nDefinition parseAExp := parseSumExp.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 8646,
+      "end": 8681,
+      "content": "(** Parsing boolean expressions: *)",
+      "type": "prose"
+    },
+    {
+      "start": 8681,
+      "end": 10439,
+      "content": "\n\nFixpoint parseAtomicExp (steps:nat)\n                        (xs : list token)  :=\nmatch steps with\n  | 0 => NoneE \"Too many recursive calls\"\n  | S steps' =>\n     TRY ' (u,rest) <- expect \"true\" xs ;;\n         SomeE (BTrue,rest)\n     OR\n     TRY ' (u,rest) <- expect \"false\" xs ;;\n         SomeE (BFalse,rest)\n     OR\n     TRY ' (e,rest) <- firstExpect \"~\"\n                                   (parseAtomicExp steps')\n                                   xs ;;\n         SomeE (BNot e, rest)\n     OR\n     TRY ' (e,rest) <- firstExpect \"(\"\n                                   (parseConjunctionExp steps')\n                                   xs ;;\n         ' (u,rest') <- expect \")\" rest ;;\n         SomeE (e, rest')\n     OR\n     ' (e, rest) <- parseProductExp steps' xs ;;\n     TRY ' (e', rest') <- firstExpect \"=\"\n                                  (parseAExp steps') rest ;;\n         SomeE (BEq e e', rest')\n     OR\n     TRY ' (e', rest') <- firstExpect \"<=\"\n                                      (parseAExp steps') rest ;;\n         SomeE (BLe e e', rest')\n     OR\n     NoneE \"Expected '=' or '<=' after arithmetic expression\"\nend\n\nwith parseConjunctionExp (steps:nat)\n                         (xs : list token) :=\n  match steps with\n  | 0 => NoneE \"Too many recursive calls\"\n  | S steps' =>\n    ' (e, rest) <- parseAtomicExp steps' xs ;;\n    ' (es, rest') <- many (firstExpect \"&&\"\n               (parseAtomicExp steps'))\n            steps' rest ;;\n    SomeE (fold_left BAnd es e, rest')\n  end.\n\nDefinition parseBExp := parseConjunctionExp.\n\nCheck parseConjunctionExp.\n\nDefinition testParsing {X : Type}\n           (p : nat ->\n                list token ->\n                optionE (X * list token))\n           (s : string) :=\n  let t := tokenize s in\n  p 100 t.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 10439,
+      "end": 10585,
+      "content": "(*\nEval compute in\n  testParsing parseProductExp \"x.y.(x.x).x\".\n\nEval compute in\n  testParsing parseConjunctionExp \"~(x=x&&x*x<=(x*x)*x)&&x=x\".\n*)",
+      "type": "comment"
+    },
+    {
+      "start": 10585,
+      "end": 10587,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 10587,
+      "end": 10611,
+      "content": "(** Parsing commands: *)",
+      "type": "prose"
+    },
+    {
+      "start": 10611,
+      "end": 12532,
+      "content": "\n\nFixpoint parseSimpleCommand (steps:nat)\n                            (xs : list token) :=\n  match steps with\n  | 0 => NoneE \"Too many recursive calls\"\n  | S steps' =>\n    TRY ' (u, rest) <- expect \"skip\" xs ;;\n        SomeE (<{skip}>, rest)\n    OR\n    TRY ' (e,rest) <-\n            firstExpect \"if\"\n                        (parseBExp steps') xs ;;\n        ' (c,rest') <-\n            firstExpect \"then\"\n                        (parseSequencedCommand steps') rest ;;\n        ' (c',rest'') <-\n            firstExpect \"else\"\n                        (parseSequencedCommand steps') rest' ;;\n        ' (tt,rest''') <-\n            expect \"end\" rest'' ;;\n       SomeE(<{if e then c else c' end}>, rest''')\n    OR\n    TRY ' (e,rest) <-\n            firstExpect \"while\"\n                        (parseBExp steps') xs ;;\n        ' (c,rest') <-\n            firstExpect \"do\"\n                        (parseSequencedCommand steps') rest ;;\n        ' (u,rest'') <-\n            expect \"end\" rest' ;;\n        SomeE(<{while e do c end}>, rest'')\n    OR\n    TRY ' (i, rest) <- parseIdentifier xs ;;\n        ' (e, rest') <- firstExpect \":=\" (parseAExp steps') rest ;;\n        SomeE (<{i := e}>, rest')\n    OR\n        NoneE \"Expecting a command\"\nend\n\nwith parseSequencedCommand (steps:nat)\n                           (xs : list token) :=\n  match steps with\n  | 0 => NoneE \"Too many recursive calls\"\n  | S steps' =>\n    ' (c, rest) <- parseSimpleCommand steps' xs ;;\n    TRY ' (c', rest') <-\n            firstExpect \";\"\n                        (parseSequencedCommand steps') rest ;;\n        SomeE (<{c ; c'}>, rest')\n    OR\n    SomeE (c, rest)\n  end.\n\nDefinition bignumber := 1000.\n\nDefinition parse (str : string) : optionE com :=\n  let tokens := tokenize str in\n  match parseSequencedCommand bignumber tokens with\n  | SomeE (c, []) => SomeE c\n  | SomeE (_, t::_) => NoneE (\"Trailing tokens remaining: \" ++ t)\n  | NoneE err => NoneE err\n  end.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 12532,
+      "end": 12603,
+      "content": "(* ################################################################# *)",
+      "type": "comment"
+    },
+    {
+      "start": 12603,
+      "end": 12604,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 12604,
+      "end": 12621,
+      "content": "(** * Examples *)",
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "start": 12621,
+      "end": 13383,
+      "content": "\n\nExample eg1 : parse \"\n  if x = y + 1 + 2 - y * 6 + 3 then\n    x := x * 1;\n    y := 0\n  else\n    skip\n  end  \"\n=\n  SomeE <{\n      if (\"x\" = (\"y\" + 1 + 2 - \"y\" * 6 + 3)) then\n        \"x\" := \"x\" * 1;\n        \"y\" := 0\n      else\n        skip\n      end }>.\nProof. cbv. reflexivity. Qed.\n\nExample eg2 : parse \"\n  skip;\n  z:=x*y*(x*x);\n  while x=x do\n    if (z <= z*z) && ~(x = 2) then\n      x := z;\n      y := z\n    else\n      skip\n    end;\n    skip\n  end;\n  x:=z  \"\n=\n  SomeE <{\n      skip;\n      \"z\" := \"x\" * \"y\" * (\"x\" * \"x\");\n      while (\"x\" = \"x\") do\n        if (\"z\" <= \"z\" * \"z\") && ~(\"x\" = 2) then\n          \"x\" := \"z\";\n          \"y\" := \"z\"\n        else\n          skip\n        end;\n        skip\n      end;\n      \"x\" := \"z\" }>.\nProof. cbv. reflexivity. Qed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 13383,
+      "end": 13405,
+      "content": "(* 2026-08-24 09:55 *)",
+      "type": "comment"
+    },
+    {
+      "start": 13405,
+      "end": 13406,
+      "content": "\n",
+      "type": "code"
+    }
+  ]
+}

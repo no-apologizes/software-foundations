@@ -1,0 +1,118 @@
+{
+  "volume": "lf",
+  "coqProject": "-Q . LF",
+  "flags": [
+    {
+      "flag": "-Q",
+      "path": ".",
+      "name": "LF"
+    }
+  ],
+  "chapters": [
+    {
+      "name": "Preface",
+      "order": 0,
+      "file": "Preface.json"
+    },
+    {
+      "name": "Basics",
+      "order": 1,
+      "file": "Basics.json"
+    },
+    {
+      "name": "Induction",
+      "order": 2,
+      "file": "Induction.json"
+    },
+    {
+      "name": "Lists",
+      "order": 3,
+      "file": "Lists.json"
+    },
+    {
+      "name": "Poly",
+      "order": 4,
+      "file": "Poly.json"
+    },
+    {
+      "name": "Tactics",
+      "order": 5,
+      "file": "Tactics.json"
+    },
+    {
+      "name": "Logic",
+      "order": 6,
+      "file": "Logic.json"
+    },
+    {
+      "name": "IndProp",
+      "order": 7,
+      "file": "IndProp.json"
+    },
+    {
+      "name": "Maps",
+      "order": 8,
+      "file": "Maps.json"
+    },
+    {
+      "name": "ProofObjects",
+      "order": 9,
+      "file": "ProofObjects.json"
+    },
+    {
+      "name": "IndPrinciples",
+      "order": 10,
+      "file": "IndPrinciples.json"
+    },
+    {
+      "name": "CurryHoward",
+      "order": 11,
+      "file": "CurryHoward.json"
+    },
+    {
+      "name": "Rel",
+      "order": 12,
+      "file": "Rel.json"
+    },
+    {
+      "name": "Imp",
+      "order": 13,
+      "file": "Imp.json"
+    },
+    {
+      "name": "ImpParser",
+      "order": 14,
+      "file": "ImpParser.json"
+    },
+    {
+      "name": "ImpCEvalFun",
+      "order": 15,
+      "file": "ImpCEvalFun.json"
+    },
+    {
+      "name": "Extraction",
+      "order": 16,
+      "file": "Extraction.json"
+    },
+    {
+      "name": "Auto",
+      "order": 17,
+      "file": "Auto.json"
+    },
+    {
+      "name": "AltAuto",
+      "order": 18,
+      "file": "AltAuto.json"
+    },
+    {
+      "name": "Postscript",
+      "order": 19,
+      "file": "Postscript.json"
+    },
+    {
+      "name": "Bib",
+      "order": 20,
+      "file": "Bib.json"
+    }
+  ]
+}

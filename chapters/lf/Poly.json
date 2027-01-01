@@ -1,0 +1,2742 @@
+{
+  "volume": "lf",
+  "chapter": "Poly",
+  "title": "Poly: Polymorphism and Higher-Order Functions",
+  "order": 4,
+  "imports": "Set Warnings \"-notation-overridden\".\nFrom LF Require Export Lists.",
+  "blocks": [
+    {
+      "start": 0,
+      "end": 54,
+      "content": "(** * Poly: Polymorphism and Higher-Order Functions *)",
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "start": 54,
+      "end": 56,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 56,
+      "end": 169,
+      "content": "(* Final reminder: Please do not put solutions to the exercises in\n   publicly accessible places.  Thank you!! *)",
+      "type": "comment"
+    },
+    {
+      "start": 169,
+      "end": 171,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 171,
+      "end": 219,
+      "content": "(* Suppress some annoying warnings from Rocq: *)",
+      "type": "comment"
+    },
+    {
+      "start": 219,
+      "end": 288,
+      "content": "\nSet Warnings \"-notation-overridden\".\nFrom LF Require Export Lists.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 288,
+      "end": 359,
+      "content": "(* ################################################################# *)",
+      "type": "comment"
+    },
+    {
+      "start": 359,
+      "end": 360,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 360,
+      "end": 381,
+      "content": "(** * Polymorphism *)",
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "start": 381,
+      "end": 383,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 383,
+      "end": 692,
+      "content": "(** In this chapter we continue our development of basic\n    concepts of functional programming.  The critical new ideas are\n    _polymorphism_ (abstracting functions over the types of the data\n    they manipulate) and _higher-order functions_ (treating functions\n    as data).  We begin with polymorphism. *)",
+      "type": "prose"
+    },
+    {
+      "start": 692,
+      "end": 694,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 694,
+      "end": 765,
+      "content": "(* ================================================================= *)",
+      "type": "comment"
+    },
+    {
+      "start": 765,
+      "end": 766,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 766,
+      "end": 793,
+      "content": "(** ** Polymorphic Lists *)",
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "start": 793,
+      "end": 795,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 795,
+      "end": 1115,
+      "content": "(** In the last chapter, we worked with lists containing just\n    numbers.  Obviously, interesting programs also need to be able to\n    manipulate lists with elements from other types -- lists of\n    booleans, lists of lists, etc.  We _could_ just define a new\n    inductive datatype for each of these, for example... *)",
+      "type": "prose"
+    },
+    {
+      "start": 1115,
+      "end": 1201,
+      "content": "\n\nInductive boollist : Type :=\n  | bool_nil\n  | bool_cons (b : bool) (l : boollist).\n\n",
+      "type": "code"
+    },
+    {
+      "start": 1201,
+      "end": 1568,
+      "content": "(** ... but this would quickly become tedious: not only would we\n    have to make up different constructor names for each datatype, but --\n    even worse -- we would also need to define new versions of all\n    the list manipulating functions ([length], [app], [rev], etc.) and all\n    their properties ([rev_length], [app_assoc], etc.) for each\n    new definition. *)",
+      "type": "prose"
+    },
+    {
+      "start": 1568,
+      "end": 1570,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 1570,
+      "end": 1723,
+      "content": "(** To avoid all this repetition, Rocq supports _polymorphic_\n    inductive type definitions.  For example, here is a _polymorphic\n    list_ datatype. *)",
+      "type": "prose"
+    },
+    {
+      "start": 1723,
+      "end": 1799,
+      "content": "\n\nInductive list (X:Type) : Type :=\n  | nil\n  | cons (x : X) (l : list X).\n\n",
+      "type": "code"
+    },
+    {
+      "start": 1799,
+      "end": 2610,
+      "content": "(** This is exactly like the definition of [natlist] from the\n    previous chapter, except that the [nat] argument to the [cons]\n    constructor has been replaced by an arbitrary type [X], a binding\n    for [X] has been added to the function header on the first line,\n    and the occurrences of [natlist] in the types of the constructors\n    have been replaced by [list X].  We can now write [list nat] instead\n    of [natlist].\n\n    What sort of thing is [list] itself?  A good way to think about it\n    is that the definition of [list] is a _function_ from [Type]s to\n    [Inductive] definitions; or, to put it more concisely, [list] is a\n    function from [Type]s to [Type]s.  For any particular type [X],\n    the type [list X] is the [Inductive]ly defined set of lists whose\n    elements are of type [X]. *)",
+      "type": "prose"
+    },
+    {
+      "start": 2610,
+      "end": 2641,
+      "content": "\n\n\nCheck list : Type -> Type.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 2641,
+      "end": 2985,
+      "content": "(** The [X] in the definition of [list] automatically becomes a\n    parameter to the constructors [nil] and [cons] -- that is, [nil]\n    and [cons] are now polymorphic constructors; when we use them, we\n    must provide, as a first argument, the type of the list they are\n    building. For example, [nil nat] is the empty list of type [nat]. *)",
+      "type": "prose"
+    },
+    {
+      "start": 2985,
+      "end": 3016,
+      "content": "\n\nCheck (nil nat) : list nat.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 3016,
+      "end": 3187,
+      "content": "(** Similarly, [cons nat] adds an element of type [nat] to a list of\n    type [list nat]. Here is an example of forming a list containing\n    just the natural number 3. *)",
+      "type": "prose"
+    },
+    {
+      "start": 3187,
+      "end": 3231,
+      "content": "\n\nCheck (cons nat 3 (nil nat)) : list nat.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 3231,
+      "end": 3570,
+      "content": "(** What might the type of [nil] be? We can read off the type\n    [list X] from the definition, but this omits the binding for [X]\n    which is the parameter to [list]. [Type -> list X] does not\n    explain the meaning of [X]. [(X : Type) -> list X] comes\n    closer. Rocq's notation for this situation is [forall X : Type,\n    list X]. *)",
+      "type": "prose"
+    },
+    {
+      "start": 3570,
+      "end": 3610,
+      "content": "\n\nCheck nil : forall X : Type, list X.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 3610,
+      "end": 3825,
+      "content": "(** Similarly, the type of [cons] from the definition looks like\n    [X -> list X -> list X], but using this convention to explain the\n    meaning of [X] results in the type [forall X, X -> list X -> list\n    X]. *)",
+      "type": "prose"
+    },
+    {
+      "start": 3825,
+      "end": 3881,
+      "content": "\n\nCheck cons : forall X : Type, X -> list X -> list X.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 3881,
+      "end": 4346,
+      "content": "(** (A side note on notations: In .v files, the \"forall\"\n    quantifier is spelled out in letters.  In the corresponding HTML\n    files (and in the way some IDEs show .v files, depending on the\n    settings of their display controls), [forall] is usually typeset\n    as the standard mathematical \"upside down A,\" though you'll still\n    see the spelled-out \"forall\" in a few places.  This is just a\n    quirk of typesetting -- there is no difference in meaning.) *)",
+      "type": "prose"
+    },
+    {
+      "start": 4346,
+      "end": 4348,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 4348,
+      "end": 4524,
+      "content": "(** Having to supply a type argument for every single use of a\n    list constructor would be rather burdensome; we will soon see ways\n    of reducing this annotation burden. *)",
+      "type": "prose"
+    },
+    {
+      "start": 4524,
+      "end": 4587,
+      "content": "\n\nCheck (cons nat 2 (cons nat 1 (nil nat)))\n      : list nat.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 4587,
+      "end": 4741,
+      "content": "(** We can now go back and make polymorphic versions of all the\n    list-processing functions that we wrote before.  Here is [repeat],\n    for example: *)",
+      "type": "prose"
+    },
+    {
+      "start": 4741,
+      "end": 4891,
+      "content": "\n\nFixpoint repeat (X : Type) (x : X) (count : nat) : list X :=\n  match count with\n  | 0 => nil X\n  | S count' => cons X x (repeat X x count')\n  end.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 4891,
+      "end": 5030,
+      "content": "(** As with [nil] and [cons], we can use [repeat] by applying it\n    first to a type and then to an element of this type (and a number): *)",
+      "type": "prose"
+    },
+    {
+      "start": 5030,
+      "end": 5135,
+      "content": "\n\nExample test_repeat1 :\n  repeat nat 4 2 = cons nat 4 (cons nat 4 (nil nat)).\nProof. reflexivity. Qed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 5135,
+      "end": 5253,
+      "content": "(** To use [repeat] to build other kinds of lists, we simply\n    instantiate it with an appropriate type parameter: *)",
+      "type": "prose"
+    },
+    {
+      "start": 5253,
+      "end": 5356,
+      "content": "\n\nExample test_repeat2 :\n  repeat bool false 1 = cons bool false (nil bool).\nProof. reflexivity. Qed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 5356,
+      "end": 5481,
+      "content": "(** **** Exercise: 2 stars, standard, optional (mumble_grumble)\n\n    Consider the following two inductively defined types. *)",
+      "type": "exercise_start",
+      "name": "mumble_grumble",
+      "stars": 2,
+      "category": "optional"
+    },
+    {
+      "start": 5481,
+      "end": 5648,
+      "content": "\n\nModule MumbleGrumble.\n\nInductive mumble : Type :=\n  | a\n  | b (x : mumble) (y : nat)\n  | c.\n\nInductive grumble (X:Type) : Type :=\n  | d (m : mumble)\n  | e (x : X).\n\n",
+      "type": "code",
+      "declarations": [
+        "mumble",
+        "grumble"
+      ]
+    },
+    {
+      "start": 5648,
+      "end": 5929,
+      "content": "(** Which of the following are well-typed elements of [grumble X] for\n    some type [X]?  (Add YES or NO to each line.)\n      - [d (b a 5)]\n      - [d mumble (b a 5)]\n      - [d bool (b a 5)]\n      - [e bool true]\n      - [e mumble (b c 0)]\n      - [e bool (b c 0)]\n      - [c]  *)",
+      "type": "prose"
+    },
+    {
+      "start": 5929,
+      "end": 5930,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 5930,
+      "end": 5948,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 5948,
+      "end": 5968,
+      "content": "\nEnd MumbleGrumble.\n",
+      "type": "code"
+    },
+    {
+      "start": 5968,
+      "end": 5977,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 5977,
+      "end": 5979,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 5979,
+      "end": 6050,
+      "content": "(* ----------------------------------------------------------------- *)",
+      "type": "comment"
+    },
+    {
+      "start": 6050,
+      "end": 6051,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 6051,
+      "end": 6087,
+      "content": "(** *** Type Annotation Inference *)",
+      "type": "heading",
+      "level": 3
+    },
+    {
+      "start": 6087,
+      "end": 6089,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 6089,
+      "end": 6243,
+      "content": "(** Let's write the definition of [repeat] again, but this time we\n    won't specify the types of any of the arguments.  Will Rocq still\n    accept it? *)",
+      "type": "prose"
+    },
+    {
+      "start": 6243,
+      "end": 6379,
+      "content": "\n\nFixpoint repeat' X x count : list X :=\n  match count with\n  | 0        => nil X\n  | S count' => cons X x (repeat' X x count')\n  end.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 6379,
+      "end": 6456,
+      "content": "(** Indeed it will.  Let's see what type Rocq has assigned to [repeat']... *)",
+      "type": "prose"
+    },
+    {
+      "start": 6456,
+      "end": 6568,
+      "content": "\n\nCheck repeat'\n  : forall X : Type, X -> nat -> list X.\nCheck repeat\n  : forall X : Type, X -> nat -> list X.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 6568,
+      "end": 7226,
+      "content": "(** It has exactly the same type as [repeat].  Rocq was able to\n    use _type inference_ to deduce what the types of [X], [x], and\n    [count] must be, based on how they are used.  For example, since\n    [X] is used as an argument to [cons], it must be a [Type], since\n    [cons] expects a [Type] as its first argument; matching [count]\n    with [0] and [S] means it must be a [nat]; and so on.\n\n    This powerful facility means we don't always have to write\n    explicit type annotations everywhere, although explicit type\n    annotations can still be quite useful as documentation and sanity\n    checks, so we will continue to use them much of the time. *)",
+      "type": "prose"
+    },
+    {
+      "start": 7226,
+      "end": 7228,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 7228,
+      "end": 7299,
+      "content": "(* ----------------------------------------------------------------- *)",
+      "type": "comment"
+    },
+    {
+      "start": 7299,
+      "end": 7300,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 7300,
+      "end": 7334,
+      "content": "(** *** Type Argument Synthesis *)",
+      "type": "heading",
+      "level": 3
+    },
+    {
+      "start": 7334,
+      "end": 7336,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 7336,
+      "end": 8781,
+      "content": "(** To use a polymorphic function, we need to pass it one or\n    more types in addition to its other arguments.  For example, the\n    recursive call in the body of the [repeat] function above must\n    pass along the type [X].  But since the second argument to\n    [repeat] is an element of [X], it seems entirely obvious that the\n    first argument can only be [X] -- why should we have to write it\n    explicitly?\n\n    Fortunately, Rocq permits us to avoid this kind of redundancy.  In\n    place of any type argument we can write a \"hole\" [_], which can be\n    read as \"Please try to figure out for yourself what belongs here.\"\n    More precisely, when Rocq encounters a [_], it will attempt to\n    _unify_ all locally available information -- the type of the\n    function being applied, the types of the other arguments, and the\n    type expected by the context in which the application appears --\n    to determine what concrete type should replace the [_].\n\n    This may sound similar to type annotation inference -- and, indeed,\n    the two procedures rely on the same underlying mechanisms.  Instead\n    of simply omitting the types of some arguments to a function, like\n\n      repeat' X x count : list X :=\n\n    we can also replace the types with holes\n\n      repeat' (X : _) (x : _) (count : _) : list X :=\n\n    to tell Rocq to attempt to infer the missing information.\n\n    Using holes, the [repeat] function can be written like this: *)",
+      "type": "prose"
+    },
+    {
+      "start": 8781,
+      "end": 8919,
+      "content": "\n\nFixpoint repeat'' X x count : list X :=\n  match count with\n  | 0        => nil _\n  | S count' => cons _ x (repeat'' _ x count')\n  end.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 8919,
+      "end": 9206,
+      "content": "(** In this instance, we don't save much by writing [_] instead of\n    [X].  But in many cases the difference in both keystrokes and\n    readability is nontrivial.  For example, suppose we want to write\n    down a list containing the numbers [1], [2], and [3].  Instead of\n    this... *)",
+      "type": "prose"
+    },
+    {
+      "start": 9206,
+      "end": 9281,
+      "content": "\n\nDefinition list123 :=\n  cons nat 1 (cons nat 2 (cons nat 3 (nil nat))).\n\n",
+      "type": "code"
+    },
+    {
+      "start": 9281,
+      "end": 9322,
+      "content": "(** ...we can use holes to write this: *)",
+      "type": "prose"
+    },
+    {
+      "start": 9322,
+      "end": 9390,
+      "content": "\n\nDefinition list123' :=\n  cons _ 1 (cons _ 2 (cons _ 3 (nil _))).\n\n",
+      "type": "code"
+    },
+    {
+      "start": 9390,
+      "end": 9461,
+      "content": "(* ----------------------------------------------------------------- *)",
+      "type": "comment"
+    },
+    {
+      "start": 9461,
+      "end": 9462,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 9462,
+      "end": 9491,
+      "content": "(** *** Implicit Arguments *)",
+      "type": "heading",
+      "level": 3
+    },
+    {
+      "start": 9491,
+      "end": 9493,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 9493,
+      "end": 9848,
+      "content": "(** In fact, we can go further and even avoid writing [_]'s in most\n    cases by telling Rocq _always_ to infer the type argument(s) of a\n    given function.\n\n    The [Arguments] directive specifies the name of the function (or\n    constructor) and then lists the (leading) argument names to be\n    treated as implicit, each surrounded by curly braces. *)",
+      "type": "prose"
+    },
+    {
+      "start": 9848,
+      "end": 9912,
+      "content": "\n\nArguments nil {X}.\nArguments cons {X}.\nArguments repeat {X}.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 9912,
+      "end": 9988,
+      "content": "(** Now we don't have to supply any type arguments at all in the example: *)",
+      "type": "prose"
+    },
+    {
+      "start": 9988,
+      "end": 10045,
+      "content": "\n\nDefinition list123'' := cons 1 (cons 2 (cons 3 nil)).\n\n",
+      "type": "code"
+    },
+    {
+      "start": 10045,
+      "end": 10218,
+      "content": "(** Alternatively, we can declare an argument to be implicit\n    when defining the function itself, by surrounding it in curly\n    braces instead of parens.  For example: *)",
+      "type": "prose"
+    },
+    {
+      "start": 10218,
+      "end": 10375,
+      "content": "\n\nFixpoint repeat''' {X : Type} (x : X) (count : nat) : list X :=\n  match count with\n  | 0        => nil\n  | S count' => cons x (repeat''' x count')\n  end.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 10375,
+      "end": 10565,
+      "content": "(** (Note that we didn't even have to provide a type argument to the\n    recursive call to [repeat'''].  Indeed, it would be invalid to\n    provide one, because Rocq is not expecting it.) *)",
+      "type": "prose"
+    },
+    {
+      "start": 10565,
+      "end": 10567,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 10567,
+      "end": 10982,
+      "content": "(** We will use the latter style whenever possible, but we will\n    continue to use explicit [Argument] declarations for [Inductive]\n    constructors.  The reason for this is that marking the parameter\n    of an inductive type as implicit causes it to become implicit for\n    the type itself, not just for its constructors.  For instance,\n    consider the following alternative definition of the [list]\n    type: *)",
+      "type": "prose"
+    },
+    {
+      "start": 10982,
+      "end": 11060,
+      "content": "\n\nInductive list' {X:Type} : Type :=\n  | nil'\n  | cons' (x : X) (l : list').\n\n",
+      "type": "code"
+    },
+    {
+      "start": 11060,
+      "end": 11369,
+      "content": "(** Because [X] is declared as implicit for the _entire_ inductive\n    definition including [list'] itself, we now have to write just\n    [list'] whether we are talking about lists of numbers or booleans\n    or anything else, rather than [list' nat] or [list' bool] or\n    whatever; this is a step too far. *)",
+      "type": "prose"
+    },
+    {
+      "start": 11369,
+      "end": 11371,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 11371,
+      "end": 11481,
+      "content": "(** Let's finish by re-implementing a few other standard list\n    functions on our new polymorphic lists... *)",
+      "type": "prose"
+    },
+    {
+      "start": 11481,
+      "end": 12132,
+      "content": "\n\nFixpoint app {X : Type} (l1 l2 : list X) : list X :=\n  match l1 with\n  | nil      => l2\n  | cons h t => cons h (app t l2)\n  end.\n\nFixpoint rev {X:Type} (l:list X) : list X :=\n  match l with\n  | nil      => nil\n  | cons h t => app (rev t) (cons h nil)\n  end.\n\nFixpoint length {X : Type} (l : list X) : nat :=\n  match l with\n  | nil => 0\n  | cons _ l' => S (length l')\n  end.\n\nExample test_rev1 :\n  rev (cons 1 (cons 2 nil)) = (cons 2 (cons 1 nil)).\nProof. reflexivity. Qed.\n\nExample test_rev2:\n  rev (cons true nil) = cons true nil.\nProof. reflexivity. Qed.\n\nExample test_length1: length (cons 1 (cons 2 (cons 3 nil))) = 3.\nProof. reflexivity. Qed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 12132,
+      "end": 12203,
+      "content": "(* ----------------------------------------------------------------- *)",
+      "type": "comment"
+    },
+    {
+      "start": 12203,
+      "end": 12204,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 12204,
+      "end": 12250,
+      "content": "(** *** Supplying Type Arguments Explicitly *)",
+      "type": "heading",
+      "level": 3
+    },
+    {
+      "start": 12250,
+      "end": 12252,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 12252,
+      "end": 12566,
+      "content": "(** One small problem with declaring arguments to be implicit is\n    that, once in a while, Rocq does not have enough local information\n    to determine a type argument; in such cases, we need to tell Rocq\n    that we want to give the argument explicitly just this time.  For\n    example, suppose we write this: *)",
+      "type": "prose"
+    },
+    {
+      "start": 12566,
+      "end": 12599,
+      "content": "\n\nFail Definition mynil := nil.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 12599,
+      "end": 13152,
+      "content": "(** (The [Fail] qualifier that appears before [Definition] can be\n    used with _any_ command, and is used to ensure that that command\n    indeed fails when executed. If the command does fail, Rocq prints\n    the corresponding error message, but continues processing the rest\n    of the file.)\n\n    Here, Rocq gives us an error because it doesn't know what type\n    argument to supply to [nil].  We can help it by providing an\n    explicit type declaration (so that Rocq has more information\n    available when it gets to the \"application\" of [nil]): *)",
+      "type": "prose"
+    },
+    {
+      "start": 13152,
+      "end": 13191,
+      "content": "\n\nDefinition mynil : list nat := nil.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 13191,
+      "end": 13375,
+      "content": "(** Alternatively, we can disable the implicit argument to [nil] by\n    prefixing the function name with [@]. This allows us to apply [@nil]\n    _explicitly_ to an appropriate type. *)",
+      "type": "prose"
+    },
+    {
+      "start": 13375,
+      "end": 13448,
+      "content": "\n\nCheck @nil : forall X : Type, list X.\n\nDefinition mynil' := @nil nat.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 13448,
+      "end": 13734,
+      "content": "(** (Note that we cannot just write [nil nat] here, without the\n    [@]: the [Implicit Arguments] declaration above means that [nil\n    nat] is now interpreted by Rocq as [@nil ?X nat], where [?X] is\n    some unknown type that should be filled in by implicit argument\n    synthesis.) *)",
+      "type": "prose"
+    },
+    {
+      "start": 13734,
+      "end": 13758,
+      "content": "\nFail Check (nil nat).\n\n",
+      "type": "code"
+    },
+    {
+      "start": 13758,
+      "end": 14013,
+      "content": "(** Using argument synthesis and implicit arguments, we can\n    define convenient notation for lists, as before.  Since we have\n    made the constructor type arguments implicit, Rocq will know to\n    automatically infer these when we use the notations. *)",
+      "type": "prose"
+    },
+    {
+      "start": 14013,
+      "end": 14273,
+      "content": "\n\nNotation \"x :: y\" := (cons x y)\n                     (at level 60, right associativity).\nNotation \"[ ]\" := nil.\nNotation \"[ x ; .. ; y ]\" := (cons x .. (cons y []) ..).\nNotation \"x ++ y\" := (app x y)\n                     (at level 60, right associativity).\n\n",
+      "type": "code"
+    },
+    {
+      "start": 14273,
+      "end": 14328,
+      "content": "(** Now lists can be written just the way we'd hope: *)",
+      "type": "prose"
+    },
+    {
+      "start": 14328,
+      "end": 14367,
+      "content": "\n\nDefinition list123''' := [1; 2; 3].\n\n",
+      "type": "code"
+    },
+    {
+      "start": 14367,
+      "end": 14438,
+      "content": "(* ----------------------------------------------------------------- *)",
+      "type": "comment"
+    },
+    {
+      "start": 14438,
+      "end": 14439,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 14439,
+      "end": 14459,
+      "content": "(** *** Exercises *)",
+      "type": "heading",
+      "level": 3
+    },
+    {
+      "start": 14459,
+      "end": 14461,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 14461,
+      "end": 14662,
+      "content": "(** **** Exercise: 2 stars, standard (poly_exercises)\n\n    Here are a few simple exercises, just like ones in the [Lists]\n    chapter, for practice with polymorphism.  Complete the proofs\n    below. *)",
+      "type": "exercise_start",
+      "name": "poly_exercises",
+      "stars": 2,
+      "category": "standard"
+    },
+    {
+      "start": 14662,
+      "end": 14746,
+      "content": "\n\nTheorem app_nil_r : forall (X : Type), forall l : list X,\n  l ++ [] = l.\nProof.\n  ",
+      "type": "code",
+      "declarations": [
+        "app_nil_r"
+      ]
+    },
+    {
+      "start": 14746,
+      "end": 14764,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 14764,
+      "end": 14863,
+      "content": " Admitted.\n\nTheorem app_assoc : forall A (l m n : list A),\n  l ++ m ++ n = (l ++ m) ++ n.\nProof.\n  ",
+      "type": "code",
+      "declarations": [
+        "app_assoc"
+      ]
+    },
+    {
+      "start": 14863,
+      "end": 14881,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 14881,
+      "end": 15002,
+      "content": " Admitted.\n\nLemma app_length : forall (X : Type) (l1 l2 : list X),\n  length (l1 ++ l2) = length l1 + length l2.\nProof.\n  ",
+      "type": "code",
+      "declarations": [
+        "app_length"
+      ]
+    },
+    {
+      "start": 15002,
+      "end": 15020,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 15020,
+      "end": 15031,
+      "content": " Admitted.\n",
+      "type": "code"
+    },
+    {
+      "start": 15031,
+      "end": 15040,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 15040,
+      "end": 15042,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 15042,
+      "end": 15156,
+      "content": "(** **** Exercise: 2 stars, standard (more_poly_exercises)\n\n    Here are some slightly more interesting ones... *)",
+      "type": "exercise_start",
+      "name": "more_poly_exercises",
+      "stars": 2,
+      "category": "standard"
+    },
+    {
+      "start": 15156,
+      "end": 15254,
+      "content": "\n\nTheorem rev_app_distr: forall X (l1 l2 : list X),\n  rev (l1 ++ l2) = rev l2 ++ rev l1.\nProof.\n  ",
+      "type": "code",
+      "declarations": [
+        "rev_app_distr"
+      ]
+    },
+    {
+      "start": 15254,
+      "end": 15272,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 15272,
+      "end": 15373,
+      "content": " Admitted.\n\nTheorem rev_involutive : forall X : Type, forall l : list X,\n  rev (rev l) = l.\nProof.\n  ",
+      "type": "code",
+      "declarations": [
+        "rev_involutive"
+      ]
+    },
+    {
+      "start": 15373,
+      "end": 15391,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 15391,
+      "end": 15402,
+      "content": " Admitted.\n",
+      "type": "code"
+    },
+    {
+      "start": 15402,
+      "end": 15411,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 15411,
+      "end": 15413,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 15413,
+      "end": 15484,
+      "content": "(* ================================================================= *)",
+      "type": "comment"
+    },
+    {
+      "start": 15484,
+      "end": 15485,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 15485,
+      "end": 15512,
+      "content": "(** ** Polymorphic Pairs *)",
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "start": 15512,
+      "end": 15514,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 15514,
+      "end": 15693,
+      "content": "(** Following the same pattern, the definition for pairs of\n    numbers that we gave in the last chapter can be generalized to\n    _polymorphic pairs_, often called _products_: *)",
+      "type": "prose"
+    },
+    {
+      "start": 15693,
+      "end": 15783,
+      "content": "\n\nInductive prod (X Y : Type) : Type :=\n| pair (x : X) (y : Y).\n\nArguments pair {X} {Y}.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 15783,
+      "end": 15887,
+      "content": "(** As with lists, we make the type arguments implicit and define the\n    familiar concrete notation. *)",
+      "type": "prose"
+    },
+    {
+      "start": 15887,
+      "end": 15926,
+      "content": "\n\nNotation \"( x , y )\" := (pair x y).\n\n",
+      "type": "code"
+    },
+    {
+      "start": 15926,
+      "end": 16057,
+      "content": "(** We can also use the [Notation] mechanism to define the standard\n    notation for _product types_ (i.e., the types of pairs): *)",
+      "type": "prose"
+    },
+    {
+      "start": 16057,
+      "end": 16105,
+      "content": "\n\nNotation \"X * Y\" := (prod X Y) : type_scope.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 16105,
+      "end": 16312,
+      "content": "(** (The annotation [: type_scope] tells Rocq that this abbreviation\n    should only be used when parsing types, not when parsing\n    expressions.  This avoids a clash with the multiplication\n    symbol.) *)",
+      "type": "prose"
+    },
+    {
+      "start": 16312,
+      "end": 16314,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 16314,
+      "end": 16575,
+      "content": "(** It is easy at first to get [(x,y)] and [X*Y] confused.\n    Remember that [(x,y)] is a _value_ built from two other values,\n    while [X*Y] is a _type_ built from two other types.  If [x] has\n    type [X] and [y] has type [Y], then [(x,y)] has type [X*Y]. *)",
+      "type": "prose"
+    },
+    {
+      "start": 16575,
+      "end": 16577,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 16577,
+      "end": 16704,
+      "content": "(** The first and second projection functions now look pretty\n    much as they would in any functional programming language. *)",
+      "type": "prose"
+    },
+    {
+      "start": 16704,
+      "end": 16878,
+      "content": "\n\nDefinition fst {X Y : Type} (p : X * Y) : X :=\n  match p with\n  | (x, y) => x\n  end.\n\nDefinition snd {X Y : Type} (p : X * Y) : Y :=\n  match p with\n  | (x, y) => y\n  end.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 16878,
+      "end": 17100,
+      "content": "(** The following function takes two lists and combines them\n    into a list of pairs.  In other functional languages, it is often\n    called [zip]; we call it [combine] for consistency with Rocq's\n    standard library. *)",
+      "type": "prose"
+    },
+    {
+      "start": 17100,
+      "end": 17297,
+      "content": "\n\nFixpoint combine {X Y : Type} (lx : list X) (ly : list Y)\n           : list (X*Y) :=\n  match lx, ly with\n  | [], _ => []\n  | _, [] => []\n  | x :: tx, y :: ty => (x, y) :: (combine tx ty)\n  end.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 17297,
+      "end": 17633,
+      "content": "(** **** Exercise: 1 star, standard, optional (combine_checks)\n\n    Try answering the following questions on paper and\n    checking your answers in Rocq:\n    - What is the type of [combine] (i.e., what does [Check\n      @combine] print?)\n    - What does\n\n        Compute (combine [1;2] [false;false;true;true]).\n\n      print?\n\n    [] *)",
+      "type": "exercise_start",
+      "name": "combine_checks",
+      "stars": 1,
+      "category": "optional"
+    },
+    {
+      "start": 17633,
+      "end": 17635,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 17635,
+      "end": 17969,
+      "content": "(** **** Exercise: 2 stars, standard, especially useful (split)\n\n    The function [split] is the right inverse of [combine]: it takes a\n    list of pairs and returns a pair of lists.  In many functional\n    languages, it is called [unzip].\n\n    Fill in the definition of [split] below.  Make sure it passes the\n    given unit test. *)",
+      "type": "heading",
+      "level": 4
+    },
+    {
+      "start": 17969,
+      "end": 18040,
+      "content": "\n\nFixpoint split {X Y : Type} (l : list (X*Y)) : (list X) * (list Y)\n  ",
+      "type": "code",
+      "declarations": [
+        "split"
+      ]
+    },
+    {
+      "start": 18040,
+      "end": 18093,
+      "content": "(* REPLACE THIS LINE WITH \":= _your_definition_ .\" *)",
+      "type": "comment"
+    },
+    {
+      "start": 18093,
+      "end": 18188,
+      "content": ". Admitted.\n\nExample test_split:\n  split [(1,false);(2,false)] = ([1;2],[false;false]).\nProof.\n",
+      "type": "code",
+      "declarations": [
+        "test_split"
+      ]
+    },
+    {
+      "start": 18188,
+      "end": 18206,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 18206,
+      "end": 18217,
+      "content": " Admitted.\n",
+      "type": "code"
+    },
+    {
+      "start": 18217,
+      "end": 18226,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 18226,
+      "end": 18228,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 18228,
+      "end": 18299,
+      "content": "(* ================================================================= *)",
+      "type": "comment"
+    },
+    {
+      "start": 18299,
+      "end": 18300,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 18300,
+      "end": 18329,
+      "content": "(** ** Polymorphic Options *)",
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "start": 18329,
+      "end": 18331,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 18331,
+      "end": 18609,
+      "content": "(** Our last polymorphic type for now is _polymorphic options_,\n    which generalize [natoption] from the previous chapter.  (We put\n    the definition inside a module because the standard library\n    already defines [option] and it's this one that we want to use\n    below.) *)",
+      "type": "prose"
+    },
+    {
+      "start": 18609,
+      "end": 18765,
+      "content": "\n\nModule OptionPlayground.\n\nInductive option (X:Type) : Type :=\n  | Some (x : X)\n  | None.\n\nArguments Some {X}.\nArguments None {X}.\n\nEnd OptionPlayground.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 18765,
+      "end": 18860,
+      "content": "(** We can now rewrite the [nth_error] function so that it works\n    with any type of lists. *)",
+      "type": "prose"
+    },
+    {
+      "start": 18860,
+      "end": 19351,
+      "content": "\n\nFixpoint nth_error {X : Type} (l : list X) (n : nat)\n                   : option X :=\n  match l with\n  | nil => None\n  | a :: l' => match n with\n               | O => Some a\n               | S n' => nth_error l' n'\n               end\n  end.\n\nExample test_nth_error1 : nth_error [4;5;6;7] 0 = Some 4.\nProof. reflexivity. Qed.\nExample test_nth_error2 : nth_error [[1];[2]] 1 = Some [2].\nProof. reflexivity. Qed.\nExample test_nth_error3 : nth_error [true] 2 = None.\nProof. reflexivity. Qed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 19351,
+      "end": 19572,
+      "content": "(** **** Exercise: 1 star, standard, optional (hd_error_poly)\n\n    Complete the definition of a polymorphic version of the\n    [hd_error] function from the last chapter. Be sure that it\n    passes the unit tests below. *)",
+      "type": "exercise_start",
+      "name": "hd_error_poly",
+      "stars": 1,
+      "category": "optional"
+    },
+    {
+      "start": 19572,
+      "end": 19631,
+      "content": "\n\nDefinition hd_error {X : Type} (l : list X) : option X\n  ",
+      "type": "code",
+      "declarations": [
+        "hd_error"
+      ]
+    },
+    {
+      "start": 19631,
+      "end": 19684,
+      "content": "(* REPLACE THIS LINE WITH \":= _your_definition_ .\" *)",
+      "type": "comment"
+    },
+    {
+      "start": 19684,
+      "end": 19697,
+      "content": ". Admitted.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 19697,
+      "end": 19815,
+      "content": "(** Once again, to force the implicit arguments to be explicit,\n    we can use [@] before the name of the function. *)",
+      "type": "prose"
+    },
+    {
+      "start": 19815,
+      "end": 19924,
+      "content": "\n\nCheck @hd_error : forall X : Type, list X -> option X.\n\nExample test_hd_error1 : hd_error [1;2] = Some 1.\n ",
+      "type": "code",
+      "declarations": [
+        "test_hd_error1"
+      ]
+    },
+    {
+      "start": 19924,
+      "end": 19942,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 19942,
+      "end": 20012,
+      "content": " Admitted.\nExample test_hd_error2 : hd_error  [[1];[2]]  = Some [1].\n ",
+      "type": "code",
+      "declarations": [
+        "test_hd_error2"
+      ]
+    },
+    {
+      "start": 20012,
+      "end": 20030,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 20030,
+      "end": 20041,
+      "content": " Admitted.\n",
+      "type": "code"
+    },
+    {
+      "start": 20041,
+      "end": 20050,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 20050,
+      "end": 20052,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 20052,
+      "end": 20123,
+      "content": "(* ################################################################# *)",
+      "type": "comment"
+    },
+    {
+      "start": 20123,
+      "end": 20124,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 20124,
+      "end": 20150,
+      "content": "(** * Functions as Data *)",
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "start": 20150,
+      "end": 20152,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 20152,
+      "end": 20475,
+      "content": "(** Like most modern programming languages -- especially other\n    \"functional\" languages, including OCaml, Haskell, Racket, Scala,\n    Clojure, etc. -- Rocq treats functions as first-class citizens,\n    allowing them to be passed as arguments to other functions,\n    returned as results, stored in data structures, etc. *)",
+      "type": "prose"
+    },
+    {
+      "start": 20475,
+      "end": 20477,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 20477,
+      "end": 20548,
+      "content": "(* ================================================================= *)",
+      "type": "comment"
+    },
+    {
+      "start": 20548,
+      "end": 20549,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 20549,
+      "end": 20581,
+      "content": "(** ** Higher-Order Functions *)",
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "start": 20581,
+      "end": 20583,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 20583,
+      "end": 20700,
+      "content": "(** Functions that manipulate other functions are often called\n    _higher-order_ functions.  Here's a simple one: *)",
+      "type": "prose"
+    },
+    {
+      "start": 20700,
+      "end": 20779,
+      "content": "\n\nDefinition doit3times {X : Type} (f : X -> X) (n : X) : X :=\n  f (f (f n)).\n\n",
+      "type": "code"
+    },
+    {
+      "start": 20779,
+      "end": 20923,
+      "content": "(** The argument [f] here is itself a function (from [X] to\n    [X]); the body of [doit3times] applies [f] three times to some\n    value [n]. *)",
+      "type": "prose"
+    },
+    {
+      "start": 20923,
+      "end": 21143,
+      "content": "\n\nCheck @doit3times : forall X : Type, (X -> X) -> X -> X.\n\nExample test_doit3times: doit3times minustwo 9 = 3.\nProof. reflexivity. Qed.\n\nExample test_doit3times': doit3times negb true = false.\nProof. reflexivity. Qed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 21143,
+      "end": 21214,
+      "content": "(* ================================================================= *)",
+      "type": "comment"
+    },
+    {
+      "start": 21214,
+      "end": 21215,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 21215,
+      "end": 21231,
+      "content": "(** ** Filter *)",
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "start": 21231,
+      "end": 21233,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 21233,
+      "end": 21491,
+      "content": "(** Here is a more useful higher-order function, taking a list\n    of [X]s and a _predicate_ on [X] (a function from [X] to [bool])\n    and \"filtering\" the list to yield a new list containing just\n    those elements for which the predicate returns [true]. *)",
+      "type": "prose"
+    },
+    {
+      "start": 21491,
+      "end": 21675,
+      "content": "\n\nFixpoint filter {X : Type} (test : X->bool) (l : list X) : list X :=\n  match l with\n  | [] => []\n  | h :: t =>\n    if test h then h :: (filter test t)\n    else filter test t\n  end.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 21675,
+      "end": 21833,
+      "content": "(** For example, if we apply [filter] to the predicate [even]\n    and a list of numbers [l], it returns a list containing just the\n    even members of [l]. *)",
+      "type": "prose"
+    },
+    {
+      "start": 21833,
+      "end": 22135,
+      "content": "\n\nExample test_filter1: filter even [1;2;3;4] = [2;4].\nProof. reflexivity. Qed.\n\nDefinition length_is_1 {X : Type} (l : list X) : bool :=\n  (length l) =? 1.\n\nExample test_filter2:\n    filter length_is_1\n           [ [1; 2]; [3]; [4]; [5;6;7]; []; [8] ]\n  = [ [3]; [4]; [8] ].\nProof. reflexivity. Qed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 22135,
+      "end": 22251,
+      "content": "(** We can use [filter] to give a concise version of the\n    [countoddmembers] function from the [Lists] chapter. *)",
+      "type": "prose"
+    },
+    {
+      "start": 22251,
+      "end": 22601,
+      "content": "\n\nDefinition countoddmembers' (l : list nat) : nat :=\n  length (filter odd l).\n\nExample test_countoddmembers'1:   countoddmembers' [1;0;3;1;4;5] = 4.\nProof. reflexivity. Qed.\nExample test_countoddmembers'2:   countoddmembers' [0;2;4] = 0.\nProof. reflexivity. Qed.\nExample test_countoddmembers'3:   countoddmembers' nil = 0.\nProof. reflexivity. Qed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 22601,
+      "end": 22672,
+      "content": "(* ================================================================= *)",
+      "type": "comment"
+    },
+    {
+      "start": 22672,
+      "end": 22673,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 22673,
+      "end": 22702,
+      "content": "(** ** Anonymous Functions *)",
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "start": 22702,
+      "end": 22704,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 22704,
+      "end": 23302,
+      "content": "(** It is arguably a little sad, in the example just above, to\n    be forced to define the function [length_is_1] and give it a name\n    just to be able to pass it as an argument to [filter], since we\n    will probably never use it again.  Indeed, when using higher-order\n    functions, we _often_ want to pass as arguments \"one-off\"\n    functions that we will never use again; having to give each of\n    these functions a name would be tedious.\n\n    Fortunately, there is a better way.  We can construct a function\n    \"on the fly\" without declaring it at the top level or giving it a\n    name. *)",
+      "type": "prose"
+    },
+    {
+      "start": 23302,
+      "end": 23393,
+      "content": "\n\nExample test_anon_fun':\n  doit3times (fun n => n * n) 2 = 256.\nProof. reflexivity. Qed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 23393,
+      "end": 23509,
+      "content": "(** The expression [(fun n => n * n)] can be read as \"the function\n    that, given a number [n], yields [n * n].\" *)",
+      "type": "prose"
+    },
+    {
+      "start": 23509,
+      "end": 23511,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 23511,
+      "end": 23591,
+      "content": "(** Here is the [filter] example, rewritten to use an anonymous\n    function. *)",
+      "type": "prose"
+    },
+    {
+      "start": 23591,
+      "end": 23753,
+      "content": "\n\nExample test_filter2':\n    filter (fun l => (length l) =? 1)\n           [ [1; 2]; [3]; [4]; [5;6;7]; []; [8] ]\n  = [ [3]; [4]; [8] ].\nProof. reflexivity. Qed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 23753,
+      "end": 24020,
+      "content": "(** **** Exercise: 2 stars, standard (filter_even_gt7)\n\n    Use [filter] (instead of [Fixpoint]) to write a Rocq function\n    [filter_even_gt7] that takes a list of natural numbers as input\n    and returns a list of just those that are even and greater than\n    7. *)",
+      "type": "exercise_start",
+      "name": "filter_even_gt7",
+      "stars": 2,
+      "category": "standard"
+    },
+    {
+      "start": 24020,
+      "end": 24077,
+      "content": "\n\nDefinition filter_even_gt7 (l : list nat) : list nat\n  ",
+      "type": "code",
+      "declarations": [
+        "filter_even_gt7"
+      ]
+    },
+    {
+      "start": 24077,
+      "end": 24130,
+      "content": "(* REPLACE THIS LINE WITH \":= _your_definition_ .\" *)",
+      "type": "comment"
+    },
+    {
+      "start": 24130,
+      "end": 24228,
+      "content": ". Admitted.\n\nExample test_filter_even_gt7_1 :\n  filter_even_gt7 [1;2;6;9;10;3;12;8] = [10;12;8].\n ",
+      "type": "code",
+      "declarations": [
+        "test_filter_even_gt7_1"
+      ]
+    },
+    {
+      "start": 24228,
+      "end": 24246,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 24246,
+      "end": 24331,
+      "content": " Admitted.\n\nExample test_filter_even_gt7_2 :\n  filter_even_gt7 [5;2;6;19;129] = [].\n ",
+      "type": "code",
+      "declarations": [
+        "test_filter_even_gt7_2"
+      ]
+    },
+    {
+      "start": 24331,
+      "end": 24349,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 24349,
+      "end": 24360,
+      "content": " Admitted.\n",
+      "type": "code"
+    },
+    {
+      "start": 24360,
+      "end": 24369,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 24369,
+      "end": 24371,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 24371,
+      "end": 24876,
+      "content": "(** **** Exercise: 3 stars, standard (partition)\n\n    Use [filter] to write a Rocq function [partition] that,\n   given a set [X], a predicate of type [X -> bool] and a [list X],\n   should return a pair of lists.  The first member of the pair is\n   the sublist of the original list containing the elements\n   that satisfy the test, and the second is the sublist containing\n   those that fail the test.  The order of elements in the two\n   sublists should be the same as their order in the original list. *)",
+      "type": "exercise_start",
+      "name": "partition",
+      "stars": 3,
+      "category": "standard"
+    },
+    {
+      "start": 24876,
+      "end": 25023,
+      "content": "\n\nDefinition partition {X : Type}\n                     (test : X -> bool)\n                     (l : list X)\n                   : list X * list X\n  ",
+      "type": "code",
+      "declarations": [
+        "partition"
+      ]
+    },
+    {
+      "start": 25023,
+      "end": 25076,
+      "content": "(* REPLACE THIS LINE WITH \":= _your_definition_ .\" *)",
+      "type": "comment"
+    },
+    {
+      "start": 25076,
+      "end": 25160,
+      "content": ". Admitted.\n\nExample test_partition1: partition odd [1;2;3;4;5] = ([1;3;5], [2;4]).\n",
+      "type": "code",
+      "declarations": [
+        "test_partition1"
+      ]
+    },
+    {
+      "start": 25160,
+      "end": 25178,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 25178,
+      "end": 25266,
+      "content": " Admitted.\nExample test_partition2: partition (fun x => false) [5;9;0] = ([], [5;9;0]).\n",
+      "type": "code",
+      "declarations": [
+        "test_partition2"
+      ]
+    },
+    {
+      "start": 25266,
+      "end": 25284,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 25284,
+      "end": 25295,
+      "content": " Admitted.\n",
+      "type": "code"
+    },
+    {
+      "start": 25295,
+      "end": 25304,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 25304,
+      "end": 25306,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 25306,
+      "end": 25377,
+      "content": "(* ================================================================= *)",
+      "type": "comment"
+    },
+    {
+      "start": 25377,
+      "end": 25378,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 25378,
+      "end": 25391,
+      "content": "(** ** Map *)",
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "start": 25391,
+      "end": 25393,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 25393,
+      "end": 25452,
+      "content": "(** Another handy higher-order function is called [map]. *)",
+      "type": "prose"
+    },
+    {
+      "start": 25452,
+      "end": 25589,
+      "content": "\n\nFixpoint map {X Y : Type} (f : X->Y) (l : list X) : list Y :=\n  match l with\n  | []     => []\n  | h :: t => (f h) :: (map f t)\n  end.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 25589,
+      "end": 25786,
+      "content": "(** It takes a function [f] and a list [ l = [n1, n2, n3, ...] ]\n    and returns the list [ [f n1, f n2, f n3,...] ], where [f] has\n    been applied to each element of [l] in turn.  For example: *)",
+      "type": "prose"
+    },
+    {
+      "start": 25786,
+      "end": 25876,
+      "content": "\n\nExample test_map1: map (fun x => plus 3 x) [2;0;2] = [5;3;5].\nProof. reflexivity. Qed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 25876,
+      "end": 26130,
+      "content": "(** The element types of the input and output lists need not be\n    the same, since [map] takes _two_ type arguments, [X] and [Y]; it\n    can thus be applied to a list of numbers and a function from\n    numbers to booleans to yield a list of booleans: *)",
+      "type": "prose"
+    },
+    {
+      "start": 26130,
+      "end": 26224,
+      "content": "\n\nExample test_map2:\n  map odd [2;1;2;5] = [false;true;false;true].\nProof. reflexivity. Qed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 26224,
+      "end": 26373,
+      "content": "(** It can even be applied to a list of numbers and\n    a function from numbers to _lists_ of booleans to\n    yield a _list of lists_ of booleans: *)",
+      "type": "prose"
+    },
+    {
+      "start": 26373,
+      "end": 26523,
+      "content": "\n\nExample test_map3:\n    map (fun n => [even n;odd n]) [2;1;2;5]\n  = [[true;false];[false;true];[true;false];[false;true]].\nProof. reflexivity. Qed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 26523,
+      "end": 26594,
+      "content": "(* ----------------------------------------------------------------- *)",
+      "type": "comment"
+    },
+    {
+      "start": 26594,
+      "end": 26595,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 26595,
+      "end": 26615,
+      "content": "(** *** Exercises *)",
+      "type": "heading",
+      "level": 3
+    },
+    {
+      "start": 26615,
+      "end": 26617,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 26617,
+      "end": 26762,
+      "content": "(** **** Exercise: 3 stars, standard (map_rev)\n\n    Show that [map] and [rev] commute.  (Hint: You may need to define an\n    auxiliary lemma.) *)",
+      "type": "exercise_start",
+      "name": "map_rev",
+      "stars": 3,
+      "category": "standard"
+    },
+    {
+      "start": 26762,
+      "end": 26871,
+      "content": "\n\nTheorem map_rev : forall (X Y : Type) (f : X -> Y) (l : list X),\n  map f (rev l) = rev (map f l).\nProof.\n  ",
+      "type": "code",
+      "declarations": [
+        "map_rev"
+      ]
+    },
+    {
+      "start": 26871,
+      "end": 26889,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 26889,
+      "end": 26900,
+      "content": " Admitted.\n",
+      "type": "code"
+    },
+    {
+      "start": 26900,
+      "end": 26909,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 26909,
+      "end": 26911,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 26911,
+      "end": 27376,
+      "content": "(** **** Exercise: 2 stars, standard, especially useful (flat_map)\n\n    The function [map] maps a [list X] to a [list Y] using a function\n    of type [X -> Y].  We can define a similar function, [flat_map],\n    which maps a [list X] to a [list Y] using a function [f] of type\n    [X -> list Y].  Your definition should work by 'flattening' the\n    results of [f], like so:\n\n        flat_map (fun n => [n;n+1;n+2]) [1;5;10]\n      = [1; 2; 3; 5; 6; 7; 10; 11; 12].\n*)",
+      "type": "heading",
+      "level": 4
+    },
+    {
+      "start": 27376,
+      "end": 27467,
+      "content": "\n\nFixpoint flat_map {X Y: Type} (f: X -> list Y) (l: list X)\n                   : list Y\n  ",
+      "type": "code"
+    },
+    {
+      "start": 27467,
+      "end": 27520,
+      "content": "(* REPLACE THIS LINE WITH \":= _your_definition_ .\" *)",
+      "type": "comment"
+    },
+    {
+      "start": 27520,
+      "end": 27629,
+      "content": ". Admitted.\n\nExample test_flat_map1:\n  flat_map (fun n => [n;n;n]) [1;5;4]\n  = [1; 1; 1; 5; 5; 5; 4; 4; 4].\n ",
+      "type": "code"
+    },
+    {
+      "start": 27629,
+      "end": 27647,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 27647,
+      "end": 27658,
+      "content": " Admitted.\n",
+      "type": "code"
+    },
+    {
+      "start": 27658,
+      "end": 27667,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 27667,
+      "end": 27669,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 27669,
+      "end": 27785,
+      "content": "(** Lists are not the only inductive type for which [map] makes sense.\n    Here is a [map] for the [option] type: *)",
+      "type": "prose"
+    },
+    {
+      "start": 27785,
+      "end": 27953,
+      "content": "\n\nDefinition option_map {X Y : Type} (f : X -> Y) (xo : option X)\n                      : option Y :=\n  match xo with\n  | None => None\n  | Some x => Some (f x)\n  end.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 27953,
+      "end": 28452,
+      "content": "(** **** Exercise: 2 stars, standard, optional (implicit_args)\n\n    The definitions and uses of [filter] and [map] use implicit\n    arguments in many places.  Replace the curly braces around the\n    implicit arguments with parentheses, and then fill in explicit\n    type parameters where necessary and use Rocq to check that you've\n    done so correctly.  (This exercise is not to be turned in; it is\n    probably easiest to do it on a _copy_ of this file that you can\n    throw away afterwards.)\n*)",
+      "type": "exercise_start",
+      "name": "implicit_args",
+      "stars": 2,
+      "category": "optional"
+    },
+    {
+      "start": 28452,
+      "end": 28453,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 28453,
+      "end": 28462,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 28462,
+      "end": 28464,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 28464,
+      "end": 28535,
+      "content": "(* ================================================================= *)",
+      "type": "comment"
+    },
+    {
+      "start": 28535,
+      "end": 28536,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 28536,
+      "end": 28550,
+      "content": "(** ** Fold *)",
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "start": 28550,
+      "end": 28552,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 28552,
+      "end": 28776,
+      "content": "(** An even more powerful higher-order function is called\n    [fold].  This function is the inspiration for the \"[reduce]\"\n    operation that lies at the heart of Google's map/reduce\n    distributed programming framework. *)",
+      "type": "prose"
+    },
+    {
+      "start": 28776,
+      "end": 28942,
+      "content": "\n\nFixpoint fold {X Y: Type} (f : X -> Y -> Y) (l : list X) (b : Y)\n                         : Y :=\n  match l with\n  | nil => b\n  | h :: t => f h (fold f t b)\n  end.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 28942,
+      "end": 29372,
+      "content": "(** Intuitively, the behavior of the [fold] operation is to\n    insert a given binary operator [f] between every pair of elements\n    in a given list.  For example, [ fold plus [1;2;3;4] ] intuitively\n    means [1+2+3+4].  To make this precise, we also need a \"starting\n    element\" that serves as the initial second input to [f].  So, for\n    example,\n\n       fold plus [1;2;3;4] 0\n\n    yields\n\n       1 + (2 + (3 + (4 + 0))).\n*)",
+      "type": "prose"
+    },
+    {
+      "start": 29372,
+      "end": 29760,
+      "content": "\n\nExample fold_example1 :\n  fold andb [true;true;false;true] true = false.\nProof. reflexivity. Qed.\n\nExample fold_example2 :\n  fold mult [1;2;3;4] 1 = 24.\nProof. reflexivity. Qed.\n\nExample fold_example3 :\n  fold app  [[1];[];[2;3];[4]] [] = [1;2;3;4].\nProof. reflexivity. Qed.\n\nExample foldexample4 :\n  fold (fun l n => length l + n) [[1];[];[2;3;2];[4]] 0 = 5.\nProof. reflexivity. Qed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 29760,
+      "end": 30159,
+      "content": "(** **** Exercise: 1 star, standard, optional (fold_types_different)\n\n    Observe that the type of [fold] is parameterized by _two_ type\n    variables, [X] and [Y], and the parameter [f] is a binary operator\n    that takes an [X] and a [Y] and returns a [Y].  Example\n    [foldexample4] above shows one instance where it is useful for [X]\n    and [Y] to be different. Can you think of any others? *)",
+      "type": "exercise_start",
+      "name": "fold_types_different",
+      "stars": 1,
+      "category": "optional"
+    },
+    {
+      "start": 30159,
+      "end": 30161,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 30161,
+      "end": 30187,
+      "content": "(* FILL IN HERE\n\n    [] *)",
+      "type": "comment"
+    },
+    {
+      "start": 30187,
+      "end": 30189,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 30189,
+      "end": 30260,
+      "content": "(* ================================================================= *)",
+      "type": "comment"
+    },
+    {
+      "start": 30260,
+      "end": 30261,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 30261,
+      "end": 30305,
+      "content": "(** ** Functions That Construct Functions *)",
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "start": 30305,
+      "end": 30307,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 30307,
+      "end": 30712,
+      "content": "(** Most of the higher-order functions we have talked about so\n    far take functions as arguments.  Let's look at some examples that\n    involve _returning_ functions as the results of other functions.\n    To begin, here is a function that takes a value [x] (drawn from\n    some type [X]) and returns a function from [nat] to [X] that\n    yields [x] whenever it is called, ignoring its [nat] argument. *)",
+      "type": "prose"
+    },
+    {
+      "start": 30712,
+      "end": 30969,
+      "content": "\n\nDefinition constfun {X : Type} (x : X) : nat -> X :=\n  fun (k:nat) => x.\n\nDefinition ftrue := constfun true.\n\nExample constfun_example1 : ftrue 0 = true.\nProof. reflexivity. Qed.\n\nExample constfun_example2 : (constfun 5) 99 = 5.\nProof. reflexivity. Qed.\n\n",
+      "type": "code",
+      "declarations": [
+        "constfun",
+        "ftrue",
+        "constfun_example1",
+        "constfun_example2"
+      ]
+    },
+    {
+      "start": 30969,
+      "end": 31133,
+      "content": "(** In fact, the multiple-argument functions we have already\n    seen are also examples of passing functions as data.  To see why,\n    recall the type of [plus]. *)",
+      "type": "prose"
+    },
+    {
+      "start": 31133,
+      "end": 31435,
+      "content": "\n\nCheck plus : nat -> nat -> nat.\n\nDefinition plus3 := plus 3.\nCheck plus3 : nat -> nat.\n\nExample test_plus3 :    plus3 4 = 7.\nProof. reflexivity. Qed.\nExample test_plus3' :   doit3times plus3 0 = 9.\nProof. reflexivity. Qed.\nExample test_plus3'' :  doit3times (plus 3) 0 = 9.\nProof. reflexivity. Qed.\n\n",
+      "type": "code",
+      "declarations": [
+        "plus3",
+        "test_plus3",
+        "test_plus3'",
+        "test_plus3''"
+      ]
+    },
+    {
+      "start": 31435,
+      "end": 31466,
+      "content": "(** Similarly, we can write: *)",
+      "type": "prose"
+    },
+    {
+      "start": 31466,
+      "end": 31548,
+      "content": "\nDefinition fold_plus :=\n  fold plus.\n\nCheck fold_plus : list nat -> nat -> nat.\n\n",
+      "type": "code",
+      "declarations": [
+        "fold_plus"
+      ]
+    },
+    {
+      "start": 31548,
+      "end": 32305,
+      "content": "(** What's happening here is called *partial application*. In\n    Rocq, the type constructor [->] is right-associative, meaning a\n    function type like [A -> B -> C] is parsed like [A -> (B -> C)],\n    or \"a function from A to a function from B to C.\"\n\n    We can think of [fold] not as a three-argument function, but as a\n    one-argument function that:\n\n    1. Takes an argument [f] of type [X -> Y -> Y]\n    2. Returns a function of type [list X -> Y -> Y] that \"remembers\"\n       [f]\n\n    When we write [fold plus], we're giving [fold] its first argument,\n    [plus], and getting back a specialized function that can sum up\n    the elements of any list of numbers. This new function still expects\n    two more arguments: a list and a starting value. *)",
+      "type": "prose"
+    },
+    {
+      "start": 32305,
+      "end": 32307,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 32307,
+      "end": 32378,
+      "content": "(* ################################################################# *)",
+      "type": "comment"
+    },
+    {
+      "start": 32378,
+      "end": 32379,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 32379,
+      "end": 32408,
+      "content": "(** * Additional Exercises *)",
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "start": 32408,
+      "end": 32429,
+      "content": "\n\nModule Exercises.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 32429,
+      "end": 32622,
+      "content": "(** **** Exercise: 2 stars, standard (fold_length)\n\n    Many common functions on lists can be implemented in terms of\n    [fold].  For example, here is an alternative definition of [length]: *)",
+      "type": "exercise_start",
+      "name": "fold_length",
+      "stars": 2,
+      "category": "standard"
+    },
+    {
+      "start": 32622,
+      "end": 32789,
+      "content": "\n\nDefinition fold_length {X : Type} (l : list X) : nat :=\n  fold (fun _ n => S n) l 0.\n\nExample test_fold_length1 : fold_length [4;7;0] = 3.\nProof. reflexivity. Qed.\n\n",
+      "type": "code",
+      "declarations": [
+        "fold_length",
+        "test_fold_length1"
+      ]
+    },
+    {
+      "start": 32789,
+      "end": 33199,
+      "content": "(** Prove the correctness of [fold_length].\n\n    Hint: You may end up in a situation where you feel like [simpl] should\n    be able to simplify [fold_length], but does not do anything. In such\n    cases, you can use the [unfold] tactic to inline the definition of a\n    function prior to simplification, e.g., [unfold fold_length. simpl.].\n    This tactic will be discussed further in the following chapter. *)",
+      "type": "prose"
+    },
+    {
+      "start": 33199,
+      "end": 33289,
+      "content": "\n\nTheorem fold_length_correct : forall X (l : list X),\n  fold_length l = length l.\nProof.\n",
+      "type": "code",
+      "declarations": [
+        "fold_length_correct"
+      ]
+    },
+    {
+      "start": 33289,
+      "end": 33307,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 33307,
+      "end": 33318,
+      "content": " Admitted.\n",
+      "type": "code"
+    },
+    {
+      "start": 33318,
+      "end": 33327,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 33327,
+      "end": 33329,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 33329,
+      "end": 33459,
+      "content": "(** **** Exercise: 3 stars, standard (fold_map)\n\n    We can also define [map] in terms of [fold].  Finish [fold_map]\n    below. *)",
+      "type": "exercise_start",
+      "name": "fold_map",
+      "stars": 3,
+      "category": "standard"
+    },
+    {
+      "start": 33459,
+      "end": 33528,
+      "content": "\n\nDefinition fold_map {X Y: Type} (f: X -> Y) (l: list X) : list Y\n  ",
+      "type": "code",
+      "declarations": [
+        "fold_map"
+      ]
+    },
+    {
+      "start": 33528,
+      "end": 33581,
+      "content": "(* REPLACE THIS LINE WITH \":= _your_definition_ .\" *)",
+      "type": "comment"
+    },
+    {
+      "start": 33581,
+      "end": 33594,
+      "content": ". Admitted.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 33594,
+      "end": 33779,
+      "content": "(** Write down a theorem [fold_map_correct] stating that [fold_map] is\n    correct, and prove it in Rocq.  (Hint: again, remember that\n    [unfold]ing before [simpl]ifying may help.) *)",
+      "type": "prose"
+    },
+    {
+      "start": 33779,
+      "end": 33781,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 33781,
+      "end": 33799,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 33799,
+      "end": 33801,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 33801,
+      "end": 33840,
+      "content": "(* Do not modify the following line: *)",
+      "type": "comment"
+    },
+    {
+      "start": 33840,
+      "end": 33909,
+      "content": "\nDefinition manual_grade_for_fold_map : option (nat*string) := None.\n",
+      "type": "code",
+      "declarations": [
+        "manual_grade_for_fold_map"
+      ]
+    },
+    {
+      "start": 33909,
+      "end": 33918,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 33918,
+      "end": 33920,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 33920,
+      "end": 35211,
+      "content": "(** **** Exercise: 2 stars, advanced (currying)\n\n    The type [X -> Y -> Z] can be read as describing functions that\n    take two arguments, one of type [X] and another of type [Y], and\n    return an output of type [Z]. Recall from our discussion\n    of partial application that this type is written [X -> (Y -> Z)]\n    when fully parenthesized.  That is, if we have [f : X -> Y -> Z],\n    and we give [f] an input of type [X], it will give us as output\n    a function of type [Y -> Z].  If we then give that function an\n    input of type [Y], it will return an output of type [Z]. That\n    is, every function in Rocq takes only one input, but some\n    functions return a function as output. This is precisely\n    what enables partial application, as we saw above with [plus3].\n\n    By contrast, functions of type [X * Y -> Z] -- which when fully\n    parenthesized is written [(X * Y) -> Z] -- require their single\n    input to be a pair.  Both arguments must be given at once; there\n    is no possibility of partial application.\n\n    It is possible to convert a function between these two types.\n    Converting from [X * Y -> Z] to [X -> Y -> Z] is called\n    _currying_, in honor of the logician Haskell Curry.  Converting\n    from [X -> Y -> Z] to [X * Y -> Z] is called _uncurrying_.  *)",
+      "type": "exercise_start",
+      "name": "currying",
+      "stars": 2,
+      "category": "advanced"
+    },
+    {
+      "start": 35211,
+      "end": 35213,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 35213,
+      "end": 35254,
+      "content": "(** We can define currying as follows: *)",
+      "type": "prose"
+    },
+    {
+      "start": 35254,
+      "end": 35346,
+      "content": "\n\nDefinition prod_curry {X Y Z : Type}\n  (f : X * Y -> Z) (x : X) (y : Y) : Z := f (x, y).\n\n",
+      "type": "code",
+      "declarations": [
+        "prod_curry"
+      ]
+    },
+    {
+      "start": 35346,
+      "end": 35481,
+      "content": "(** As an exercise, define its inverse, [prod_uncurry].  Then prove\n    the theorems below to show that the two are really inverses. *)",
+      "type": "prose"
+    },
+    {
+      "start": 35481,
+      "end": 35560,
+      "content": "\n\nDefinition prod_uncurry {X Y Z : Type}\n  (f : X -> Y -> Z) (p : X * Y) : Z\n  ",
+      "type": "code",
+      "declarations": [
+        "prod_uncurry"
+      ]
+    },
+    {
+      "start": 35560,
+      "end": 35613,
+      "content": "(* REPLACE THIS LINE WITH \":= _your_definition_ .\" *)",
+      "type": "comment"
+    },
+    {
+      "start": 35613,
+      "end": 35626,
+      "content": ". Admitted.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 35626,
+      "end": 35754,
+      "content": "(** As a (trivial) example of the usefulness of currying, we can use it\n    to shorten one of the examples that we saw above: *)",
+      "type": "prose"
+    },
+    {
+      "start": 35754,
+      "end": 35834,
+      "content": "\n\nExample test_map1': map (plus 3) [2;0;2] = [5;3;5].\nProof. reflexivity. Qed.\n\n",
+      "type": "code",
+      "declarations": [
+        "test_map1'"
+      ]
+    },
+    {
+      "start": 35834,
+      "end": 35965,
+      "content": "(** Thought exercise: before running the following commands, can you\n    calculate the types of [prod_curry] and [prod_uncurry]? *)",
+      "type": "prose"
+    },
+    {
+      "start": 35965,
+      "end": 36177,
+      "content": "\n\nCheck @prod_curry.\nCheck @prod_uncurry.\n\nTheorem uncurry_curry : forall (X Y Z : Type)\n                        (f : X -> Y -> Z)\n                        x y,\n  prod_curry (prod_uncurry f) x y = f x y.\nProof.\n  ",
+      "type": "code",
+      "declarations": [
+        "uncurry_curry"
+      ]
+    },
+    {
+      "start": 36177,
+      "end": 36195,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 36195,
+      "end": 36357,
+      "content": " Admitted.\n\nTheorem curry_uncurry : forall (X Y Z : Type)\n                        (f : (X * Y) -> Z) (p : X * Y),\n  prod_uncurry (prod_curry f) p = f p.\nProof.\n  ",
+      "type": "code",
+      "declarations": [
+        "curry_uncurry"
+      ]
+    },
+    {
+      "start": 36357,
+      "end": 36375,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 36375,
+      "end": 36386,
+      "content": " Admitted.\n",
+      "type": "code"
+    },
+    {
+      "start": 36386,
+      "end": 36395,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 36395,
+      "end": 36397,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 36397,
+      "end": 36888,
+      "content": "(** **** Exercise: 2 stars, advanced, optional (nth_error_informal)\n\n    Recall the definition of the [nth_error] function:\n\n   Fixpoint nth_error {X : Type} (l : list X) (n : nat) : option X :=\n     match l with\n     | [] => None\n     | a :: l' => if n =? O then Some a else nth_error l' (pred n)\n     end.\n\n   Write a careful informal proof of the following theorem:\n\n   forall X l n, length l = n -> @nth_error X l n = None\n\n   Make sure to state the induction hypothesis _explicitly_.\n*)",
+      "type": "exercise_start",
+      "name": "nth_error_informal",
+      "stars": 2,
+      "category": "optional"
+    },
+    {
+      "start": 36888,
+      "end": 36889,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 36889,
+      "end": 36907,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 36907,
+      "end": 36909,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 36909,
+      "end": 36948,
+      "content": "(* Do not modify the following line: *)",
+      "type": "comment"
+    },
+    {
+      "start": 36948,
+      "end": 37023,
+      "content": "\nDefinition manual_grade_for_informal_proof : option (nat*string) := None.\n",
+      "type": "code",
+      "declarations": [
+        "manual_grade_for_informal_proof"
+      ]
+    },
+    {
+      "start": 37023,
+      "end": 37032,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 37032,
+      "end": 37034,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 37034,
+      "end": 37105,
+      "content": "(* ================================================================= *)",
+      "type": "comment"
+    },
+    {
+      "start": 37105,
+      "end": 37106,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 37106,
+      "end": 37142,
+      "content": "(** ** Church Numerals (Advanced) *)",
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "start": 37142,
+      "end": 37144,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 37144,
+      "end": 37475,
+      "content": "(** The following exercises explore an alternative way of defining\n    natural numbers using the _Church numerals_, which are named after\n    their inventor, the mathematician Alonzo Church.  We can represent\n    a natural number [n] as a function that takes a function [f] as a\n    parameter and returns [f] iterated [n] times. *)",
+      "type": "prose"
+    },
+    {
+      "start": 37475,
+      "end": 37549,
+      "content": "\n\nModule Church.\nDefinition cnat := forall X : Type, (X -> X) -> X -> X.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 37549,
+      "end": 37688,
+      "content": "(** Let's see how to write some numbers with this notation. Iterating\n    a function once should be the same as just applying it.  Thus: *)",
+      "type": "prose"
+    },
+    {
+      "start": 37688,
+      "end": 37762,
+      "content": "\n\nDefinition one : cnat :=\n  fun (X : Type) (f : X -> X) (x : X) => f x.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 37762,
+      "end": 37825,
+      "content": "(** Similarly, [two] should apply [f] twice to its argument: *)",
+      "type": "prose"
+    },
+    {
+      "start": 37825,
+      "end": 37903,
+      "content": "\n\nDefinition two : cnat :=\n  fun (X : Type) (f : X -> X) (x : X) => f (f x).\n\n",
+      "type": "code"
+    },
+    {
+      "start": 37903,
+      "end": 38065,
+      "content": "(** Defining [zero] is somewhat trickier: how can we \"apply a function\n    zero times\"?  The answer is actually simple: just return the\n    argument untouched. *)",
+      "type": "prose"
+    },
+    {
+      "start": 38065,
+      "end": 38138,
+      "content": "\n\nDefinition zero : cnat :=\n  fun (X : Type) (f : X -> X) (x : X) => x.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 38138,
+      "end": 38484,
+      "content": "(** More generally, a number [n] can be written as [fun X f x => f (f\n    ... (f x) ...)], with [n] occurrences of [f].  Let's informally\n    notate that as [fun X f x => f^n x], with the convention that [f^0 x]\n    is just [x]. Note how the [doit3times] function we've defined\n    previously is actually just the Church representation of [3]. *)",
+      "type": "prose"
+    },
+    {
+      "start": 38484,
+      "end": 38527,
+      "content": "\n\nDefinition three : cnat := @doit3times.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 38527,
+      "end": 38902,
+      "content": "(** So [n X f x] represents \"do it [n] times\", where [n] is a Church\n    numerals and \"it\" means applying [f] starting with [x].\n\n    Another way to think about the Church representation is that\n    function [f] represents the successor operation on [X], and value\n    [x] represents the zero element of [X].  We could even rewrite\n    with those names to make it clearer: *)",
+      "type": "prose"
+    },
+    {
+      "start": 38902,
+      "end": 39160,
+      "content": "\n\nDefinition zero' : cnat :=\n  fun (X : Type) (succ : X -> X) (zero : X) => zero.\nDefinition one' : cnat :=\n  fun (X : Type) (succ : X -> X) (zero : X) => succ zero.\nDefinition two' : cnat :=\n  fun (X : Type) (succ : X -> X) (zero : X) => succ (succ zero).\n\n",
+      "type": "code"
+    },
+    {
+      "start": 39160,
+      "end": 39265,
+      "content": "(** If we passed in [S] as [succ] and [O] as [zero], we'd even get the Peano\n    naturals as a result: *)",
+      "type": "prose"
+    },
+    {
+      "start": 39265,
+      "end": 39479,
+      "content": "\n\nExample zero_church_peano : zero nat S O = 0.\nProof. reflexivity. Qed.\n\nExample one_church_peano : one nat S O = 1.\nProof. reflexivity. Qed.\n\nExample two_church_peano : two nat S O = 2.\nProof. reflexivity. Qed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 39479,
+      "end": 40089,
+      "content": "(** One very interesting implication of the Church numerals is that we\n    don't strictly need the natural numbers to be built-in to a\n    functional programming language, or even to be definable with an\n    inductive data type. It's possible to represent them purely (if\n    not efficiently) with functions.\n\n    Of course, it's not enough just to \"represent\" numerals; we need\n    to be able to do arithmetic with the representation. Show that we\n    can by completing the definitions of the following functions. Make\n    sure that the corresponding unit tests pass by proving them with\n    [reflexivity]. *)",
+      "type": "prose"
+    },
+    {
+      "start": 40089,
+      "end": 40091,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 40091,
+      "end": 40143,
+      "content": "(** **** Exercise: 2 stars, advanced (church_scc) *)",
+      "type": "exercise_start",
+      "name": "church_scc",
+      "stars": 2,
+      "category": "advanced"
+    },
+    {
+      "start": 40143,
+      "end": 40145,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 40145,
+      "end": 40499,
+      "content": "(** Define a function that computes the successor of a Church numeral.\n    Given a Church numeral [n], its successor [scc n] should iterate\n    its function argument once more than [n]. That is, given [fun X f x\n    => f^n x] as input, [scc] should produce [fun X f x => f^(n+1) x] as\n    output. In other words, do it [n] times, then do it once more. *)",
+      "type": "prose"
+    },
+    {
+      "start": 40499,
+      "end": 40536,
+      "content": "\n\nDefinition scc (n : cnat) : cnat\n  ",
+      "type": "code",
+      "declarations": [
+        "scc"
+      ]
+    },
+    {
+      "start": 40536,
+      "end": 40589,
+      "content": "(* REPLACE THIS LINE WITH \":= _your_definition_ .\" *)",
+      "type": "comment"
+    },
+    {
+      "start": 40589,
+      "end": 40641,
+      "content": ". Admitted.\n\nExample scc_1 : scc zero = one.\nProof. ",
+      "type": "code",
+      "declarations": [
+        "scc_1"
+      ]
+    },
+    {
+      "start": 40641,
+      "end": 40659,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 40659,
+      "end": 40709,
+      "content": " Admitted.\n\nExample scc_2 : scc one = two.\nProof. ",
+      "type": "code",
+      "declarations": [
+        "scc_2"
+      ]
+    },
+    {
+      "start": 40709,
+      "end": 40727,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 40727,
+      "end": 40779,
+      "content": " Admitted.\n\nExample scc_3 : scc two = three.\nProof. ",
+      "type": "code",
+      "declarations": [
+        "scc_3"
+      ]
+    },
+    {
+      "start": 40779,
+      "end": 40797,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 40797,
+      "end": 40809,
+      "content": " Admitted.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 40809,
+      "end": 40818,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 40818,
+      "end": 40820,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 40820,
+      "end": 40873,
+      "content": "(** **** Exercise: 3 stars, advanced (church_plus) *)",
+      "type": "exercise_start",
+      "name": "church_plus",
+      "stars": 3,
+      "category": "advanced"
+    },
+    {
+      "start": 40873,
+      "end": 40875,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 40875,
+      "end": 41222,
+      "content": "(** Define a function that computes the addition of two Church\n    numerals.  Given [fun X f x => f^n x] and [fun X f x => f^m x] as\n    input, [plus] should produce [fun X f x => f^(n + m) x] as output.\n    In other words, do it [n] times, then do it [m] more times.\n\n    Hint: the \"zero\" argument to a Church numeral need not be just\n    [x]. *)",
+      "type": "prose"
+    },
+    {
+      "start": 41222,
+      "end": 41262,
+      "content": "\n\nDefinition plus (n m : cnat) : cnat\n  ",
+      "type": "code",
+      "declarations": [
+        "plus"
+      ]
+    },
+    {
+      "start": 41262,
+      "end": 41315,
+      "content": "(* REPLACE THIS LINE WITH \":= _your_definition_ .\" *)",
+      "type": "comment"
+    },
+    {
+      "start": 41315,
+      "end": 41373,
+      "content": ". Admitted.\n\nExample plus_1 : plus zero one = one.\nProof. ",
+      "type": "code",
+      "declarations": [
+        "plus_1"
+      ]
+    },
+    {
+      "start": 41373,
+      "end": 41391,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 41391,
+      "end": 41460,
+      "content": " Admitted.\n\nExample plus_2 : plus two three = plus three two.\nProof. ",
+      "type": "code",
+      "declarations": [
+        "plus_2"
+      ]
+    },
+    {
+      "start": 41460,
+      "end": 41478,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 41478,
+      "end": 41573,
+      "content": " Admitted.\n\nExample plus_3 :\n  plus (plus two two) three = plus one (plus three three).\nProof. ",
+      "type": "code",
+      "declarations": [
+        "plus_3"
+      ]
+    },
+    {
+      "start": 41573,
+      "end": 41591,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 41591,
+      "end": 41603,
+      "content": " Admitted.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 41603,
+      "end": 41612,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 41612,
+      "end": 41614,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 41614,
+      "end": 41667,
+      "content": "(** **** Exercise: 3 stars, advanced (church_mult) *)",
+      "type": "exercise_start",
+      "name": "church_mult",
+      "stars": 3,
+      "category": "advanced"
+    },
+    {
+      "start": 41667,
+      "end": 41669,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 41669,
+      "end": 42114,
+      "content": "(** Define a function that computes the multiplication of two Church\n    numerals.\n\n    Hint: the \"successor\" argument to a Church numeral need not be\n    just [f].\n\n    Warning: Rocq will not let you pass [cnat] itself as the type [X]\n    argument to a Church numeral; you will get a \"Universe\n    inconsistency\" error. That is Rocq's way of preventing a paradox in\n    which a type contains itself. So leave the type argument\n    unchanged. *)",
+      "type": "prose"
+    },
+    {
+      "start": 42114,
+      "end": 42154,
+      "content": "\n\nDefinition mult (n m : cnat) : cnat\n  ",
+      "type": "code",
+      "declarations": [
+        "mult"
+      ]
+    },
+    {
+      "start": 42154,
+      "end": 42207,
+      "content": "(* REPLACE THIS LINE WITH \":= _your_definition_ .\" *)",
+      "type": "comment"
+    },
+    {
+      "start": 42207,
+      "end": 42264,
+      "content": ". Admitted.\n\nExample mult_1 : mult one one = one.\nProof. ",
+      "type": "code",
+      "declarations": [
+        "mult_1"
+      ]
+    },
+    {
+      "start": 42264,
+      "end": 42282,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 42282,
+      "end": 42355,
+      "content": " Admitted.\n\nExample mult_2 : mult zero (plus three three) = zero.\nProof. ",
+      "type": "code",
+      "declarations": [
+        "mult_2"
+      ]
+    },
+    {
+      "start": 42355,
+      "end": 42373,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 42373,
+      "end": 42444,
+      "content": " Admitted.\n\nExample mult_3 : mult two three = plus three three.\nProof. ",
+      "type": "code",
+      "declarations": [
+        "mult_3"
+      ]
+    },
+    {
+      "start": 42444,
+      "end": 42462,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 42462,
+      "end": 42474,
+      "content": " Admitted.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 42474,
+      "end": 42483,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 42483,
+      "end": 42485,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 42485,
+      "end": 42537,
+      "content": "(** **** Exercise: 3 stars, advanced (church_exp) *)",
+      "type": "exercise_start",
+      "name": "church_exp",
+      "stars": 3,
+      "category": "advanced"
+    },
+    {
+      "start": 42537,
+      "end": 42539,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 42539,
+      "end": 42561,
+      "content": "(** Exponentiation: *)",
+      "type": "prose"
+    },
+    {
+      "start": 42561,
+      "end": 42563,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 42563,
+      "end": 42828,
+      "content": "(** Define a function that computes the exponentiation of two Church\n    numerals.\n\n    Hint: the type argument to a Church numeral need not just be [X].\n    But again, you cannot pass [cnat] itself as the type argument.\n    Finding the right type can be tricky. *)",
+      "type": "prose"
+    },
+    {
+      "start": 42828,
+      "end": 42867,
+      "content": "\n\nDefinition exp (n m : cnat) : cnat\n  ",
+      "type": "code",
+      "declarations": [
+        "exp"
+      ]
+    },
+    {
+      "start": 42867,
+      "end": 42920,
+      "content": "(* REPLACE THIS LINE WITH \":= _your_definition_ .\" *)",
+      "type": "comment"
+    },
+    {
+      "start": 42920,
+      "end": 42984,
+      "content": ". Admitted.\n\nExample exp_1 : exp two two = plus two two.\nProof. ",
+      "type": "code",
+      "declarations": [
+        "exp_1"
+      ]
+    },
+    {
+      "start": 42984,
+      "end": 43002,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 43002,
+      "end": 43059,
+      "content": " Admitted.\n\nExample exp_2 : exp three zero = one.\nProof. ",
+      "type": "code",
+      "declarations": [
+        "exp_2"
+      ]
+    },
+    {
+      "start": 43059,
+      "end": 43077,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 43077,
+      "end": 43164,
+      "content": " Admitted.\n\nExample exp_3 : exp three two = plus (mult two (mult two two)) one.\nProof. ",
+      "type": "code",
+      "declarations": [
+        "exp_3"
+      ]
+    },
+    {
+      "start": 43164,
+      "end": 43182,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 43182,
+      "end": 43194,
+      "content": " Admitted.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 43194,
+      "end": 43203,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 43203,
+      "end": 43233,
+      "content": "\n\nEnd Church.\nEnd Exercises.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 43233,
+      "end": 43255,
+      "content": "(* 2026-08-24 10:03 *)",
+      "type": "comment"
+    },
+    {
+      "start": 43255,
+      "end": 43256,
+      "content": "\n",
+      "type": "code"
+    }
+  ]
+}

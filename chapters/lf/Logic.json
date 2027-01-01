@@ -1,0 +1,3972 @@
+{
+  "volume": "lf",
+  "chapter": "Logic",
+  "title": "Logic: Logic in Rocq",
+  "order": 6,
+  "imports": "Set Warnings \"-notation-overridden\".\nRequire Nat.\nFrom LF Require Export Tactics.",
+  "blocks": [
+    {
+      "start": 0,
+      "end": 29,
+      "content": "(** * Logic: Logic in Rocq *)",
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "start": 29,
+      "end": 114,
+      "content": "\n\nSet Warnings \"-notation-overridden\".\nRequire Nat.\nFrom LF Require Export Tactics.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 114,
+      "end": 941,
+      "content": "(** We have now seen many examples of mathematical statements (i.e.,\n    _propositions_) and ways of presenting evidence of their truth\n    (_proofs_).  In particular, we have worked extensively with\n    equality propositions ([e1 = e2]), implications ([P -> Q]), and\n    quantified propositions ([forall x, P]).  In this chapter, we will\n    see how Rocq can be used to carry out other familiar forms of\n    logical reasoning.\n\n    Before diving into details, we should talk a bit about the status\n    of mathematical statements in Rocq. Rocq is a _typed_ language,\n    which means that every sensible expression has an associated type.\n    Logical claims are no exception: any statement we might try to\n    prove in Rocq has a type, namely [Prop], the type of\n    _propositions_.  We can see this with the [Check] command: *)",
+      "type": "prose"
+    },
+    {
+      "start": 941,
+      "end": 992,
+      "content": "\n\nCheck (forall n m : nat, n + m = m + n) : Prop.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 992,
+      "end": 1218,
+      "content": "(** Note that _all_ syntactically well-formed propositions have type\n    [Prop] in Rocq, regardless of whether they are true or not.\n\n    Simply _being_ a proposition is one thing; being _provable_ is\n    a different thing! *)",
+      "type": "prose"
+    },
+    {
+      "start": 1218,
+      "end": 1299,
+      "content": "\n\nCheck 2 = 2 : Prop.\n\nCheck 3 = 2 : Prop.\n\nCheck forall n : nat, n = 2 : Prop.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 1299,
+      "end": 1480,
+      "content": "(** Indeed, propositions don't just have types -- they are\n    _first-class_ entities that can be manipulated in all the same ways as\n    any of the other things in Rocq's world. *)",
+      "type": "prose"
+    },
+    {
+      "start": 1480,
+      "end": 1482,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 1482,
+      "end": 1615,
+      "content": "(** So far, we've seen one primary place where propositions can appear:\n    in [Theorem] (and [Lemma] and [Example]) declarations. *)",
+      "type": "prose"
+    },
+    {
+      "start": 1615,
+      "end": 1681,
+      "content": "\n\nTheorem plus_2_2_is_4 :\n  2 + 2 = 4.\nProof. reflexivity.  Qed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 1681,
+      "end": 1864,
+      "content": "(** But propositions can be used in other ways.  For example, we\n    can give a name to a proposition using a [Definition], just as we\n    give names to other kinds of expressions. *)",
+      "type": "prose"
+    },
+    {
+      "start": 1864,
+      "end": 1935,
+      "content": "\n\nDefinition plus_claim : Prop := 2 + 2 = 4.\nCheck plus_claim : Prop.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 1935,
+      "end": 2078,
+      "content": "(** We can later use this name in any situation where a proposition is\n    expected -- for example, as the claim in a [Theorem] declaration. *)",
+      "type": "prose"
+    },
+    {
+      "start": 2078,
+      "end": 2150,
+      "content": "\n\nTheorem plus_claim_is_true :\n  plus_claim.\nProof. reflexivity.  Qed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 2150,
+      "end": 2292,
+      "content": "(** We can also write _parameterized_ propositions -- that is,\n    functions that take arguments of some type and return a\n    proposition. *)",
+      "type": "prose"
+    },
+    {
+      "start": 2292,
+      "end": 2294,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 2294,
+      "end": 2432,
+      "content": "(** For instance, the following function takes a number\n    and returns a proposition asserting that this number is equal to\n    three: *)",
+      "type": "prose"
+    },
+    {
+      "start": 2432,
+      "end": 2514,
+      "content": "\n\nDefinition is_three (n : nat) : Prop :=\n  n = 3.\nCheck is_three : nat -> Prop.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 2514,
+      "end": 2732,
+      "content": "(** In Rocq, functions that return propositions are said to define\n    _properties_ of their arguments.\n\n    For instance, here's a (polymorphic) property defining the\n    familiar notion of an _injective function_. *)",
+      "type": "prose"
+    },
+    {
+      "start": 2732,
+      "end": 2911,
+      "content": "\n\nDefinition injective {A B} (f : A -> B) : Prop :=\n  forall x y : A, f x = f y -> x = y.\n\nLemma succ_inj : injective S.\nProof.\n  intros x y H. injection H as H1. apply H1.\nQed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 2911,
+      "end": 3220,
+      "content": "(** The familiar equality operator [=] is a (binary) function that returns\n    a [Prop].\n\n    The expression [n = m] is syntactic sugar for [eq n m] (defined in\n    Rocq's standard library using the [Notation] mechanism).\n\n    Because [eq] can be used with elements of any type, it is also\n    polymorphic: *)",
+      "type": "prose"
+    },
+    {
+      "start": 3220,
+      "end": 3268,
+      "content": "\n\nCheck @eq : forall A : Type, A -> A -> Prop.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 3268,
+      "end": 3481,
+      "content": "(** (Notice that we wrote [@eq] instead of [eq]: The type\n    argument [A] to [eq] is declared as implicit, and we need to turn\n    off the inference of this implicit argument to see the full type\n    of [eq].) *)",
+      "type": "prose"
+    },
+    {
+      "start": 3481,
+      "end": 3483,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 3483,
+      "end": 3554,
+      "content": "(* ################################################################# *)",
+      "type": "comment"
+    },
+    {
+      "start": 3554,
+      "end": 3555,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 3555,
+      "end": 3583,
+      "content": "(** * Logical Connectives *)",
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "start": 3583,
+      "end": 3585,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 3585,
+      "end": 3656,
+      "content": "(* ================================================================= *)",
+      "type": "comment"
+    },
+    {
+      "start": 3656,
+      "end": 3657,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 3657,
+      "end": 3678,
+      "content": "(** ** Conjunction *)",
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "start": 3678,
+      "end": 3680,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 3680,
+      "end": 3836,
+      "content": "(** The _conjunction_, or _logical and_, of propositions [A] and [B] is\n    written [A /\\ B]; it represents the claim that both [A] and [B] are\n    true. *)",
+      "type": "prose"
+    },
+    {
+      "start": 3836,
+      "end": 3885,
+      "content": "\n\nExample and_example : 3 + 4 = 7 /\\ 2 * 2 = 4.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 3885,
+      "end": 4020,
+      "content": "(** To prove a conjunction, start with the [split] tactic.  This will\n    generate two subgoals, one for each part of the statement: *)",
+      "type": "prose"
+    },
+    {
+      "start": 4020,
+      "end": 4042,
+      "content": "\n\nProof.\n  split.\n  - ",
+      "type": "code"
+    },
+    {
+      "start": 4042,
+      "end": 4057,
+      "content": "(* 3 + 4 = 7 *)",
+      "type": "comment"
+    },
+    {
+      "start": 4057,
+      "end": 4075,
+      "content": " reflexivity.\n  - ",
+      "type": "code"
+    },
+    {
+      "start": 4075,
+      "end": 4090,
+      "content": "(* 2 * 2 = 4 *)",
+      "type": "comment"
+    },
+    {
+      "start": 4090,
+      "end": 4110,
+      "content": " reflexivity.\nQed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 4110,
+      "end": 4321,
+      "content": "(** For any propositions [A] and [B], if we assume that [A] and [B]\n    are each true individually, we can conclude that [A /\\ B] is also\n    true.  The Rocq library provides a function [conj] that does this. *)",
+      "type": "prose"
+    },
+    {
+      "start": 4321,
+      "end": 4375,
+      "content": "\n\nCheck @conj : forall A B : Prop, A -> B -> A /\\ B.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 4375,
+      "end": 4594,
+      "content": "(** Since applying a theorem with hypotheses to some goal has the\n    effect of generating as many subgoals as there are hypotheses for\n    that theorem, we can apply [conj] to achieve the same effect as\n    [split]. *)",
+      "type": "prose"
+    },
+    {
+      "start": 4594,
+      "end": 4668,
+      "content": "\n\nExample and_example' : 3 + 4 = 7 /\\ 2 * 2 = 4.\nProof.\n  apply conj.\n  - ",
+      "type": "code"
+    },
+    {
+      "start": 4668,
+      "end": 4683,
+      "content": "(* 3 + 4 = 7 *)",
+      "type": "comment"
+    },
+    {
+      "start": 4683,
+      "end": 4701,
+      "content": " reflexivity.\n  - ",
+      "type": "code"
+    },
+    {
+      "start": 4701,
+      "end": 4716,
+      "content": "(* 2 + 2 = 4 *)",
+      "type": "comment"
+    },
+    {
+      "start": 4716,
+      "end": 4736,
+      "content": " reflexivity.\nQed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 4736,
+      "end": 4787,
+      "content": "(** **** Exercise: 2 stars, standard (plus_is_O) *)",
+      "type": "exercise_start",
+      "name": "plus_is_O",
+      "stars": 2,
+      "category": "standard"
+    },
+    {
+      "start": 4787,
+      "end": 4867,
+      "content": "\n\nExample plus_is_O :\n  forall n m : nat, n + m = 0 -> n = 0 /\\ m = 0.\nProof.\n  ",
+      "type": "code",
+      "declarations": [
+        "plus_is_O"
+      ]
+    },
+    {
+      "start": 4867,
+      "end": 4885,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 4885,
+      "end": 4896,
+      "content": " Admitted.\n",
+      "type": "code"
+    },
+    {
+      "start": 4896,
+      "end": 4905,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 4905,
+      "end": 4907,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 4907,
+      "end": 5113,
+      "content": "(** So much for proving conjunctive statements.  To go in the other\n    direction -- i.e., to _use_ a conjunctive hypothesis to help prove\n    something else -- we can use our good old [destruct] tactic. *)",
+      "type": "prose"
+    },
+    {
+      "start": 5113,
+      "end": 5115,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 5115,
+      "end": 5386,
+      "content": "(** When the current proof context contains a hypothesis [H] of the\n    form [A /\\ B], writing [destruct H as [HA HB]] will remove [H]\n    from the context and replace it with two new hypotheses: [HA],\n    stating that [A] is true, and [HB], stating that [B] is true.  *)",
+      "type": "prose"
+    },
+    {
+      "start": 5386,
+      "end": 5467,
+      "content": "\n\nLemma and_example2 :\n  forall n m : nat, n = 0 /\\ m = 0 -> n + m = 0.\nProof.\n  ",
+      "type": "code"
+    },
+    {
+      "start": 5467,
+      "end": 5488,
+      "content": "(* WORKED IN CLASS *)",
+      "type": "comment"
+    },
+    {
+      "start": 5488,
+      "end": 5577,
+      "content": "\n  intros n m H.\n  destruct H as [Hn Hm].\n  rewrite Hn. rewrite Hm.\n  reflexivity.\nQed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 5577,
+      "end": 5712,
+      "content": "(** As usual, we can also destruct [H] right at the point where we\n    introduce it, instead of introducing and then destructing it: *)",
+      "type": "prose"
+    },
+    {
+      "start": 5712,
+      "end": 5861,
+      "content": "\n\nLemma and_example2' :\n  forall n m : nat, n = 0 /\\ m = 0 -> n + m = 0.\nProof.\n  intros n m [Hn Hm].\n  rewrite Hn. rewrite Hm.\n  reflexivity.\nQed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 5861,
+      "end": 6052,
+      "content": "(** You may wonder why we bothered packing the two hypotheses [n = 0] and\n    [m = 0] into a single conjunction, since we could also have stated the\n    theorem with two separate premises: *)",
+      "type": "prose"
+    },
+    {
+      "start": 6052,
+      "end": 6200,
+      "content": "\n\nLemma and_example2'' :\n  forall n m : nat, n = 0 -> m = 0 -> n + m = 0.\nProof.\n  intros n m Hn Hm.\n  rewrite Hn. rewrite Hm.\n  reflexivity.\nQed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 6200,
+      "end": 6480,
+      "content": "(** For this specific theorem, both formulations are fine.  But\n    it's important to understand how to work with conjunctive\n    hypotheses because conjunctions often arise from intermediate\n    steps in proofs, especially in larger developments.  Here's a\n    simple example: *)",
+      "type": "prose"
+    },
+    {
+      "start": 6480,
+      "end": 6652,
+      "content": "\n\nLemma and_example3 :\n  forall n m : nat, n + m = 0 -> n * m = 0.\nProof.\n  intros n m H.\n  apply plus_is_O in H.\n  destruct H as [Hn Hm].\n  rewrite Hn. reflexivity.\nQed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 6652,
+      "end": 6959,
+      "content": "(** Another common situation is that we know [A /\\ B] but in some\n    context we need just [A] or just [B].  In such cases we can do a\n    [destruct] (possibly implicitly, as part of an [intros]) and use\n    an underscore pattern [_] to indicate that the unneeded conjunct\n    should just be thrown away. *)",
+      "type": "prose"
+    },
+    {
+      "start": 6959,
+      "end": 7079,
+      "content": "\n\nLemma proj1 : forall P Q : Prop,\n  P /\\ Q -> P.\nProof.\n  intros P Q HPQ.\n  destruct HPQ as [HP _].\n  apply HP.  Qed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 7079,
+      "end": 7135,
+      "content": "(** **** Exercise: 1 star, standard, optional (proj2) *)",
+      "type": "exercise_start",
+      "name": "proj2",
+      "stars": 1,
+      "category": "optional"
+    },
+    {
+      "start": 7135,
+      "end": 7193,
+      "content": "\nLemma proj2 : forall P Q : Prop,\n  P /\\ Q -> Q.\nProof.\n  ",
+      "type": "code",
+      "declarations": [
+        "proj2"
+      ]
+    },
+    {
+      "start": 7193,
+      "end": 7211,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 7211,
+      "end": 7222,
+      "content": " Admitted.\n",
+      "type": "code"
+    },
+    {
+      "start": 7222,
+      "end": 7231,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 7231,
+      "end": 7233,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 7233,
+      "end": 7460,
+      "content": "(** Finally, we sometimes need to rearrange the order of conjunctions\n    and/or the grouping of multi-way conjunctions. We can see this\n    at work in the proofs of the following commutativity and\n    associativity theorems *)",
+      "type": "prose"
+    },
+    {
+      "start": 7460,
+      "end": 7566,
+      "content": "\n\nTheorem and_commut : forall P Q : Prop,\n  P /\\ Q -> Q /\\ P.\nProof.\n  intros P Q [HP HQ].\n  split.\n    - ",
+      "type": "code"
+    },
+    {
+      "start": 7566,
+      "end": 7576,
+      "content": "(* left *)",
+      "type": "comment"
+    },
+    {
+      "start": 7576,
+      "end": 7593,
+      "content": " apply HQ.\n    - ",
+      "type": "code"
+    },
+    {
+      "start": 7593,
+      "end": 7604,
+      "content": "(* right *)",
+      "type": "comment"
+    },
+    {
+      "start": 7604,
+      "end": 7622,
+      "content": " apply HP.  Qed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 7622,
+      "end": 7872,
+      "content": "(** **** Exercise: 1 star, standard (and_assoc)\n\n    In the following proof of associativity, notice how the _nested_\n    [intros] pattern breaks the hypothesis [H : P /\\ (Q /\\ R)] down into\n    [HP : P], [HQ : Q], and [HR : R].  Finish the proof. *)",
+      "type": "exercise_start",
+      "name": "and_assoc",
+      "stars": 1,
+      "category": "standard"
+    },
+    {
+      "start": 7872,
+      "end": 7987,
+      "content": "\n\nTheorem and_assoc : forall P Q R : Prop,\n  P /\\ (Q /\\ R) -> (P /\\ Q) /\\ R.\nProof.\n  intros P Q R [HP [HQ HR]].\n  ",
+      "type": "code",
+      "declarations": [
+        "and_assoc"
+      ]
+    },
+    {
+      "start": 7987,
+      "end": 8005,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 8005,
+      "end": 8016,
+      "content": " Admitted.\n",
+      "type": "code"
+    },
+    {
+      "start": 8016,
+      "end": 8025,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 8025,
+      "end": 8027,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 8027,
+      "end": 8215,
+      "content": "(** The infix notation [/\\] is actually just syntactic sugar for\n    [and A B].  That is, [and] is a Rocq operator that takes two\n    propositions as arguments and yields a proposition. *)",
+      "type": "prose"
+    },
+    {
+      "start": 8215,
+      "end": 8252,
+      "content": "\n\nCheck and : Prop -> Prop -> Prop.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 8252,
+      "end": 8323,
+      "content": "(* ================================================================= *)",
+      "type": "comment"
+    },
+    {
+      "start": 8323,
+      "end": 8324,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 8324,
+      "end": 8345,
+      "content": "(** ** Disjunction *)",
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "start": 8345,
+      "end": 8347,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 8347,
+      "end": 8574,
+      "content": "(** Another important connective is the _disjunction_, or _logical or_,\n    of two propositions: [A \\/ B] is true when either [A] or [B] is.\n    This infix notation stands for [or A B], where\n    [or : Prop -> Prop -> Prop]. *)",
+      "type": "prose"
+    },
+    {
+      "start": 8574,
+      "end": 8576,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 8576,
+      "end": 8792,
+      "content": "(** To use a disjunctive hypothesis in a proof, we proceed by case\n    analysis -- which, as with other data types like [nat], can be done\n    explicitly with [destruct] or implicitly with an [intros]\n    pattern: *)",
+      "type": "prose"
+    },
+    {
+      "start": 8792,
+      "end": 8871,
+      "content": "\n\nLemma factor_is_O:\n  forall n m : nat, n = 0 \\/ m = 0 -> n * m = 0.\nProof.\n  ",
+      "type": "code"
+    },
+    {
+      "start": 8871,
+      "end": 8953,
+      "content": "(* This intro pattern implicitly does case analysis on\n     [n = 0 \\/ m = 0]... *)",
+      "type": "comment"
+    },
+    {
+      "start": 8953,
+      "end": 8982,
+      "content": "\n  intros n m [Hn | Hm].\n  - ",
+      "type": "code"
+    },
+    {
+      "start": 8982,
+      "end": 9001,
+      "content": "(* Here, [n = 0] *)",
+      "type": "comment"
+    },
+    {
+      "start": 9001,
+      "end": 9035,
+      "content": "\n    rewrite Hn. reflexivity.\n  - ",
+      "type": "code"
+    },
+    {
+      "start": 9035,
+      "end": 9054,
+      "content": "(* Here, [m = 0] *)",
+      "type": "comment"
+    },
+    {
+      "start": 9054,
+      "end": 9115,
+      "content": "\n    rewrite Hm. rewrite <- mult_n_O.\n    reflexivity.\nQed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 9115,
+      "end": 9515,
+      "content": "(** We can see in this example that, when we perform case\n    analysis on a disjunction [A \\/ B], we must separately discharge\n    two proof obligations, each showing that the conclusion holds\n    under a different assumption -- [A] in the first subgoal and [B]\n    in the second.\n\n    The case analysis pattern [[Hn | Hm]] allows us to name the\n    hypotheses that are generated for the subgoals. *)",
+      "type": "prose"
+    },
+    {
+      "start": 9515,
+      "end": 9517,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 9517,
+      "end": 9851,
+      "content": "(** Conversely, to show that a disjunction holds, it suffices to show\n    that one of its sides holds. This can be done via the tactics\n    [left] and [right].  As their names imply, the first one requires\n    proving the left side of the disjunction, while the second\n    requires proving the right side.  Here is a trivial use... *)",
+      "type": "prose"
+    },
+    {
+      "start": 9851,
+      "end": 9954,
+      "content": "\n\nLemma or_intro_l : forall A B : Prop, A -> A \\/ B.\nProof.\n  intros A B HA.\n  left.\n  apply HA.\nQed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 9954,
+      "end": 10051,
+      "content": "(** ... and here is a slightly more interesting example requiring both\n    [left] and [right]: *)",
+      "type": "prose"
+    },
+    {
+      "start": 10051,
+      "end": 10126,
+      "content": "\n\nLemma zero_or_succ :\n  forall n : nat, n = 0 \\/ n = S (pred n).\nProof.\n  ",
+      "type": "code"
+    },
+    {
+      "start": 10126,
+      "end": 10147,
+      "content": "(* WORKED IN CLASS *)",
+      "type": "comment"
+    },
+    {
+      "start": 10147,
+      "end": 10217,
+      "content": "\n  intros [|n'].\n  - left. reflexivity.\n  - right. reflexivity.\nQed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 10217,
+      "end": 10268,
+      "content": "(** **** Exercise: 2 stars, standard (mult_is_O) *)",
+      "type": "exercise_start",
+      "name": "mult_is_O",
+      "stars": 2,
+      "category": "standard"
+    },
+    {
+      "start": 10268,
+      "end": 10339,
+      "content": "\nLemma mult_is_O :\n  forall n m, n * m = 0 -> n = 0 \\/ m = 0.\nProof.\n  ",
+      "type": "code",
+      "declarations": [
+        "mult_is_O"
+      ]
+    },
+    {
+      "start": 10339,
+      "end": 10357,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 10357,
+      "end": 10368,
+      "content": " Admitted.\n",
+      "type": "code"
+    },
+    {
+      "start": 10368,
+      "end": 10377,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 10377,
+      "end": 10379,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 10379,
+      "end": 10429,
+      "content": "(** **** Exercise: 1 star, standard (or_commut) *)",
+      "type": "exercise_start",
+      "name": "or_commut",
+      "stars": 1,
+      "category": "standard"
+    },
+    {
+      "start": 10429,
+      "end": 10499,
+      "content": "\nTheorem or_commut : forall P Q : Prop,\n  P \\/ Q  -> Q \\/ P.\nProof.\n  ",
+      "type": "code",
+      "declarations": [
+        "or_commut"
+      ]
+    },
+    {
+      "start": 10499,
+      "end": 10517,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 10517,
+      "end": 10528,
+      "content": " Admitted.\n",
+      "type": "code"
+    },
+    {
+      "start": 10528,
+      "end": 10537,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 10537,
+      "end": 10539,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 10539,
+      "end": 10610,
+      "content": "(* ================================================================= *)",
+      "type": "comment"
+    },
+    {
+      "start": 10610,
+      "end": 10611,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 10611,
+      "end": 10643,
+      "content": "(** ** Falsehood and Negation *)",
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "start": 10643,
+      "end": 10645,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 10645,
+      "end": 10991,
+      "content": "(** Up to this point, we have mostly been concerned with proving\n    \"positive\" statements -- addition is commutative, appending lists\n    is associative, etc.  We are sometimes also interested in negative\n    results, demonstrating that some proposition is _not_ true. Such\n    statements are expressed with the logical negation operator [~]. *)",
+      "type": "prose"
+    },
+    {
+      "start": 10991,
+      "end": 10993,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 10993,
+      "end": 11283,
+      "content": "(** To see how negation works, recall the _principle of explosion_\n    from the [Tactics] chapter, which asserts that, if we assume a\n    contradiction, then any other proposition can be derived.\n\n    Following this intuition, we could define [~ P] (\"not [P]\") as\n    [forall Q, P -> Q]. *)",
+      "type": "prose"
+    },
+    {
+      "start": 11283,
+      "end": 11285,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 11285,
+      "end": 11481,
+      "content": "(** Rocq actually makes an equivalent but slightly different choice,\n    defining [~ P] as [P -> False], where [False] is a specific\n    un-provable proposition defined in the standard library. *)",
+      "type": "prose"
+    },
+    {
+      "start": 11481,
+      "end": 11634,
+      "content": "\n\nModule NotPlayground.\n\nDefinition not (P:Prop) := P -> False.\n\nCheck not : Prop -> Prop.\n\nNotation \"~ x\" := (not x) : type_scope.\n\nEnd NotPlayground.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 11634,
+      "end": 11831,
+      "content": "(** Since [False] is a contradictory proposition, the principle of\n    explosion also applies to it. If we can get [False] into the context,\n    we can use [destruct] on it to complete any goal: *)",
+      "type": "prose"
+    },
+    {
+      "start": 11831,
+      "end": 11945,
+      "content": "\n\nTheorem ex_falso_quodlibet : forall (P:Prop),\n  False -> P.\nProof.\n  intros P contra.\n  destruct contra.  Qed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 11945,
+      "end": 12112,
+      "content": "(** The Latin _ex falso quodlibet_ means, literally, \"from falsehood\n    follows whatever you like\"; this is another common name for the\n    principle of explosion. *)",
+      "type": "prose"
+    },
+    {
+      "start": 12112,
+      "end": 12114,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 12114,
+      "end": 12420,
+      "content": "(** **** Exercise: 2 stars, standard, optional (not_implies_our_not)\n\n    Show that Rocq's definition of negation implies the intuitive one\n    mentioned above.\n\n    Hint: While getting accustomed to Rocq's definition of [not], you might\n    find it helpful to [unfold not] near the beginning of proofs. *)",
+      "type": "exercise_start",
+      "name": "not_implies_our_not",
+      "stars": 2,
+      "category": "optional"
+    },
+    {
+      "start": 12420,
+      "end": 12514,
+      "content": "\n\nTheorem not_implies_our_not : forall (P:Prop),\n  ~ P -> (forall (Q:Prop), P -> Q).\nProof.\n  ",
+      "type": "code",
+      "declarations": [
+        "not_implies_our_not"
+      ]
+    },
+    {
+      "start": 12514,
+      "end": 12532,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 12532,
+      "end": 12543,
+      "content": " Admitted.\n",
+      "type": "code"
+    },
+    {
+      "start": 12543,
+      "end": 12552,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 12552,
+      "end": 12554,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 12554,
+      "end": 12658,
+      "content": "(** Inequality is a very common form of negated statement, so there is a\n    special notation for it: *)",
+      "type": "prose"
+    },
+    {
+      "start": 12658,
+      "end": 12707,
+      "content": "\n\nNotation \"x <> y\" := (~(x = y)) : type_scope.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 12707,
+      "end": 12726,
+      "content": "(** For example: *)",
+      "type": "prose"
+    },
+    {
+      "start": 12726,
+      "end": 12768,
+      "content": "\n\nTheorem zero_not_one : 0 <> 1.\nProof.\n  ",
+      "type": "code"
+    },
+    {
+      "start": 12768,
+      "end": 13015,
+      "content": "(** The proposition [0 <> 1] is exactly the same as\n      [~(0 = 1)] -- that is, [not (0 = 1)] -- which unfolds to\n      [(0 = 1) -> False]. (We use [unfold not] explicitly here,\n      to illustrate that point, but generally it can be omitted.) *)",
+      "type": "prose"
+    },
+    {
+      "start": 13015,
+      "end": 13032,
+      "content": "\n  unfold not.\n  ",
+      "type": "code"
+    },
+    {
+      "start": 13032,
+      "end": 13107,
+      "content": "(** To prove an inequality, we may assume the opposite\n      equality... *)",
+      "type": "prose"
+    },
+    {
+      "start": 13107,
+      "end": 13127,
+      "content": "\n  intros contra.\n  ",
+      "type": "code"
+    },
+    {
+      "start": 13127,
+      "end": 13314,
+      "content": "(** ... and deduce a contradiction from it. Here, the\n      equality [O = S O] contradicts the disjointness of\n      constructors [O] and [S], so [discriminate] takes care\n      of it. *)",
+      "type": "prose"
+    },
+    {
+      "start": 13314,
+      "end": 13344,
+      "content": "\n  discriminate contra.\nQed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 13344,
+      "end": 13660,
+      "content": "(** It takes a little practice to get used to working with negation in Rocq.\n    Even though _you_ may see perfectly well why a claim involving\n    negation holds, it can be a little tricky at first to see how to make\n    Rocq understand it!\n\n    Here are proofs of a few familiar facts to help get you warmed up. *)",
+      "type": "prose"
+    },
+    {
+      "start": 13660,
+      "end": 13829,
+      "content": "\n\nTheorem not_False :\n  ~ False.\nProof.\n  unfold not. intros H. destruct H. Qed.\n\nTheorem contradiction_implies_anything : forall P Q : Prop,\n  (P /\\ ~P) -> Q.\nProof.\n  ",
+      "type": "code"
+    },
+    {
+      "start": 13829,
+      "end": 13850,
+      "content": "(* WORKED IN CLASS *)",
+      "type": "comment"
+    },
+    {
+      "start": 13850,
+      "end": 13991,
+      "content": "\n  intros P Q [HP HNP]. unfold not in HNP.\n  apply HNP in HP. destruct HP.  Qed.\n\nTheorem double_neg : forall P : Prop,\n  P -> ~~P.\nProof.\n  ",
+      "type": "code"
+    },
+    {
+      "start": 13991,
+      "end": 14012,
+      "content": "(* WORKED IN CLASS *)",
+      "type": "comment"
+    },
+    {
+      "start": 14012,
+      "end": 14074,
+      "content": "\n  intros P H. unfold not. intros G. apply G. apply H.  Qed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 14074,
+      "end": 14252,
+      "content": "(** **** Exercise: 2 stars, advanced, optional (double_neg_informal)\n\n    Write an _informal_ proof of [double_neg]:\n\n   _Theorem_: [P] implies [~~P], for any proposition [P]. *)",
+      "type": "exercise_start",
+      "name": "double_neg_informal",
+      "stars": 2,
+      "category": "optional"
+    },
+    {
+      "start": 14252,
+      "end": 14254,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 14254,
+      "end": 14272,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 14272,
+      "end": 14274,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 14274,
+      "end": 14313,
+      "content": "(* Do not modify the following line: *)",
+      "type": "comment"
+    },
+    {
+      "start": 14313,
+      "end": 14393,
+      "content": "\nDefinition manual_grade_for_double_neg_informal : option (nat*string) := None.\n",
+      "type": "code",
+      "declarations": [
+        "manual_grade_for_double_neg_informal"
+      ]
+    },
+    {
+      "start": 14393,
+      "end": 14402,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 14402,
+      "end": 14404,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 14404,
+      "end": 14478,
+      "content": "(** **** Exercise: 1 star, standard, especially useful (contrapositive) *)",
+      "type": "heading",
+      "level": 4
+    },
+    {
+      "start": 14478,
+      "end": 14560,
+      "content": "\nTheorem contrapositive : forall (P Q : Prop),\n  (P -> Q) -> (~Q -> ~P).\nProof.\n  ",
+      "type": "code"
+    },
+    {
+      "start": 14560,
+      "end": 14578,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 14578,
+      "end": 14589,
+      "content": " Admitted.\n",
+      "type": "code"
+    },
+    {
+      "start": 14589,
+      "end": 14598,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 14598,
+      "end": 14600,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 14600,
+      "end": 14664,
+      "content": "(** **** Exercise: 1 star, standard (not_both_true_and_false) *)",
+      "type": "exercise_start",
+      "name": "not_both_true_and_false",
+      "stars": 1,
+      "category": "standard"
+    },
+    {
+      "start": 14664,
+      "end": 14740,
+      "content": "\nTheorem not_both_true_and_false : forall P : Prop,\n  ~ (P /\\ ~P).\nProof.\n  ",
+      "type": "code",
+      "declarations": [
+        "not_both_true_and_false"
+      ]
+    },
+    {
+      "start": 14740,
+      "end": 14758,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 14758,
+      "end": 14769,
+      "content": " Admitted.\n",
+      "type": "code"
+    },
+    {
+      "start": 14769,
+      "end": 14778,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 14778,
+      "end": 14780,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 14780,
+      "end": 14933,
+      "content": "(** **** Exercise: 1 star, advanced (not_PNP_informal)\n\n    Write an informal proof (in English) of the proposition [forall P\n    : Prop, ~(P /\\ ~P)]. *)",
+      "type": "exercise_start",
+      "name": "not_PNP_informal",
+      "stars": 1,
+      "category": "advanced"
+    },
+    {
+      "start": 14933,
+      "end": 14935,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 14935,
+      "end": 14953,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 14953,
+      "end": 14955,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 14955,
+      "end": 14994,
+      "content": "(* Do not modify the following line: *)",
+      "type": "comment"
+    },
+    {
+      "start": 14994,
+      "end": 15071,
+      "content": "\nDefinition manual_grade_for_not_PNP_informal : option (nat*string) := None.\n",
+      "type": "code",
+      "declarations": [
+        "manual_grade_for_not_PNP_informal"
+      ]
+    },
+    {
+      "start": 15071,
+      "end": 15080,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 15080,
+      "end": 15082,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 15082,
+      "end": 15475,
+      "content": "(** **** Exercise: 2 stars, standard (de_morgan_not_or)\n\n    _De Morgan's Laws_, named for Augustus De Morgan, describe how\n    negation interacts with conjunction and disjunction.  The\n    following law says that \"the negation of a disjunction is the\n    conjunction of the negations.\" There is a dual law\n    [de_morgan_not_and_not] to which we will return at the end of this\n    chapter. *)",
+      "type": "exercise_start",
+      "name": "de_morgan_not_or",
+      "stars": 2,
+      "category": "standard"
+    },
+    {
+      "start": 15475,
+      "end": 15561,
+      "content": "\nTheorem de_morgan_not_or : forall (P Q : Prop),\n    ~ (P \\/ Q) -> ~P /\\ ~Q.\nProof.\n  ",
+      "type": "code",
+      "declarations": [
+        "de_morgan_not_or"
+      ]
+    },
+    {
+      "start": 15561,
+      "end": 15579,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 15579,
+      "end": 15590,
+      "content": " Admitted.\n",
+      "type": "code"
+    },
+    {
+      "start": 15590,
+      "end": 15599,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 15599,
+      "end": 15601,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 15601,
+      "end": 15786,
+      "content": "(** **** Exercise: 1 star, standard, optional (not_S_inverse_pred)\n\n    Since we are working with natural numbers, we can disprove that\n    [S] and [pred] are inverses of each other: *)",
+      "type": "exercise_start",
+      "name": "not_S_inverse_pred",
+      "stars": 1,
+      "category": "optional"
+    },
+    {
+      "start": 15786,
+      "end": 15852,
+      "content": "\nLemma not_S_pred_n : ~(forall n : nat, S (pred n) = n).\nProof.\n  ",
+      "type": "code",
+      "declarations": [
+        "not_S_pred_n"
+      ]
+    },
+    {
+      "start": 15852,
+      "end": 15870,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 15870,
+      "end": 15881,
+      "content": " Admitted.\n",
+      "type": "code"
+    },
+    {
+      "start": 15881,
+      "end": 15890,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 15890,
+      "end": 15892,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 15892,
+      "end": 16367,
+      "content": "(** Since inequality involves a negation, it also requires a little\n    practice to be able to work with it fluently.  Here is one useful\n    trick.\n\n    If you are trying to prove a goal that is nonsensical (e.g., the\n    goal state is [false = true]), apply [ex_falso_quodlibet] to\n    change the goal to [False].\n\n    This makes it easier to use assumptions of the form [~P] that may\n    be available in the context -- in particular, assumptions of the\n    form [x<>y]. *)",
+      "type": "prose"
+    },
+    {
+      "start": 16367,
+      "end": 16484,
+      "content": "\n\nTheorem not_true_is_false : forall b : bool,\n  b <> true -> b = false.\nProof.\n  intros b H. destruct b eqn:HE.\n  - ",
+      "type": "code"
+    },
+    {
+      "start": 16484,
+      "end": 16498,
+      "content": "(* b = true *)",
+      "type": "comment"
+    },
+    {
+      "start": 16498,
+      "end": 16580,
+      "content": "\n    unfold not in H.\n    apply ex_falso_quodlibet.\n    apply H. reflexivity.\n  - ",
+      "type": "code"
+    },
+    {
+      "start": 16580,
+      "end": 16595,
+      "content": "(* b = false *)",
+      "type": "comment"
+    },
+    {
+      "start": 16595,
+      "end": 16619,
+      "content": "\n    reflexivity.\nQed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 16619,
+      "end": 16749,
+      "content": "(** Since reasoning with [ex_falso_quodlibet] is quite common, Rocq\n    provides a built-in tactic, [exfalso], for applying it. *)",
+      "type": "prose"
+    },
+    {
+      "start": 16749,
+      "end": 16857,
+      "content": "\n\nTheorem not_true_is_false' : forall b : bool,\n  b <> true -> b = false.\nProof.\n  intros [] H.             ",
+      "type": "code"
+    },
+    {
+      "start": 16857,
+      "end": 16895,
+      "content": "(* note implicit [destruct b] here! *)",
+      "type": "comment"
+    },
+    {
+      "start": 16895,
+      "end": 16900,
+      "content": "\n  - ",
+      "type": "code"
+    },
+    {
+      "start": 16900,
+      "end": 16914,
+      "content": "(* b = true *)",
+      "type": "comment"
+    },
+    {
+      "start": 16914,
+      "end": 16963,
+      "content": "\n    unfold not in H.\n    exfalso.               ",
+      "type": "code"
+    },
+    {
+      "start": 16963,
+      "end": 16973,
+      "content": "(* <=== *)",
+      "type": "comment"
+    },
+    {
+      "start": 16973,
+      "end": 17004,
+      "content": "\n    apply H. reflexivity.\n  - ",
+      "type": "code"
+    },
+    {
+      "start": 17004,
+      "end": 17019,
+      "content": "(* b = false *)",
+      "type": "comment"
+    },
+    {
+      "start": 17019,
+      "end": 17039,
+      "content": " reflexivity.\nQed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 17039,
+      "end": 17225,
+      "content": "(** **** Exercise: 2 stars, standard, optional (S_pred_not_zero)\n\n    We can also prove that for non-negative natural numbers\n    the successor function is the inverse of predecessor. *)",
+      "type": "exercise_start",
+      "name": "S_pred_not_zero",
+      "stars": 2,
+      "category": "optional"
+    },
+    {
+      "start": 17225,
+      "end": 17294,
+      "content": "\nLemma S_pred_not_zero : forall n, n<>0 -> S (pred n) = n.\nProof.\n   ",
+      "type": "code",
+      "declarations": [
+        "S_pred_not_zero"
+      ]
+    },
+    {
+      "start": 17294,
+      "end": 17312,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 17312,
+      "end": 17323,
+      "content": " Admitted.\n",
+      "type": "code"
+    },
+    {
+      "start": 17323,
+      "end": 17332,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 17332,
+      "end": 17334,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 17334,
+      "end": 17405,
+      "content": "(* ================================================================= *)",
+      "type": "comment"
+    },
+    {
+      "start": 17405,
+      "end": 17406,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 17406,
+      "end": 17421,
+      "content": "(** ** Truth *)",
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "start": 17421,
+      "end": 17423,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 17423,
+      "end": 17633,
+      "content": "(** Besides [False], Rocq's standard library also defines [True], a\n    proposition that is trivially true. To prove it, we use the\n    constant [I : True], which is also defined in the standard\n    library: *)",
+      "type": "prose"
+    },
+    {
+      "start": 17633,
+      "end": 17684,
+      "content": "\n\nLemma True_is_true : True.\nProof. apply I. Qed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 17684,
+      "end": 17914,
+      "content": "(** Unlike [False], which is used extensively, [True] is used\n    relatively rarely: it is trivial (and therefore uninteresting) to\n    prove as a goal, and it provides no useful information when it\n    appears as a hypothesis. *)",
+      "type": "prose"
+    },
+    {
+      "start": 17914,
+      "end": 17916,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 17916,
+      "end": 18273,
+      "content": "(** However, [True] can be quite useful when defining complex [Prop]s using\n    conditionals or as a parameter to higher-order [Prop]s. We'll come back\n    to this later.\n\n    For now, let's take a look at how we can use [True] and [False] to\n    achieve an effect similar to that of the [discriminate] tactic, without\n    literally using [discriminate]. *)",
+      "type": "prose"
+    },
+    {
+      "start": 18273,
+      "end": 18275,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 18275,
+      "end": 18566,
+      "content": "(** Pattern-matching lets us do different things for different\n    constructors.  If the result of applying two different\n    constructors were hypothetically equal, then we could use [match]\n    to convert an unprovable statement (like [False]) to one that is\n    provable (like [True]). *)",
+      "type": "prose"
+    },
+    {
+      "start": 18566,
+      "end": 18828,
+      "content": "\n\nDefinition disc_fn (n: nat) : Prop :=\n  match n with\n  | O => True\n  | S _ => False\n  end.\n\nTheorem disc_example : forall n, ~ (O = S n).\nProof.\n  intros n contra.\n  assert (H : disc_fn O). { simpl. apply I. }\n  rewrite contra in H. simpl in H. apply H.\nQed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 18828,
+      "end": 19108,
+      "content": "(** To generalize this to other constructors, we simply have to provide an\n    appropriate variant of [disc_fn]. To generalize it to other\n    conclusions, we can use [exfalso] to replace them with [False].\n\n    The built-in [discriminate] tactic takes care of all this for us. *)",
+      "type": "prose"
+    },
+    {
+      "start": 19108,
+      "end": 19110,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 19110,
+      "end": 19177,
+      "content": "(** **** Exercise: 2 stars, advanced, optional (nil_is_not_cons) *)",
+      "type": "exercise_start",
+      "name": "nil_is_not_cons",
+      "stars": 2,
+      "category": "optional"
+    },
+    {
+      "start": 19177,
+      "end": 19179,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 19179,
+      "end": 19290,
+      "content": "(** Use the same technique as above to show that [nil <> x :: xs].\n    Do not use the [discriminate] tactic. *)",
+      "type": "prose"
+    },
+    {
+      "start": 19290,
+      "end": 19378,
+      "content": "\n\nTheorem nil_is_not_cons : forall X (x : X) (xs : list X), ~ (nil = x :: xs).\nProof.\n  ",
+      "type": "code",
+      "declarations": [
+        "nil_is_not_cons"
+      ]
+    },
+    {
+      "start": 19378,
+      "end": 19396,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 19396,
+      "end": 19407,
+      "content": " Admitted.\n",
+      "type": "code"
+    },
+    {
+      "start": 19407,
+      "end": 19416,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 19416,
+      "end": 19418,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 19418,
+      "end": 19489,
+      "content": "(* ================================================================= *)",
+      "type": "comment"
+    },
+    {
+      "start": 19489,
+      "end": 19490,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 19490,
+      "end": 19519,
+      "content": "(** ** Logical Equivalence *)",
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "start": 19519,
+      "end": 19533,
+      "content": "\nPrint \"<->\".\n",
+      "type": "code"
+    },
+    {
+      "start": 19533,
+      "end": 19716,
+      "content": "(** The handy \"if and only if\" connective, which asserts that two\n    propositions have the same truth value, is simply the conjunction\n    of two implications.\n\n      Print \"<->\".\n*)",
+      "type": "prose"
+    },
+    {
+      "start": 19716,
+      "end": 19717,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 19717,
+      "end": 19885,
+      "content": "(* ===>\n     Notation \"A <-> B\" := (iff A B)\n\n     iff = fun A B : Prop => (A -> B) /\\ (B -> A)\n         : Prop -> Prop -> Prop\n\n     Arguments iff (A B)%type_scope  *)",
+      "type": "comment"
+    },
+    {
+      "start": 19885,
+      "end": 19959,
+      "content": "\n\nTheorem iff_sym : forall P Q : Prop,\n  (P <-> Q) -> (Q <-> P).\nProof.\n  ",
+      "type": "code"
+    },
+    {
+      "start": 19959,
+      "end": 19980,
+      "content": "(* WORKED IN CLASS *)",
+      "type": "comment"
+    },
+    {
+      "start": 19980,
+      "end": 20018,
+      "content": "\n  intros P Q [HAB HBA].\n  split.\n  - ",
+      "type": "code"
+    },
+    {
+      "start": 20018,
+      "end": 20026,
+      "content": "(* -> *)",
+      "type": "comment"
+    },
+    {
+      "start": 20026,
+      "end": 20042,
+      "content": " apply HBA.\n  - ",
+      "type": "code"
+    },
+    {
+      "start": 20042,
+      "end": 20050,
+      "content": "(* <- *)",
+      "type": "comment"
+    },
+    {
+      "start": 20050,
+      "end": 20163,
+      "content": " apply HAB.  Qed.\n\nLemma not_true_iff_false : forall b,\n  b <> true <-> b = false.\nProof.\n  intros b. split.\n  - ",
+      "type": "code"
+    },
+    {
+      "start": 20163,
+      "end": 20171,
+      "content": "(* -> *)",
+      "type": "comment"
+    },
+    {
+      "start": 20171,
+      "end": 20201,
+      "content": " apply not_true_is_false.\n  - ",
+      "type": "code"
+    },
+    {
+      "start": 20201,
+      "end": 20209,
+      "content": "(* <- *)",
+      "type": "comment"
+    },
+    {
+      "start": 20209,
+      "end": 20269,
+      "content": "\n    intros H. rewrite H. intros H'. discriminate H'.\nQed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 20269,
+      "end": 20424,
+      "content": "(** We can also use [apply] with an [<->] in either direction,\n    without explicitly thinking about the fact that it is really an\n    [and] underneath. *)",
+      "type": "prose"
+    },
+    {
+      "start": 20424,
+      "end": 20563,
+      "content": "\n\nLemma apply_iff_example1:\n  forall P Q R : Prop, (P <-> Q) -> (Q -> R) -> (P -> R).\nProof.\n  intros P Q R Hiff H HP. apply H. apply Hiff ",
+      "type": "code"
+    },
+    {
+      "start": 20563,
+      "end": 20575,
+      "content": "(* P -> Q *)",
+      "type": "comment"
+    },
+    {
+      "start": 20575,
+      "end": 20730,
+      "content": ". apply HP.\nQed.\n\nLemma apply_iff_example2:\n  forall P Q R : Prop, (P <-> Q) -> (P -> R) -> (Q -> R).\nProof.\n  intros P Q R Hiff H HQ. apply H. apply Hiff ",
+      "type": "code"
+    },
+    {
+      "start": 20730,
+      "end": 20742,
+      "content": "(* Q -> P *)",
+      "type": "comment"
+    },
+    {
+      "start": 20742,
+      "end": 20760,
+      "content": ". apply HQ.\nQed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 20760,
+      "end": 20952,
+      "content": "(** **** Exercise: 1 star, standard, optional (iff_properties)\n\n    Using the above proof that [<->] is symmetric ([iff_sym]) as\n    a guide, prove that it is also reflexive and transitive. *)",
+      "type": "exercise_start",
+      "name": "iff_properties",
+      "stars": 1,
+      "category": "optional"
+    },
+    {
+      "start": 20952,
+      "end": 21010,
+      "content": "\n\nTheorem iff_refl : forall P : Prop,\n  P <-> P.\nProof.\n  ",
+      "type": "code",
+      "declarations": [
+        "iff_refl"
+      ]
+    },
+    {
+      "start": 21010,
+      "end": 21028,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 21028,
+      "end": 21129,
+      "content": " Admitted.\n\nTheorem iff_trans : forall P Q R : Prop,\n  (P <-> Q) -> (Q <-> R) -> (P <-> R).\nProof.\n  ",
+      "type": "code",
+      "declarations": [
+        "iff_trans"
+      ]
+    },
+    {
+      "start": 21129,
+      "end": 21147,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 21147,
+      "end": 21158,
+      "content": " Admitted.\n",
+      "type": "code"
+    },
+    {
+      "start": 21158,
+      "end": 21167,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 21167,
+      "end": 21169,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 21169,
+      "end": 21234,
+      "content": "(** **** Exercise: 3 stars, standard (or_distributes_over_and) *)",
+      "type": "exercise_start",
+      "name": "or_distributes_over_and",
+      "stars": 3,
+      "category": "standard"
+    },
+    {
+      "start": 21234,
+      "end": 21341,
+      "content": "\nTheorem or_distributes_over_and : forall P Q R : Prop,\n  P \\/ (Q /\\ R) <-> (P \\/ Q) /\\ (P \\/ R).\nProof.\n  ",
+      "type": "code",
+      "declarations": [
+        "or_distributes_over_and"
+      ]
+    },
+    {
+      "start": 21341,
+      "end": 21359,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 21359,
+      "end": 21370,
+      "content": " Admitted.\n",
+      "type": "code"
+    },
+    {
+      "start": 21370,
+      "end": 21379,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 21379,
+      "end": 21381,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 21381,
+      "end": 21452,
+      "content": "(* ================================================================= *)",
+      "type": "comment"
+    },
+    {
+      "start": 21452,
+      "end": 21453,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 21453,
+      "end": 21494,
+      "content": "(** ** Setoids and Logical Equivalence *)",
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "start": 21494,
+      "end": 21496,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 21496,
+      "end": 21803,
+      "content": "(** Some of Rocq's tactics treat [iff] statements specially, avoiding some\n    low-level proof-state manipulation.  In particular, [rewrite] and\n    [reflexivity] can be used with [iff] statements, not just equalities.\n    To enable this behavior, we have to import the Rocq library that\n    supports it: *)",
+      "type": "prose"
+    },
+    {
+      "start": 21803,
+      "end": 21848,
+      "content": "\nFrom Stdlib Require Import Setoids.Setoid.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 21848,
+      "end": 22517,
+      "content": "(** A \"setoid\" is a set equipped with an equivalence relation -- that\n    is, a relation that is reflexive, symmetric, and transitive.  When two\n    elements of a set are equivalent according to the relation, [rewrite]\n    can be used to replace one by the other.\n\n    We've seen this already with the equality relation [=] in Rocq: when\n    [x = y], we can use [rewrite] to replace [x] with [y] or vice-versa.\n\n    Similarly, the logical equivalence relation [<->] is reflexive,\n    symmetric, and transitive, so we can use it to replace one part of a\n    proposition with another: if [P <-> Q], then we can use [rewrite] to\n    replace [P] with [Q], or vice-versa. *)",
+      "type": "prose"
+    },
+    {
+      "start": 22517,
+      "end": 22519,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 22519,
+      "end": 22716,
+      "content": "(** Here is a simple example demonstrating how these tactics work with\n    [iff].\n\n    First, let's prove a couple of basic iff equivalences. (For these\n    proofs we are not using setoids yet.) *)",
+      "type": "prose"
+    },
+    {
+      "start": 22716,
+      "end": 23161,
+      "content": "\n\nLemma mul_eq_0 : forall n m, n * m = 0 <-> n = 0 \\/ m = 0.\nProof.\n  split.\n  - apply mult_is_O.\n  - apply factor_is_O.\nQed.\n\nTheorem or_assoc :\n  forall P Q R : Prop, P \\/ (Q \\/ R) <-> (P \\/ Q) \\/ R.\nProof.\n  intros P Q R. split.\n  - intros [H | [H | H]].\n    + left. left. apply H.\n    + left. right. apply H.\n    + right. apply H.\n  - intros [[H | H] | H].\n    + left. apply H.\n    + right. left. apply H.\n    + right. right. apply H.\nQed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 23161,
+      "end": 23331,
+      "content": "(** We can now use these facts with [rewrite] and [reflexivity] to\n    prove a ternary version of the [mult_eq_0] fact above _without_\n    splitting the top-level iff: *)",
+      "type": "prose"
+    },
+    {
+      "start": 23331,
+      "end": 23517,
+      "content": "\n\nLemma mul_eq_0_ternary :\n  forall n m p, n * m * p = 0 <-> n = 0 \\/ m = 0 \\/ p = 0.\nProof.\n  intros n m p.\n  rewrite mul_eq_0. rewrite mul_eq_0. rewrite or_assoc.\n  reflexivity.\nQed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 23517,
+      "end": 23588,
+      "content": "(* ================================================================= *)",
+      "type": "comment"
+    },
+    {
+      "start": 23588,
+      "end": 23589,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 23589,
+      "end": 23625,
+      "content": "(** ** Existential Quantification *)",
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "start": 23625,
+      "end": 23627,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 23627,
+      "end": 23966,
+      "content": "(** Another fundamental logical connective is _existential\n    quantification_. To say that there is some [x] of type [T] such\n    that some property [P] holds of [x], we write [exists x : T, P].\n    As with [forall], the type annotation [: T] can be omitted if Rocq\n    is able to infer from the context what the type of [x] should be. *)",
+      "type": "prose"
+    },
+    {
+      "start": 23966,
+      "end": 23968,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 23968,
+      "end": 24354,
+      "content": "(** To prove a statement of the form [exists x, P], we must show that [P]\n    holds for some specific choice for [x], known as the _witness_ of the\n    existential.  This is done in two steps: First, we explicitly tell Rocq\n    which witness [t] we have in mind by invoking the tactic [exists t].\n    Then we prove that [P] holds after all occurrences of [x] are replaced\n    by [t]. *)",
+      "type": "prose"
+    },
+    {
+      "start": 24354,
+      "end": 24514,
+      "content": "\n\nDefinition Even x := exists n : nat, x = double n.\nCheck Even : nat -> Prop.\n\nLemma four_is_Even : Even 4.\nProof.\n  unfold Even. exists 2. reflexivity.\nQed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 24514,
+      "end": 24698,
+      "content": "(** Conversely, if we have an existential hypothesis [exists x, P] in\n    the context, we can destruct it to obtain a witness [x] and a\n    hypothesis stating that [P] holds of [x]. *)",
+      "type": "prose"
+    },
+    {
+      "start": 24698,
+      "end": 24798,
+      "content": "\n\nTheorem exists_example_2 : forall n,\n  (exists m, n = 4 + m) ->\n  (exists o, n = 2 + o).\nProof.\n  ",
+      "type": "code"
+    },
+    {
+      "start": 24798,
+      "end": 24819,
+      "content": "(* WORKED IN CLASS *)",
+      "type": "comment"
+    },
+    {
+      "start": 24819,
+      "end": 24839,
+      "content": "\n  intros n [m Hm]. ",
+      "type": "code"
+    },
+    {
+      "start": 24839,
+      "end": 24878,
+      "content": "(* note the implicit [destruct] here *)",
+      "type": "comment"
+    },
+    {
+      "start": 24878,
+      "end": 24916,
+      "content": "\n  exists (2 + m).\n  apply Hm.  Qed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 24916,
+      "end": 25160,
+      "content": "(** **** Exercise: 1 star, standard, especially useful (dist_not_exists)\n\n    Prove that \"[P] holds for all [x]\" implies \"there is no [x] for\n    which [P] does not hold.\"  (Hint: [destruct H as [x E]] works on\n    existential assumptions!)  *)",
+      "type": "heading",
+      "level": 4
+    },
+    {
+      "start": 25160,
+      "end": 25272,
+      "content": "\n\nTheorem dist_not_exists : forall (X:Type) (P : X -> Prop),\n  (forall x, P x) -> ~ (exists x, ~ P x).\nProof.\n  ",
+      "type": "code"
+    },
+    {
+      "start": 25272,
+      "end": 25290,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 25290,
+      "end": 25301,
+      "content": " Admitted.\n",
+      "type": "code"
+    },
+    {
+      "start": 25301,
+      "end": 25310,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 25310,
+      "end": 25312,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 25312,
+      "end": 25445,
+      "content": "(** **** Exercise: 2 stars, standard (dist_exists_or)\n\n    Prove that existential quantification distributes over\n    disjunction. *)",
+      "type": "exercise_start",
+      "name": "dist_exists_or",
+      "stars": 2,
+      "category": "standard"
+    },
+    {
+      "start": 25445,
+      "end": 25582,
+      "content": "\n\nTheorem dist_exists_or : forall (X:Type) (P Q : X -> Prop),\n  (exists x, P x \\/ Q x) <-> (exists x, P x) \\/ (exists x, Q x).\nProof.\n   ",
+      "type": "code",
+      "declarations": [
+        "dist_exists_or"
+      ]
+    },
+    {
+      "start": 25582,
+      "end": 25600,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 25600,
+      "end": 25611,
+      "content": " Admitted.\n",
+      "type": "code"
+    },
+    {
+      "start": 25611,
+      "end": 25620,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 25620,
+      "end": 25622,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 25622,
+      "end": 25689,
+      "content": "(** **** Exercise: 3 stars, standard, optional (leb_plus_exists) *)",
+      "type": "exercise_start",
+      "name": "leb_plus_exists",
+      "stars": 3,
+      "category": "optional"
+    },
+    {
+      "start": 25689,
+      "end": 25772,
+      "content": "\nTheorem leb_plus_exists : forall n m, n <=? m = true -> exists x, m = n+x.\nProof.\n",
+      "type": "code",
+      "declarations": [
+        "leb_plus_exists"
+      ]
+    },
+    {
+      "start": 25772,
+      "end": 25790,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 25790,
+      "end": 25888,
+      "content": " Admitted.\n\nTheorem plus_exists_leb : forall n m, (exists x, m = n+x) -> n <=? m = true.\nProof.\n  ",
+      "type": "code",
+      "declarations": [
+        "plus_exists_leb"
+      ]
+    },
+    {
+      "start": 25888,
+      "end": 25906,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 25906,
+      "end": 25918,
+      "content": " Admitted.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 25918,
+      "end": 25927,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 25927,
+      "end": 25929,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 25929,
+      "end": 26000,
+      "content": "(* ################################################################# *)",
+      "type": "comment"
+    },
+    {
+      "start": 26000,
+      "end": 26001,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 26001,
+      "end": 26046,
+      "content": "(** * Recap -- Logical connectives in Rocq *)",
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "start": 26046,
+      "end": 26048,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 26048,
+      "end": 26108,
+      "content": "(** Here is a summary of the logical connectives in Rocq: *)",
+      "type": "prose"
+    },
+    {
+      "start": 26108,
+      "end": 26110,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 26110,
+      "end": 26750,
+      "content": "(** **** Basic connectives:\n       - [and : Prop -> Prop -> Prop] (conjunction):\n         - introduced with the [split] tactic\n         - eliminated with [destruct H as [H1 H2]]\n       - [or : Prop -> Prop -> Prop] (disjunction):\n         - introduced with [left] and [right] tactics\n         - eliminated with [destruct H as [H1 | H2]]\n       - [False : Prop]\n         - eliminated with [destruct H as []]\n       - [True : Prop]\n         - introduced with [apply I], but not as useful\n       - [ex : forall A:Type, (A -> Prop) -> Prop] (existential)\n         - introduced with [exists w]\n         - eliminated with [destruct H as [x H]]\n*)",
+      "type": "heading",
+      "level": 4
+    },
+    {
+      "start": 26750,
+      "end": 26751,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 26751,
+      "end": 27168,
+      "content": "(** **** Derived connectives:\n       - [not : Prop -> Prop] (negation):\n         - [not P] defined as [P -> False]\n       - [iff : Prop -> Prop -> Prop] (logical equivalence):\n         - [iff P Q] defined as [(P -> Q) /\\ (Q -> P)]\n\n    **** Fundamental connectives we've been using since the beginning:\n       - equality ([e1 = e2])\n       - implication ([P -> Q])\n       - universal quantification ([forall x, P]) *)",
+      "type": "heading",
+      "level": 4
+    },
+    {
+      "start": 27168,
+      "end": 27170,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 27170,
+      "end": 27241,
+      "content": "(* ################################################################# *)",
+      "type": "comment"
+    },
+    {
+      "start": 27241,
+      "end": 27242,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 27242,
+      "end": 27280,
+      "content": "(** * Programming with Propositions *)",
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "start": 27280,
+      "end": 27282,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 27282,
+      "end": 27847,
+      "content": "(** The logical connectives that we have seen provide a rich\n    vocabulary for defining complex propositions from simpler ones.\n    To illustrate, let's look at how to express the claim that an\n    element [x] occurs in a list [l].  Notice that this property has a\n    simple recursive structure:\n\n       - If [l] is the empty list, then [x] cannot occur in it, so the\n         property \"[x] appears in [l]\" is simply false.\n\n       - Otherwise, [l] has the form [x' :: l'].  In this case, [x]\n         occurs in [l] if it is equal to [x'] or it occurs in [l']. *)",
+      "type": "prose"
+    },
+    {
+      "start": 27847,
+      "end": 27849,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 27849,
+      "end": 27993,
+      "content": "(** We can translate this directly into a straightforward recursive\n    function taking an element and a list and returning... a proposition! *)",
+      "type": "prose"
+    },
+    {
+      "start": 27993,
+      "end": 28122,
+      "content": "\n\nFixpoint In {A : Type} (x : A) (l : list A) : Prop :=\n  match l with\n  | [] => False\n  | x' :: l' => x' = x \\/ In x l'\n  end.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 28122,
+      "end": 28233,
+      "content": "(** When [In] is applied to a concrete list, it expands into a\n    concrete sequence of nested disjunctions. *)",
+      "type": "prose"
+    },
+    {
+      "start": 28233,
+      "end": 28289,
+      "content": "\n\nExample In_example_1 : In 4 [1; 2; 3; 4; 5].\nProof.\n  ",
+      "type": "code"
+    },
+    {
+      "start": 28289,
+      "end": 28310,
+      "content": "(* WORKED IN CLASS *)",
+      "type": "comment"
+    },
+    {
+      "start": 28310,
+      "end": 28433,
+      "content": "\n  simpl. right. right. right. left. reflexivity.\nQed.\n\nExample In_example_2 :\n  forall n, In n [2; 4] -> Even n.\nProof.\n  ",
+      "type": "code"
+    },
+    {
+      "start": 28433,
+      "end": 28454,
+      "content": "(* WORKED IN CLASS *)",
+      "type": "comment"
+    },
+    {
+      "start": 28454,
+      "end": 28613,
+      "content": "\n  intros n H. unfold Even. simpl in H.\n  destruct H as [H | [H | []]].\n  - rewrite <- H. exists 1. reflexivity.\n  - rewrite <- H. exists 2. reflexivity.\nQed.\n",
+      "type": "code"
+    },
+    {
+      "start": 28613,
+      "end": 28702,
+      "content": "(** (Notice the use of the empty pattern to discharge the last case\n    _en passant_.) *)",
+      "type": "prose"
+    },
+    {
+      "start": 28702,
+      "end": 28704,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 28704,
+      "end": 28775,
+      "content": "(** We can also reason about more generic statements involving [In]. *)",
+      "type": "prose"
+    },
+    {
+      "start": 28775,
+      "end": 28964,
+      "content": "\n\nTheorem In_map :\n  forall (A B : Type) (f : A -> B) (l : list A) (x : A),\n         In x l ->\n         In (f x) (map f l).\nProof.\n  intros A B f l x H.\n  induction l as [|x' l' IHl'].\n  - ",
+      "type": "code"
+    },
+    {
+      "start": 28964,
+      "end": 28992,
+      "content": "(* l = nil, contradiction *)",
+      "type": "comment"
+    },
+    {
+      "start": 28992,
+      "end": 29038,
+      "content": "\n    simpl. simpl in H. destruct H as [].\n  - ",
+      "type": "code"
+    },
+    {
+      "start": 29038,
+      "end": 29056,
+      "content": "(* l = x' :: l' *)",
+      "type": "comment"
+    },
+    {
+      "start": 29056,
+      "end": 29179,
+      "content": "\n    simpl. simpl in H. destruct H as [H | H].\n    + rewrite H. left. reflexivity.\n    + right. apply IHl'. apply H.\nQed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 29179,
+      "end": 29309,
+      "content": "(** (Note here how [In] starts out applied to a variable and only\n    gets expanded when we do case analysis on this variable.) *)",
+      "type": "prose"
+    },
+    {
+      "start": 29309,
+      "end": 29311,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 29311,
+      "end": 29745,
+      "content": "(** This way of defining propositions recursively is very convenient in\n    some cases, less so in others.  In particular, it is subject to Rocq's\n    usual restrictions regarding definitions of recursive functions,\n    e.g., the requirement that they be \"obviously terminating.\"\n\n    In the next chapter, we will see how to define propositions\n    _inductively_ -- a different technique with its own strengths and\n    limitations. *)",
+      "type": "prose"
+    },
+    {
+      "start": 29745,
+      "end": 29747,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 29747,
+      "end": 29799,
+      "content": "(** **** Exercise: 2 stars, standard (In_map_iff) *)",
+      "type": "exercise_start",
+      "name": "In_map_iff",
+      "stars": 2,
+      "category": "standard"
+    },
+    {
+      "start": 29799,
+      "end": 30015,
+      "content": "\nTheorem In_map_iff :\n  forall (A B : Type) (f : A -> B) (l : list A) (y : B),\n         In y (map f l) <->\n         exists x, f x = y /\\ In x l.\nProof.\n  intros A B f l y. split.\n  - induction l as [|x l' IHl'].\n    ",
+      "type": "code",
+      "declarations": [
+        "In_map_iff"
+      ]
+    },
+    {
+      "start": 30015,
+      "end": 30033,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 30033,
+      "end": 30044,
+      "content": " Admitted.\n",
+      "type": "code"
+    },
+    {
+      "start": 30044,
+      "end": 30053,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 30053,
+      "end": 30055,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 30055,
+      "end": 30107,
+      "content": "(** **** Exercise: 2 stars, standard (In_app_iff) *)",
+      "type": "exercise_start",
+      "name": "In_app_iff",
+      "stars": 2,
+      "category": "standard"
+    },
+    {
+      "start": 30107,
+      "end": 30239,
+      "content": "\nTheorem In_app_iff : forall A l l' (a:A),\n  In a (l++l') <-> In a l \\/ In a l'.\nProof.\n  intros A l. induction l as [|a' l' IH].\n  ",
+      "type": "code",
+      "declarations": [
+        "In_app_iff"
+      ]
+    },
+    {
+      "start": 30239,
+      "end": 30257,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 30257,
+      "end": 30268,
+      "content": " Admitted.\n",
+      "type": "code"
+    },
+    {
+      "start": 30268,
+      "end": 30277,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 30277,
+      "end": 30279,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 30279,
+      "end": 30864,
+      "content": "(** **** Exercise: 3 stars, standard, especially useful (All)\n\n    We noted above that functions returning propositions can be seen as\n    _properties_ of their arguments. For instance, if [P] has type\n    [nat -> Prop], then [P n] says that property [P] holds of [n].\n\n    Drawing inspiration from [In], write a recursive function [All]\n    stating that some property [P] holds of all elements of a list\n    [l]. To make sure your definition is correct, prove the [All_In]\n    lemma below.  (Of course, your definition should _not_ just\n    restate the left-hand side of [All_In].) *)",
+      "type": "heading",
+      "level": 4
+    },
+    {
+      "start": 30864,
+      "end": 30928,
+      "content": "\n\nFixpoint All {T : Type} (P : T -> Prop) (l : list T) : Prop\n  ",
+      "type": "code"
+    },
+    {
+      "start": 30928,
+      "end": 30981,
+      "content": "(* REPLACE THIS LINE WITH \":= _your_definition_ .\" *)",
+      "type": "comment"
+    },
+    {
+      "start": 30981,
+      "end": 31108,
+      "content": ". Admitted.\n\nTheorem All_In :\n  forall T (P : T -> Prop) (l : list T),\n    (forall x, In x l -> P x) <->\n    All P l.\nProof.\n  ",
+      "type": "code"
+    },
+    {
+      "start": 31108,
+      "end": 31126,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 31126,
+      "end": 31137,
+      "content": " Admitted.\n",
+      "type": "code"
+    },
+    {
+      "start": 31137,
+      "end": 31146,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 31146,
+      "end": 31148,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 31148,
+      "end": 31491,
+      "content": "(** **** Exercise: 2 stars, standard, optional (combine_odd_even)\n\n    Complete the definition of [combine_odd_even] below.  It takes as\n    arguments two properties of numbers, [Podd] and [Peven], and it should\n    return a property [P] such that [P n] is equivalent to [Podd n] when\n    [n] is [odd] and equivalent to [Peven n] otherwise. *)",
+      "type": "exercise_start",
+      "name": "combine_odd_even",
+      "stars": 2,
+      "category": "optional"
+    },
+    {
+      "start": 31491,
+      "end": 31564,
+      "content": "\n\nDefinition combine_odd_even (Podd Peven : nat -> Prop) : nat -> Prop\n  ",
+      "type": "code",
+      "declarations": [
+        "combine_odd_even"
+      ]
+    },
+    {
+      "start": 31564,
+      "end": 31617,
+      "content": "(* REPLACE THIS LINE WITH \":= _your_definition_ .\" *)",
+      "type": "comment"
+    },
+    {
+      "start": 31617,
+      "end": 31630,
+      "content": ". Admitted.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 31630,
+      "end": 31688,
+      "content": "(** To test your definition, prove the following facts: *)",
+      "type": "prose"
+    },
+    {
+      "start": 31688,
+      "end": 31880,
+      "content": "\n\nTheorem combine_odd_even_intro :\n  forall (Podd Peven : nat -> Prop) (n : nat),\n    (odd n = true -> Podd n) ->\n    (odd n = false -> Peven n) ->\n    combine_odd_even Podd Peven n.\nProof.\n  ",
+      "type": "code",
+      "declarations": [
+        "combine_odd_even_intro"
+      ]
+    },
+    {
+      "start": 31880,
+      "end": 31898,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 31898,
+      "end": 32071,
+      "content": " Admitted.\n\nTheorem combine_odd_even_elim_odd :\n  forall (Podd Peven : nat -> Prop) (n : nat),\n    combine_odd_even Podd Peven n ->\n    odd n = true ->\n    Podd n.\nProof.\n  ",
+      "type": "code",
+      "declarations": [
+        "combine_odd_even_elim_odd"
+      ]
+    },
+    {
+      "start": 32071,
+      "end": 32089,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 32089,
+      "end": 32265,
+      "content": " Admitted.\n\nTheorem combine_odd_even_elim_even :\n  forall (Podd Peven : nat -> Prop) (n : nat),\n    combine_odd_even Podd Peven n ->\n    odd n = false ->\n    Peven n.\nProof.\n  ",
+      "type": "code",
+      "declarations": [
+        "combine_odd_even_elim_even"
+      ]
+    },
+    {
+      "start": 32265,
+      "end": 32283,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 32283,
+      "end": 32294,
+      "content": " Admitted.\n",
+      "type": "code"
+    },
+    {
+      "start": 32294,
+      "end": 32303,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 32303,
+      "end": 32305,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 32305,
+      "end": 32376,
+      "content": "(* ################################################################# *)",
+      "type": "comment"
+    },
+    {
+      "start": 32376,
+      "end": 32377,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 32377,
+      "end": 32416,
+      "content": "(** * Applying Theorems to Arguments *)",
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "start": 32416,
+      "end": 32418,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 32418,
+      "end": 32840,
+      "content": "(** One feature that distinguishes Rocq from some other popular proof\n    assistants (e.g., ACL2 and Isabelle) is that it treats _proofs_ as\n    first-class objects.\n\n    There is a great deal to be said about this, but it is not necessary to\n    understand it all in order to use Rocq.  This section gives just a\n    taste, leaving a deeper exploration for the optional chapters\n    [ProofObjects] and [IndPrinciples]. *)",
+      "type": "prose"
+    },
+    {
+      "start": 32840,
+      "end": 32842,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 32842,
+      "end": 32950,
+      "content": "(** We have seen that we can use [Check] to ask Rocq to check whether\n    an expression has a given type: *)",
+      "type": "prose"
+    },
+    {
+      "start": 32950,
+      "end": 33026,
+      "content": "\n\nCheck plus : nat -> nat -> nat.\nCheck @rev : forall X, list X -> list X.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 33026,
+      "end": 33112,
+      "content": "(** We can also use it to check what theorem a particular identifier\n    refers to: *)",
+      "type": "prose"
+    },
+    {
+      "start": 33112,
+      "end": 33238,
+      "content": "\n\nCheck add_comm        : forall n m : nat, n + m = m + n.\nCheck plus_id_example : forall n m : nat, n = m -> n + n = m + m.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 33238,
+      "end": 33484,
+      "content": "(** Rocq checks the _statements_ of the [add_comm] and\n    [plus_id_example] theorems in the same way that it checks the\n    _type_ of any term (e.g., plus). If we leave off the colon and\n    type, Rocq will print these types for us.\n\n    Why? *)",
+      "type": "prose"
+    },
+    {
+      "start": 33484,
+      "end": 33486,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 33486,
+      "end": 34262,
+      "content": "(** The reason is that the identifier [add_comm] actually refers to a\n    _proof object_ -- a logical derivation establishing the truth of the\n    statement [forall n m : nat, n + m = m + n].  The type of this object\n    is the proposition that it is a proof of.\n\n    The type of an ordinary function tells us what we can do with it.\n       - If we have a term of type [nat -> nat -> nat], we can give it two\n         [nat]s as arguments and get a [nat] back.\n\n    Similarly, the statement of a theorem tells us what we can use that\n    theorem for.\n       - If we have a term of type [forall n m, n = m -> n + n = m + m] and we\n         provide it two numbers [n] and [m] and a third \"argument\" of type\n         [n = m], we get back a proof object of type [n + n = m + m]. *)",
+      "type": "prose"
+    },
+    {
+      "start": 34262,
+      "end": 34264,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 34264,
+      "end": 34590,
+      "content": "(** Operationally, this analogy goes even further: by applying a\n    theorem as if it were a function, i.e., applying it to values and\n    hypotheses with matching types, we can specialize its result\n    without having to resort to intermediate assertions.  For example,\n    suppose we wanted to prove the following result: *)",
+      "type": "prose"
+    },
+    {
+      "start": 34590,
+      "end": 34654,
+      "content": "\n\nLemma add_comm3 :\n  forall x y z, x + (y + z) = (z + y) + x.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 34654,
+      "end": 34878,
+      "content": "(** It appears at first sight that we ought to be able to prove this by\n    rewriting with [add_comm] twice to make the two sides match.  The\n    problem is that the second [rewrite] will undo the effect of the\n    first. *)",
+      "type": "prose"
+    },
+    {
+      "start": 34878,
+      "end": 34945,
+      "content": "\n\nProof.\n  intros x y z.\n  rewrite add_comm.\n  rewrite add_comm.\n  ",
+      "type": "code"
+    },
+    {
+      "start": 34945,
+      "end": 34982,
+      "content": "(* We are back where we started... *)",
+      "type": "comment"
+    },
+    {
+      "start": 34982,
+      "end": 34991,
+      "content": "\nAbort.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 34991,
+      "end": 35214,
+      "content": "(** We encountered similar issues back in [Induction], and we saw\n    one way to work around them by using [assert] to derive a specialized\n    version of [add_comm] that can be used to rewrite exactly where we\n    want. *)",
+      "type": "prose"
+    },
+    {
+      "start": 35214,
+      "end": 35429,
+      "content": "\n\nLemma add_comm3_take2 :\n  forall x y z, x + (y + z) = (z + y) + x.\nProof.\n  intros x y z.\n  rewrite add_comm.\n  assert (H : y + z = z + y).\n    { rewrite add_comm. reflexivity. }\n  rewrite H.\n  reflexivity.\nQed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 35429,
+      "end": 35627,
+      "content": "(** A more elegant alternative is to apply [add_comm] directly\n    to the arguments we want to instantiate it with, in much the same\n    way as we apply a polymorphic function to a type argument. *)",
+      "type": "prose"
+    },
+    {
+      "start": 35627,
+      "end": 35786,
+      "content": "\n\nLemma add_comm3_take3 :\n  forall x y z, x + (y + z) = (z + y) + x.\nProof.\n  intros x y z.\n  rewrite add_comm.\n  rewrite (add_comm y z).\n  reflexivity.\nQed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 35786,
+      "end": 35855,
+      "content": "(** If we really wanted, we could in fact do it for both rewrites. *)",
+      "type": "prose"
+    },
+    {
+      "start": 35855,
+      "end": 36026,
+      "content": "\n\nLemma add_comm3_take4 :\n  forall x y z, x + (y + z) = (z + y) + x.\nProof.\n  intros x y z.\n  rewrite (add_comm x (y + z)).\n  rewrite (add_comm y z).\n  reflexivity.\nQed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 36026,
+      "end": 36176,
+      "content": "(** Here's another example of using a theorem about lists like\n    a function.  Suppose we have proved the following simple fact\n    about lists... *)",
+      "type": "prose"
+    },
+    {
+      "start": 36176,
+      "end": 36348,
+      "content": "\n\nTheorem in_not_nil :\n  forall A (x : A) (l : list A), In x l -> l <> [].\nProof.\n  intros A x l H. unfold not. intro Hl.\n  rewrite Hl in H.\n  simpl in H.\n  apply H.\nQed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 36348,
+      "end": 36434,
+      "content": "(** (I.e., if a list [l] contains some element [x], then [l]\n    must be nonempty.) *)",
+      "type": "prose"
+    },
+    {
+      "start": 36434,
+      "end": 36436,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 36436,
+      "end": 36533,
+      "content": "(** Note that one quantified variable ([x]) does not appear in\n    the conclusion ([l <> []]). *)",
+      "type": "prose"
+    },
+    {
+      "start": 36533,
+      "end": 36535,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 36535,
+      "end": 36764,
+      "content": "(** Intuitively, we should be able to use this theorem to prove the special\n    case where [x] is [42]. However, simply invoking the tactic [apply\n    in_not_nil] on the goal will fail because it cannot infer the value of [x]. *)",
+      "type": "prose"
+    },
+    {
+      "start": 36764,
+      "end": 36885,
+      "content": "\n\nLemma in_not_nil_42 :\n  forall l : list nat, In 42 l -> l <> [].\nProof.\n  intros l H.\n  Fail apply in_not_nil.\nAbort.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 36885,
+      "end": 36935,
+      "content": "(** There are several ways to work around this: *)",
+      "type": "prose"
+    },
+    {
+      "start": 36935,
+      "end": 36937,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 36937,
+      "end": 37004,
+      "content": "(** We can use [apply ... in ...] to do a forward proof instead: *)",
+      "type": "prose"
+    },
+    {
+      "start": 37004,
+      "end": 37139,
+      "content": "\nLemma in_not_nil_42_take2 :\n  forall l : list nat, In 42 l -> l <> [].\nProof.\n  intros l H.\n  apply in_not_nil in H.\n  apply H.\nQed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 37139,
+      "end": 37213,
+      "content": "(** Or we can stick with a backward proof and use [apply ... with ...]: *)",
+      "type": "prose"
+    },
+    {
+      "start": 37213,
+      "end": 37358,
+      "content": "\nLemma in_not_nil_42_take3 :\n  forall l : list nat, In 42 l -> l <> [].\nProof.\n  intros l H.\n  apply in_not_nil with (x := 42).\n  apply H.\nQed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 37358,
+      "end": 37458,
+      "content": "(** Or -- this is the new one -- we can explicitly\n    apply the lemma to the value [42] for [x]: *)",
+      "type": "prose"
+    },
+    {
+      "start": 37458,
+      "end": 37597,
+      "content": "\nLemma in_not_nil_42_take4 :\n  forall l : list nat, In 42 l -> l <> [].\nProof.\n  intros l H.\n  apply (in_not_nil nat 42).\n  apply H.\nQed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 37597,
+      "end": 37722,
+      "content": "(** We can also explicitly apply the lemma to a hypothesis,\n    causing the values of the other parameters to be inferred: *)",
+      "type": "prose"
+    },
+    {
+      "start": 37722,
+      "end": 37851,
+      "content": "\nLemma in_not_nil_42_take5 :\n  forall l : list nat, In 42 l -> l <> [].\nProof.\n  intros l H.\n  apply (in_not_nil _ _ _ H).\nQed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 37851,
+      "end": 38435,
+      "content": "(** You can \"use a theorem as a function\" in this way with almost any\n    tactic that can take a theorem's name as an argument.\n\n    Note, also, that theorem application uses the same inference\n    mechanisms as function application; thus, it is possible, for\n    example, to supply wildcards as arguments to be inferred, or to\n    declare some hypotheses to a theorem as implicit by default.\n    These features are illustrated in the proof below. (The details of\n    how this proof works are not critical -- the goal here is just to\n    illustrate applying theorems to arguments.) *)",
+      "type": "prose"
+    },
+    {
+      "start": 38435,
+      "end": 38710,
+      "content": "\n\nExample lemma_application_ex :\n  forall {n : nat} {ns : list nat},\n    In n (map (fun m => m * 0) ns) ->\n    n = 0.\nProof.\n  intros n ns H.\n  destruct (proj1 _ _ (In_map_iff _ _ _ _ _) H)\n           as [m [Hm _]].\n  rewrite mul_0_r in Hm. rewrite <- Hm. reflexivity.\nQed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 38710,
+      "end": 38766,
+      "content": "(** We will see many more examples in later chapters. *)",
+      "type": "prose"
+    },
+    {
+      "start": 38766,
+      "end": 38768,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 38768,
+      "end": 38839,
+      "content": "(* ################################################################# *)",
+      "type": "comment"
+    },
+    {
+      "start": 38839,
+      "end": 38840,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 38840,
+      "end": 38882,
+      "content": "(** * Working with Decidable Properties *)",
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "start": 38882,
+      "end": 38884,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 38884,
+      "end": 39387,
+      "content": "(** We've seen two different ways of expressing logical claims in Rocq:\n    with _booleans_ (of type [bool]), and with _propositions_ (of type\n    [Prop]).\n\n    Here are the key differences between [bool] and [Prop]:\n\n                                           bool     Prop\n                                           ====     ====\n           decidable?                      yes       no\n           useable with match?             yes       no\n           works with rewrite tactic?      no        yes\n*)",
+      "type": "prose"
+    },
+    {
+      "start": 39387,
+      "end": 39389,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 39389,
+      "end": 40809,
+      "content": "(** The crucial difference between the two worlds is _decidability_.\n    Every (closed) Rocq expression of type [bool] can be simplified in a\n    finite number of steps to either [true] or [false] -- i.e., there is a\n    terminating mechanical procedure for deciding whether or not it is\n    [true].\n\n    This means that, for example, the type [nat -> bool] is inhabited only\n    by functions that, given a [nat], always yield either [true] or [false]\n    in finite time; and this, in turn, means (by a standard computability\n    argument) that there is _no_ function in [nat -> bool] that checks\n    whether a given number is the code of a terminating Turing machine.\n\n    By contrast, the type [Prop] includes both decidable and undecidable\n    mathematical propositions; in particular, the type [nat -> Prop] does\n    contain functions representing properties like \"the nth Turing machine\n    halts.\"\n\n    The second row in the table follows directly from this essential\n    difference.  To evaluate a pattern match (or conditional) on a boolean,\n    we need to know whether the scrutinee evaluates to [true] or [false];\n    this only works for [bool], not [Prop].\n\n    The third row highlights an important practical difference:\n    equality functions like [eqb_nat] that return a boolean cannot be\n    used directly to justify rewriting with the [rewrite] tactic;\n    propositional equality is required for this. *)",
+      "type": "prose"
+    },
+    {
+      "start": 40809,
+      "end": 40813,
+      "content": "\n\n\n\n",
+      "type": "code"
+    },
+    {
+      "start": 40813,
+      "end": 41060,
+      "content": "(** Since [Prop] includes _both_ decidable and undecidable properties,\n    when we want to formalize a property that happens to be decidable\n    we have two options: we can express it as a boolean computation\n    _or_ as a function into [Prop]. *)",
+      "type": "prose"
+    },
+    {
+      "start": 41060,
+      "end": 41127,
+      "content": "\n\nExample even_42_bool : even 42 = true.\nProof. reflexivity. Qed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 41127,
+      "end": 41193,
+      "content": "(** ... or that there exists some [k] such that [n = double k]. *)",
+      "type": "prose"
+    },
+    {
+      "start": 41193,
+      "end": 41276,
+      "content": "\nExample even_42_prop : Even 42.\nProof. unfold Even. exists 21. reflexivity. Qed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 41276,
+      "end": 41448,
+      "content": "(** Of course, it would be deeply strange if these two\n    characterizations of evenness did not describe the same set of\n    natural numbers!\n\n    Fortunately, they do! *)",
+      "type": "prose"
+    },
+    {
+      "start": 41448,
+      "end": 41450,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 41450,
+      "end": 41504,
+      "content": "(** To prove this, we first need two helper lemmas. *)",
+      "type": "prose"
+    },
+    {
+      "start": 41504,
+      "end": 41652,
+      "content": "\n\nLemma even_double : forall k, even (double k) = true.\nProof.\n  intros k. induction k as [|k' IHk'].\n  - reflexivity.\n  - simpl. apply IHk'.\nQed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 41652,
+      "end": 41710,
+      "content": "(** **** Exercise: 3 stars, standard (even_double_conv) *)",
+      "type": "exercise_start",
+      "name": "even_double_conv",
+      "stars": 3,
+      "category": "standard"
+    },
+    {
+      "start": 41710,
+      "end": 41814,
+      "content": "\nLemma even_double_conv : forall n, exists k,\n  n = if even n then double k else S (double k).\nProof.\n  ",
+      "type": "code",
+      "declarations": [
+        "even_double_conv"
+      ]
+    },
+    {
+      "start": 41814,
+      "end": 41868,
+      "content": "(* Hint: Use the [even_S] lemma from [Induction.v]. *)",
+      "type": "comment"
+    },
+    {
+      "start": 41868,
+      "end": 41871,
+      "content": "\n  ",
+      "type": "code"
+    },
+    {
+      "start": 41871,
+      "end": 41889,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 41889,
+      "end": 41900,
+      "content": " Admitted.\n",
+      "type": "code"
+    },
+    {
+      "start": 41900,
+      "end": 41909,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 41909,
+      "end": 41911,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 41911,
+      "end": 41939,
+      "content": "(** Now the main theorem: *)",
+      "type": "prose"
+    },
+    {
+      "start": 41939,
+      "end": 42191,
+      "content": "\n\nTheorem even_bool_prop : forall n,\n  even n = true <-> Even n.\nProof.\n  intros n. split.\n  - intros H. destruct (even_double_conv n) as [k Hk].\n    rewrite Hk. rewrite H. exists k. reflexivity.\n  - intros [k Hk]. rewrite Hk. apply even_double.\nQed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 42191,
+      "end": 42352,
+      "content": "(** In view of this theorem, we can say that the boolean computation\n    [even n] is _reflected_ in the truth of the proposition\n    [exists k, n = double k]. *)",
+      "type": "prose"
+    },
+    {
+      "start": 42352,
+      "end": 42354,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 42354,
+      "end": 42558,
+      "content": "(** Similarly, to state that two numbers [n] and [m] are equal, we can\n    say either\n      - (1) that [n =? m] returns [true], or\n      - (2) that [n = m].\n    Again, these two notions are equivalent: *)",
+      "type": "prose"
+    },
+    {
+      "start": 42558,
+      "end": 42740,
+      "content": "\n\nTheorem eqb_eq : forall n1 n2 : nat,\n  n1 =? n2 = true <-> n1 = n2.\nProof.\n  intros n1 n2. split.\n  - apply eqb_true.\n  - intros H. rewrite H. rewrite eqb_refl. reflexivity.\nQed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 42740,
+      "end": 42939,
+      "content": "(** So what should we do in situations where some claim could be\n    formalized as either a proposition or a boolean computation? Which\n    should we choose?\n\n    In general, _both_ can be useful. *)",
+      "type": "prose"
+    },
+    {
+      "start": 42939,
+      "end": 42941,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 42941,
+      "end": 43184,
+      "content": "(** For example, booleans are more useful for defining computations.\n    There is no effective way to _test_ whether or not a [Prop] is\n    true, so we cannot use [Prop]s in conditional expressions. The\n    following definition is rejected: *)",
+      "type": "prose"
+    },
+    {
+      "start": 43184,
+      "end": 43257,
+      "content": "\n\nFail\nDefinition is_even_prime n :=\n  if n = 2 then true\n  else false.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 43257,
+      "end": 43897,
+      "content": "(** Rocq complains that [n = 2] has type [Prop], while it expects an\n    element of [bool] (or some other inductive type with two constructors).\n    This has to do with the _computational_ nature of Rocq's core language,\n    which is designed so that every function it can express is computable\n    and total. (One reason for this is to allow the extraction of\n    executable programs from Rocq developments.) As a consequence, [Prop] in\n    Rocq does _not_ have a universal case analysis operation telling whether\n    any given proposition is true or false, since such an operation would\n    allow us to write non-computable functions.  *)",
+      "type": "prose"
+    },
+    {
+      "start": 43897,
+      "end": 43899,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 43899,
+      "end": 43981,
+      "content": "(** Rather, we have to state this definition using a boolean equality\n    test. *)",
+      "type": "prose"
+    },
+    {
+      "start": 43981,
+      "end": 44050,
+      "content": "\n\nDefinition is_even_prime n :=\n  if n =? 2 then true\n  else false.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 44050,
+      "end": 44968,
+      "content": "(** Beyond the fact that non-computable properties are impossible in\n    general to phrase as boolean computations, even many _computable_\n    properties are easier to express using [Prop] than [bool], since\n    recursive function definitions in Rocq are subject to significant\n    restrictions.  For instance, the next chapter shows how to define the\n    property that a regular expression matches a given string using [Prop].\n    Doing the same with [bool] would amount to writing a regular expression\n    matching algorithm, which would be more complicated, harder to\n    understand, and harder to reason about than a simple (non-algorithmic)\n    definition of this property.\n\n    Conversely, an important side benefit of stating facts using booleans\n    is enabling some proof automation through computation with Rocq terms, a\n    technique known as _proof by reflection_.\n\n    Consider the following statement: *)",
+      "type": "prose"
+    },
+    {
+      "start": 44968,
+      "end": 45002,
+      "content": "\n\nExample even_1000 : Even 1000.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 45002,
+      "end": 45086,
+      "content": "(** The most direct way to prove this is to give the value of [k]\n    explicitly. *)",
+      "type": "prose"
+    },
+    {
+      "start": 45086,
+      "end": 45139,
+      "content": "\n\nProof. unfold Even. exists 500. reflexivity. Qed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 45139,
+      "end": 45310,
+      "content": "(** The proof of the corresponding boolean statement is simpler, because we\n    don't have to invent the witness [500]: Rocq's computation mechanism\n    does it for us! *)",
+      "type": "prose"
+    },
+    {
+      "start": 45310,
+      "end": 45377,
+      "content": "\n\nExample even_1000' : even 1000 = true.\nProof. reflexivity. Qed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 45377,
+      "end": 45569,
+      "content": "(** Now, the useful observation is that, since the two notions are\n    equivalent, we can use the boolean formulation to prove the other one\n    without mentioning the value 500 explicitly: *)",
+      "type": "prose"
+    },
+    {
+      "start": 45569,
+      "end": 45652,
+      "content": "\n\nExample even_1000'' : Even 1000.\nProof. apply even_bool_prop. reflexivity. Qed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 45652,
+      "end": 46021,
+      "content": "(** Although we haven't gained much in terms of proof-script\n    line count in this case, larger proofs can often be made considerably\n    simpler by the use of reflection.  As an extreme example, a famous\n    Rocq proof of the even more famous _4-color theorem_ uses\n    reflection to reduce the analysis of hundreds of different cases\n    to a boolean computation. *)",
+      "type": "prose"
+    },
+    {
+      "start": 46021,
+      "end": 46023,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 46023,
+      "end": 46208,
+      "content": "(** Another advantage of booleans is that the _negation_ of a claim\n    about booleans is straightforward to state and (when true) prove:\n    simply flip the expected boolean result. *)",
+      "type": "prose"
+    },
+    {
+      "start": 46208,
+      "end": 46281,
+      "content": "\n\nExample not_even_1001 : even 1001 = false.\nProof.\n  reflexivity.\nQed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 46281,
+      "end": 46450,
+      "content": "(** In contrast, propositional negation can be difficult to work with\n    directly.\n\n    For example, suppose we state the non-evenness of [1001]\n    propositionally: *)",
+      "type": "prose"
+    },
+    {
+      "start": 46450,
+      "end": 46492,
+      "content": "\n\nExample not_even_1001' : ~(Even 1001).\n\n",
+      "type": "code"
+    },
+    {
+      "start": 46492,
+      "end": 46784,
+      "content": "(** Proving this directly -- by assuming that there is some [n] such that\n    [1001 = double n] and then somehow reasoning to a contradiction --\n    would be rather complicated.\n\n    But if we convert it to a claim about the boolean [even] function, we\n    can let Rocq do the work for us. *)",
+      "type": "prose"
+    },
+    {
+      "start": 46784,
+      "end": 46795,
+      "content": "\n\nProof.\n  ",
+      "type": "code"
+    },
+    {
+      "start": 46795,
+      "end": 46816,
+      "content": "(* WORKED IN CLASS *)",
+      "type": "comment"
+    },
+    {
+      "start": 46816,
+      "end": 46904,
+      "content": "\n  rewrite <- even_bool_prop.\n  unfold not.\n  simpl.\n  intro H.\n  discriminate H.\nQed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 46904,
+      "end": 47266,
+      "content": "(** Conversely, there are situations where it can be easier to work\n    with propositions rather than booleans.\n\n    In particular, knowing that [(n =? m) = true] is generally of\n    little direct help in the middle of a proof involving [n] and [m].\n    But if we convert the statement to the equivalent form [n = m],\n    then we can easily [rewrite] with it. *)",
+      "type": "prose"
+    },
+    {
+      "start": 47266,
+      "end": 47364,
+      "content": "\n\nLemma plus_eqb_example : forall n m p : nat,\n  n =? m = true -> n + p =? m + p = true.\nProof.\n  ",
+      "type": "code"
+    },
+    {
+      "start": 47364,
+      "end": 47385,
+      "content": "(* WORKED IN CLASS *)",
+      "type": "comment"
+    },
+    {
+      "start": 47385,
+      "end": 47479,
+      "content": "\n  intros n m p H.\n  rewrite eqb_eq in H.\n  rewrite H.\n  rewrite eqb_eq.\n  reflexivity.\nQed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 47479,
+      "end": 47651,
+      "content": "(** We won't discuss reflection any further for the moment, but\n    it serves as a good example showing the different strengths of\n    booleans and general propositions. *)",
+      "type": "prose"
+    },
+    {
+      "start": 47651,
+      "end": 47653,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 47653,
+      "end": 47787,
+      "content": "(** Being able to cross back and forth between the boolean and\n    propositional worlds will often be convenient in later chapters. *)",
+      "type": "prose"
+    },
+    {
+      "start": 47787,
+      "end": 47789,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 47789,
+      "end": 47984,
+      "content": "(** **** Exercise: 2 stars, standard (logical_connectives)\n\n    The following theorems relate the propositional connectives studied\n    in this chapter to the corresponding boolean operations. *)",
+      "type": "exercise_start",
+      "name": "logical_connectives",
+      "stars": 2,
+      "category": "standard"
+    },
+    {
+      "start": 47984,
+      "end": 48084,
+      "content": "\n\nTheorem andb_true_iff : forall b1 b2:bool,\n  b1 && b2 = true <-> b1 = true /\\ b2 = true.\nProof.\n  ",
+      "type": "code",
+      "declarations": [
+        "andb_true_iff"
+      ]
+    },
+    {
+      "start": 48084,
+      "end": 48102,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 48102,
+      "end": 48206,
+      "content": " Admitted.\n\nTheorem orb_true_iff : forall b1 b2,\n  b1 || b2 = true <-> b1 = true \\/ b2 = true.\nProof.\n  ",
+      "type": "code",
+      "declarations": [
+        "orb_true_iff"
+      ]
+    },
+    {
+      "start": 48206,
+      "end": 48224,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 48224,
+      "end": 48235,
+      "content": " Admitted.\n",
+      "type": "code"
+    },
+    {
+      "start": 48235,
+      "end": 48244,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 48244,
+      "end": 48246,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 48246,
+      "end": 48497,
+      "content": "(** **** Exercise: 1 star, standard (eqb_neq)\n\n    The following theorem is an alternate \"negative\" formulation of\n    [eqb_eq] that is more convenient in certain situations.  (We'll see\n    examples in later chapters.)  Hint: [not_true_iff_false]. *)",
+      "type": "exercise_start",
+      "name": "eqb_neq",
+      "stars": 1,
+      "category": "standard"
+    },
+    {
+      "start": 48497,
+      "end": 48573,
+      "content": "\n\nTheorem eqb_neq : forall x y : nat,\n  x =? y = false <-> x <> y.\nProof.\n  ",
+      "type": "code",
+      "declarations": [
+        "eqb_neq"
+      ]
+    },
+    {
+      "start": 48573,
+      "end": 48591,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 48591,
+      "end": 48602,
+      "content": " Admitted.\n",
+      "type": "code"
+    },
+    {
+      "start": 48602,
+      "end": 48611,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 48611,
+      "end": 48613,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 48613,
+      "end": 48997,
+      "content": "(** **** Exercise: 3 stars, standard (eqb_list)\n\n    Given a boolean operator [eqb] for testing equality of elements of\n    some type [A], we can define a function [eqb_list] for testing\n    equality of lists with elements in [A].  Complete the definition\n    of the [eqb_list] function below.  To make sure that your\n    definition is correct, prove the lemma [eqb_list_true_iff]. *)",
+      "type": "exercise_start",
+      "name": "eqb_list",
+      "stars": 3,
+      "category": "standard"
+    },
+    {
+      "start": 48997,
+      "end": 49095,
+      "content": "\n\nFixpoint eqb_list {A : Type} (eqb : A -> A -> bool)\n                  (l1 l2 : list A) : bool\n  ",
+      "type": "code",
+      "declarations": [
+        "eqb_list"
+      ]
+    },
+    {
+      "start": 49095,
+      "end": 49148,
+      "content": "(* REPLACE THIS LINE WITH \":= _your_definition_ .\" *)",
+      "type": "comment"
+    },
+    {
+      "start": 49148,
+      "end": 49340,
+      "content": ". Admitted.\n\nTheorem eqb_list_true_iff :\n  forall A (eqb : A -> A -> bool),\n    (forall a1 a2, eqb a1 a2 = true <-> a1 = a2) ->\n    forall l1 l2, eqb_list eqb l1 l2 = true <-> l1 = l2.\nProof.\n",
+      "type": "code",
+      "declarations": [
+        "eqb_list_true_iff"
+      ]
+    },
+    {
+      "start": 49340,
+      "end": 49358,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 49358,
+      "end": 49370,
+      "content": " Admitted.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 49370,
+      "end": 49379,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 49379,
+      "end": 49381,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 49381,
+      "end": 49619,
+      "content": "(** **** Exercise: 2 stars, standard, especially useful (All_forallb)\n\n    Prove the theorem below, which relates [forallb], from the\n    exercise [forall_exists_challenge] in chapter [Tactics], to\n    the [All] property defined above. *)",
+      "type": "heading",
+      "level": 4
+    },
+    {
+      "start": 49619,
+      "end": 49621,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 49621,
+      "end": 49733,
+      "content": "(** Copy the definition of [forallb] from your [Tactics] here\n    so that this file can be graded on its own. *)",
+      "type": "prose"
+    },
+    {
+      "start": 49733,
+      "end": 49803,
+      "content": "\nFixpoint forallb {X : Type} (test : X -> bool) (l : list X) : bool\n  ",
+      "type": "code"
+    },
+    {
+      "start": 49803,
+      "end": 49856,
+      "content": "(* REPLACE THIS LINE WITH \":= _your_definition_ .\" *)",
+      "type": "comment"
+    },
+    {
+      "start": 49856,
+      "end": 49993,
+      "content": ". Admitted.\n\nTheorem forallb_true_iff : forall X test (l : list X),\n  forallb test l = true <-> All (fun x => test x = true) l.\nProof.\n  ",
+      "type": "code"
+    },
+    {
+      "start": 49993,
+      "end": 50011,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 50011,
+      "end": 50023,
+      "content": " Admitted.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 50023,
+      "end": 50172,
+      "content": "(** (Ungraded thought question) Are there any important properties of\n    the function [forallb] which are not captured by this\n    specification? *)",
+      "type": "prose"
+    },
+    {
+      "start": 50172,
+      "end": 50174,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 50174,
+      "end": 50200,
+      "content": "(* FILL IN HERE\n\n    [] *)",
+      "type": "comment"
+    },
+    {
+      "start": 50200,
+      "end": 50202,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 50202,
+      "end": 50273,
+      "content": "(* ################################################################# *)",
+      "type": "comment"
+    },
+    {
+      "start": 50273,
+      "end": 50274,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 50274,
+      "end": 50300,
+      "content": "(** * The Logic of Rocq *)",
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "start": 50300,
+      "end": 50302,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 50302,
+      "end": 50786,
+      "content": "(** Rocq's logical core, the _Calculus of Inductive\n    Constructions_, differs in some important ways from other formal\n    systems that are used by mathematicians to write down precise and\n    rigorous definitions and proofs -- in particular from\n    Zermelo-Fraenkel Set Theory (ZFC), the most popular foundation for\n    paper-and-pencil mathematics.\n\n    We conclude this chapter with a brief discussion of some of the\n    most significant differences between these two worlds. *)",
+      "type": "prose"
+    },
+    {
+      "start": 50786,
+      "end": 50788,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 50788,
+      "end": 50859,
+      "content": "(* ================================================================= *)",
+      "type": "comment"
+    },
+    {
+      "start": 50859,
+      "end": 50860,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 50860,
+      "end": 50895,
+      "content": "(** ** Functional Extensionality *)",
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "start": 50895,
+      "end": 50897,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 50897,
+      "end": 51157,
+      "content": "(** Rocq's logic is quite minimalistic.  This means that one occasionally\n    encounters cases where translating standard mathematical reasoning into\n    Rocq is cumbersome -- or even impossible -- unless we enrich its core\n    logic with additional axioms. *)",
+      "type": "prose"
+    },
+    {
+      "start": 51157,
+      "end": 51159,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 51159,
+      "end": 51627,
+      "content": "(** For example, the equality assertions that we have seen so far\n    mostly have concerned elements of inductive types ([nat], [bool],\n    etc.).  But, since Rocq's equality operator is polymorphic, we can use\n    it at _any_ type -- in particular, we can write propositions claiming\n    that two _functions_ are equal to each other:\n\n    In certain cases Rocq can successfully prove equality propositions stating\n    that two _functions_ are equal to each other: **)",
+      "type": "prose"
+    },
+    {
+      "start": 51627,
+      "end": 51733,
+      "content": "\n\nExample function_equality_ex1 :\n  (fun x => 3 + x) = (fun x => (pred 4) + x).\nProof. reflexivity. Qed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 51733,
+      "end": 51865,
+      "content": "(** These two functions are equal just by simplification, but in general\n    functions can be equal for more interesting reasons. *)",
+      "type": "prose"
+    },
+    {
+      "start": 51865,
+      "end": 51867,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 51867,
+      "end": 52109,
+      "content": "(** In common mathematical practice, two functions [f] and [g] are\n    considered equal if they produce the same output on every input:\n\n    (forall x, f x = g x) -> f = g\n\n    This is known as the principle of _functional extensionality_. *)",
+      "type": "prose"
+    },
+    {
+      "start": 52109,
+      "end": 52111,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 52111,
+      "end": 52409,
+      "content": "(** (Informally, an \"extensional\" property is one that pertains to an\n    object's observable behavior.  Thus, functional extensionality\n    simply means that a function's identity is completely determined\n    by what we can observe from it -- i.e., the results we obtain\n    after applying it.) *)",
+      "type": "prose"
+    },
+    {
+      "start": 52409,
+      "end": 52411,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 52411,
+      "end": 52570,
+      "content": "(** However, functional extensionality is not part of Rocq's built-in logic.\n    This means that some intuitively obvious propositions are not\n    provable. *)",
+      "type": "prose"
+    },
+    {
+      "start": 52570,
+      "end": 52701,
+      "content": "\n\nExample function_equality_ex2 :\n  (fun x => plus x 1) = (fun x => plus 1 x).\nProof.\n  Fail reflexivity. Fail rewrite add_comm.\n  ",
+      "type": "code"
+    },
+    {
+      "start": 52701,
+      "end": 52712,
+      "content": "(* Stuck *)",
+      "type": "comment"
+    },
+    {
+      "start": 52712,
+      "end": 52721,
+      "content": "\nAbort.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 52721,
+      "end": 52824,
+      "content": "(** However, if we like, we can add functional extensionality to Rocq\n    using the [Axiom] command. *)",
+      "type": "prose"
+    },
+    {
+      "start": 52824,
+      "end": 52970,
+      "content": "\n\nAxiom functional_extensionality : forall {X Y: Type}\n                                    {f g : X -> Y},\n  (forall (x:X), f x = g x) -> f = g.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 52970,
+      "end": 53203,
+      "content": "(** Defining something as an [Axiom] has the same effect as stating a\n    theorem and skipping its proof using [Admitted], but it alerts the\n    reader that this isn't just something we're going to come back and\n    fill in later! *)",
+      "type": "prose"
+    },
+    {
+      "start": 53203,
+      "end": 53205,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 53205,
+      "end": 53266,
+      "content": "(** We can now invoke functional extensionality in proofs: *)",
+      "type": "prose"
+    },
+    {
+      "start": 53266,
+      "end": 53421,
+      "content": "\n\nExample function_equality_ex2 :\n  (fun x => plus x 1) = (fun x => plus 1 x).\nProof.\n  apply functional_extensionality. intros x.\n  apply add_comm.\nQed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 53421,
+      "end": 53982,
+      "content": "(** Naturally, we need to be quite careful when adding new axioms into\n    Rocq's logic, as this can render it _inconsistent_ -- that is, it may\n    become possible to prove every proposition, including [False], [2+2=5],\n    etc.!\n\n    In general, there is no simple way of telling whether an axiom is safe\n    to add: hard work by highly trained mathematicians is often required to\n    establish the consistency of any particular combination of axioms.\n\n    Fortunately, it is known that adding functional extensionality, in\n    particular, _is_ consistent. *)",
+      "type": "prose"
+    },
+    {
+      "start": 53982,
+      "end": 53984,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 53984,
+      "end": 54148,
+      "content": "(** To check whether a particular proof relies on any additional\n    axioms, use the [Print Assumptions] command:\n\n      Print Assumptions function_equality_ex2.\n*)",
+      "type": "prose"
+    },
+    {
+      "start": 54148,
+      "end": 54149,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 54149,
+      "end": 54502,
+      "content": "(* ===>\n     Axioms:\n     functional_extensionality :\n         forall (X Y : Type) (f g : X -> Y),\n                (forall x : X, f x = g x) -> f = g\n\n    (If you try this yourself, you may also see [add_comm] listed as\n    an assumption, depending on whether the copy of [Tactics.v] in the\n    local directory has the proof of [add_comm] filled in.) *)",
+      "type": "comment"
+    },
+    {
+      "start": 54502,
+      "end": 54504,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 54504,
+      "end": 54903,
+      "content": "(** **** Exercise: 4 stars, standard (tr_rev_correct)\n\n    One problem with the definition of the list-reversing function [rev]\n    that we have is that it performs a call to [app] on each step.  Running\n    [app] takes time asymptotically linear in the size of the list, which\n    means that [rev] is asymptotically quadratic.\n\n    We can improve this with the following two-argument definition: *)",
+      "type": "exercise_start",
+      "name": "tr_rev_correct",
+      "stars": 4,
+      "category": "standard"
+    },
+    {
+      "start": 54903,
+      "end": 55103,
+      "content": "\n\nFixpoint rev_append {X} (l1 l2 : list X) : list X :=\n  match l1 with\n  | [] => l2\n  | x :: l1' => rev_append l1' (x :: l2)\n  end.\n\nDefinition tr_rev {X} (l : list X) : list X :=\n  rev_append l [].\n\n",
+      "type": "code",
+      "declarations": [
+        "rev_append",
+        "tr_rev"
+      ]
+    },
+    {
+      "start": 55103,
+      "end": 55460,
+      "content": "(** This version of [rev] is said to be _tail recursive_, because the\n    recursive call to the function is the last operation that needs to be\n    performed (i.e., we don't have to execute [++] after the recursive\n    call); a decent compiler will generate very efficient code in this\n    case.\n\n    Prove that the two definitions are indeed equivalent. *)",
+      "type": "prose"
+    },
+    {
+      "start": 55460,
+      "end": 55524,
+      "content": "\n\nTheorem tr_rev_correct : forall X, @tr_rev X = @rev X.\nProof.\n",
+      "type": "code",
+      "declarations": [
+        "tr_rev_correct"
+      ]
+    },
+    {
+      "start": 55524,
+      "end": 55542,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 55542,
+      "end": 55553,
+      "content": " Admitted.\n",
+      "type": "code"
+    },
+    {
+      "start": 55553,
+      "end": 55562,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 55562,
+      "end": 55564,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 55564,
+      "end": 55635,
+      "content": "(* ================================================================= *)",
+      "type": "comment"
+    },
+    {
+      "start": 55635,
+      "end": 55636,
+      "content": "\n",
+      "type": "code"
+    },
+    {
+      "start": 55636,
+      "end": 55678,
+      "content": "(** ** Classical vs. Constructive Logic *)",
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "start": 55678,
+      "end": 55680,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 55680,
+      "end": 55983,
+      "content": "(** We have seen that it is not possible to test whether or not a\n    proposition [P] holds while defining a Rocq function.  You may be\n    surprised to learn that a similar restriction applies in _proofs_!\n    In other words, the following intuitive reasoning principle is not\n    derivable in Rocq: *)",
+      "type": "prose"
+    },
+    {
+      "start": 55983,
+      "end": 56045,
+      "content": "\n\nDefinition excluded_middle := forall P : Prop,\n  P \\/ ~ P.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 56045,
+      "end": 56489,
+      "content": "(** To understand operationally why this is the case, recall\n    that, to prove a statement of the form [P \\/ Q], we use the [left]\n    and [right] tactics, which effectively require knowing which side\n    of the disjunction holds.  But the universally quantified [P] in\n    [excluded_middle] is an _arbitrary_ proposition, which we know\n    nothing about.  We don't have enough information to choose which\n    of [left] or [right] to apply. *)",
+      "type": "prose"
+    },
+    {
+      "start": 56489,
+      "end": 56491,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 56491,
+      "end": 56690,
+      "content": "(** However, in the special case where we happen to know that [P] is\n    reflected in some boolean term [b], knowing whether it holds or\n    not is trivial: we just have to check the value of [b]. *)",
+      "type": "prose"
+    },
+    {
+      "start": 56690,
+      "end": 56895,
+      "content": "\n\nTheorem restricted_excluded_middle : forall P b,\n  (P <-> b = true) -> P \\/ ~ P.\nProof.\n  intros P [] H.\n  - left. rewrite H. reflexivity.\n  - right. rewrite H. intros contra. discriminate contra.\nQed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 56895,
+      "end": 57009,
+      "content": "(** In particular, the excluded middle is valid for equations [n = m],\n    between natural numbers [n] and [m]. *)",
+      "type": "prose"
+    },
+    {
+      "start": 57009,
+      "end": 57200,
+      "content": "\n\nTheorem restricted_excluded_middle_eq : forall (n m : nat),\n  n = m \\/ n <> m.\nProof.\n  intros n m.\n  apply (restricted_excluded_middle (n = m) (n =? m)).\n  symmetry.\n  apply eqb_eq.\nQed.\n\n",
+      "type": "code"
+    },
+    {
+      "start": 57200,
+      "end": 57263,
+      "content": "(** Sadly, this trick only works for decidable propositions. *)",
+      "type": "prose"
+    },
+    {
+      "start": 57263,
+      "end": 57265,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 57265,
+      "end": 57794,
+      "content": "(** It may seem strange that the general excluded middle is not\n    available by default in Rocq, since it is a standard feature of familiar\n    logics like ZFC.  But there is a distinct advantage in _not_ assuming\n    the excluded middle: statements in Rocq make stronger claims than the\n    analogous statements in standard mathematics.  Notably, a Rocq proof of\n    [exists x, P x] always includes a particular value of [x] for which we\n    can prove [P x] -- in other words, every proof of existence is\n    _constructive_. *)",
+      "type": "prose"
+    },
+    {
+      "start": 57794,
+      "end": 57796,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 57796,
+      "end": 58046,
+      "content": "(** Logics like Rocq's, which do not assume the excluded middle, are\n    referred to as _constructive logics_.\n\n    Logical systems such as ZFC, in which the excluded middle does\n    hold for arbitrary propositions, are referred to as _classical_. *)",
+      "type": "prose"
+    },
+    {
+      "start": 58046,
+      "end": 58048,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 58048,
+      "end": 60683,
+      "content": "(** The following example illustrates why assuming the excluded middle may\n    lead to non-constructive proofs:\n\n    _Claim_: There exist irrational numbers [a] and [b] such that [a ^\n    b] ([a] to the power [b]) is rational.\n\n    _Proof_: It is not difficult to show that [sqrt 2] is irrational.  So if\n    [sqrt 2 ^ sqrt 2] is rational, it suffices to take [a = b = sqrt 2] and\n    we are done.  Otherwise, [sqrt 2 ^ sqrt 2] is irrational.  In this\n    case, we can take [a = sqrt 2 ^ sqrt 2] and [b = sqrt 2], since [a ^ b\n    = sqrt 2 ^ (sqrt 2 * sqrt 2) = sqrt 2 ^ 2 = 2].  []\n\n    Do you see what happened here?  We used the excluded middle to\n    consider separately the cases where [sqrt 2 ^ sqrt 2] is rational\n    and where it is not, without knowing which one actually holds!\n    Because of this, we finish the proof knowing that such [a] and [b]\n    exist, but not being sure of their actual values.\n\n    As useful as constructive logic is, it does have its limitations:\n    There are many statements that can easily be proven in classical\n    logic but that have only much more complicated constructive\n    proofs, and there are some that are known to have no constructive\n    proof at all!  Fortunately, like functional extensionality, the\n    excluded middle is known to be compatible with Rocq's logic,\n    allowing us to add it safely as an axiom. However, we will not\n    need to do so here: the results that we cover in Software\n    Foundations can be developed entirely within constructive logic at\n    negligible extra cost.\n\n    It takes some practice to understand which proof techniques must\n    be avoided in constructive reasoning, but arguments by\n    contradiction, in particular, are infamous for leading to\n    non-constructive proofs. Here's a typical example: suppose that we\n    want to show that there exists [x] with some property [P], i.e.,\n    such that [P x].  We start by assuming that our conclusion is\n    false; that is, [~ exists x, P x]. From this premise, it is not\n    hard to derive [forall x, ~ P x].  If we manage to show that this\n    results in a contradiction, we arrive at an existence proof\n    without ever exhibiting a value of [x] for which [P x] holds!\n\n    The technical flaw here, from a constructive standpoint, is that we\n    claimed to prove [exists x, P x] using a proof of [~ ~ (exists x, P x)].\n    Allowing ourselves to remove double negations from arbitrary\n    statements is equivalent to assuming the excluded middle law, as shown\n    in one of the exercises below.  Thus, this line of reasoning cannot be\n    encoded in Rocq without assuming additional axioms. *)",
+      "type": "prose"
+    },
+    {
+      "start": 60683,
+      "end": 60685,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 60685,
+      "end": 61486,
+      "content": "(** **** Exercise: 3 stars, standard (excluded_middle_irrefutable)\n\n    Proving the consistency of Rocq with the general excluded middle\n    axiom requires complicated reasoning that cannot be carried out\n    within Rocq itself.  However, the following theorem implies that it\n    is always safe to assume a decidability axiom (i.e., an instance\n    of excluded middle) for any _particular_ Prop [P].  Why?  Because\n    the negation of such an axiom leads to a contradiction.  If [~ (P\n    \\/ ~P)] were provable, then by [de_morgan_not_or] as proved above,\n    [P /\\ ~P] would be provable, which would be a contradiction. So, it\n    is safe to add [P \\/ ~P] as an axiom for any particular [P].\n\n    Succinctly: for any proposition P,\n        [Rocq is consistent ==> Rocq + (P \\/ ~P) is consistent]. *)",
+      "type": "exercise_start",
+      "name": "excluded_middle_irrefutable",
+      "stars": 3,
+      "category": "standard"
+    },
+    {
+      "start": 61486,
+      "end": 61571,
+      "content": "\n\nTheorem excluded_middle_irrefutable: forall (P : Prop),\n  ~ ~ (P \\/ ~ P).\nProof.\n  ",
+      "type": "code",
+      "declarations": [
+        "excluded_middle_irrefutable"
+      ]
+    },
+    {
+      "start": 61571,
+      "end": 61589,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 61589,
+      "end": 61600,
+      "content": " Admitted.\n",
+      "type": "code"
+    },
+    {
+      "start": 61600,
+      "end": 61609,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 61609,
+      "end": 61611,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 61611,
+      "end": 62033,
+      "content": "(** **** Exercise: 3 stars, advanced (not_exists_dist)\n\n    It is a theorem of classical logic that the following two\n    assertions are equivalent:\n\n    ~ (exists x, ~ P x)\n    forall x, P x\n\n    The [dist_not_exists] theorem above proves one side of this\n    equivalence. Interestingly, the other direction cannot be proved\n    in constructive logic. Your job is to show that it is implied by\n    the excluded middle. *)",
+      "type": "exercise_start",
+      "name": "not_exists_dist",
+      "stars": 3,
+      "category": "advanced"
+    },
+    {
+      "start": 62033,
+      "end": 62170,
+      "content": "\n\nTheorem not_exists_dist :\n  excluded_middle ->\n  forall (X:Type) (P : X -> Prop),\n    ~ (exists x, ~ P x) -> (forall x, P x).\nProof.\n  ",
+      "type": "code",
+      "declarations": [
+        "not_exists_dist"
+      ]
+    },
+    {
+      "start": 62170,
+      "end": 62188,
+      "content": "(* FILL IN HERE *)",
+      "type": "comment"
+    },
+    {
+      "start": 62188,
+      "end": 62199,
+      "content": " Admitted.\n",
+      "type": "code"
+    },
+    {
+      "start": 62199,
+      "end": 62208,
+      "content": "(** [] *)",
+      "type": "exercise_end"
+    },
+    {
+      "start": 62208,
+      "end": 62210,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 62210,
+      "end": 62931,
+      "content": "(** **** Exercise: 5 stars, standard, optional (classical_axioms)\n\n    For those who like a challenge, here is an exercise adapted from the\n    Coq'Art book by Bertot and Casteran (p. 123).  Each of the\n    following five statements, together with [excluded_middle], can be\n    considered as characterizing classical logic.  We can't prove any\n    of them in Rocq, but we can consistently add any _one_ of them as an\n    axiom if we wish to work in classical logic.\n\n    To see this, prove that all six propositions (these five plus\n    [excluded_middle]) are equivalent.\n\n    Hint: Rather than considering all pairs of statements pairwise,\n    prove a single circular chain of implications that connects them\n    all. *)",
+      "type": "exercise_start",
+      "name": "classical_axioms",
+      "stars": 5,
+      "category": "optional"
+    },
+    {
+      "start": 62931,
+      "end": 63288,
+      "content": "\n\nDefinition peirce := forall P Q: Prop,\n  ((P -> Q) -> P) -> P.\n\nDefinition double_negation_elimination := forall P:Prop,\n  ~~P -> P.\n\nDefinition de_morgan_not_and_not := forall P Q:Prop,\n  ~(~P /\\ ~Q) -> P \\/ Q.\n\nDefinition implies_to_or := forall P Q:Prop,\n  (P -> Q) -> (~P \\/ Q).\n\nDefinition consequentia_mirabilis := forall P:Prop,\n  (~P -> P) -> P.\n\n",
+      "type": "code",
+      "declarations": [
+        "peirce",
+        "double_negation_elimination",
+        "de_morgan_not_and_not",
+        "implies_to_or",
+        "consequentia_mirabilis"
+      ]
+    },
+    {
+      "start": 63288,
+      "end": 63314,
+      "content": "(* FILL IN HERE\n\n    [] *)",
+      "type": "comment"
+    },
+    {
+      "start": 63314,
+      "end": 63316,
+      "content": "\n\n",
+      "type": "code"
+    },
+    {
+      "start": 63316,
+      "end": 63338,
+      "content": "(* 2026-08-24 10:03 *)",
+      "type": "comment"
+    },
+    {
+      "start": 63338,
+      "end": 63339,
+      "content": "\n",
+      "type": "code"
+    }
+  ]
+}

@@ -10,6 +10,31 @@ let sessionInitialized = false;
 let executedUpTo = -1; // index into flat sentence list
 let sentenceStates = []; // { sentence, stateId, status }
 let coqProjectFlags = [];
+let exerciseStatus = new Map(); // exerciseName → 'admitted' | 'completed'
+let saveTimers = new Map(); // exerciseName → timeout id
+
+// --- localStorage persistence ---
+
+function storageKey(exerciseName) {
+  const ch = currentChapter?.name || 'unknown';
+  return `sf:${ch}:${exerciseName}`;
+}
+
+function saveExercise(exerciseName, content) {
+  try { localStorage.setItem(storageKey(exerciseName), content); } catch {}
+}
+
+function loadExercise(exerciseName) {
+  try { return localStorage.getItem(storageKey(exerciseName)); } catch { return null; }
+}
+
+function scheduleSave(exerciseName, editor) {
+  if (saveTimers.has(exerciseName)) clearTimeout(saveTimers.get(exerciseName));
+  saveTimers.set(exerciseName, setTimeout(() => {
+    saveExercise(exerciseName, editor.getValue());
+    saveTimers.delete(exerciseName);
+  }, 500));
+}
 
 // --- Coqdoc rendering ---
 
@@ -336,6 +361,8 @@ function renderExercise(exercise) {
   region.className = 'exercise-region';
   region.dataset.exercise = exercise.name;
 
+  const status = exerciseStatus.get(exercise.name) || 'admitted';
+
   // Exercise header
   const marker = document.createElement('div');
   marker.className = 'exercise-marker';
@@ -343,7 +370,7 @@ function renderExercise(exercise) {
   marker.innerHTML = `
     <span class="ex-name">${escapeHtml(exercise.name)}</span>
     <span class="ex-meta">${stars} ${escapeHtml(exercise.category)}</span>
-    <span class="ex-status admitted">Admitted</span>
+    <span class="ex-status ${status}">${status === 'completed' ? 'Completed' : 'Admitted'}</span>
   `;
   region.appendChild(marker);
 
@@ -360,7 +387,9 @@ function renderExercise(exercise) {
   // Exercise code — one Monaco editor per code chunk
   for (const part of exercise.codeBlocks) {
     if (part.type === 'code') {
-      region.appendChild(renderCodeBlock(part.content.trim(), true));
+      const saved = loadExercise(exercise.name);
+      const content = saved ?? part.content.trim();
+      region.appendChild(renderCodeBlock(content, true, exercise.name));
     } else if (part.type === 'prose') {
       const div = document.createElement('div');
       div.className = 'prose exercise-prose';
@@ -374,7 +403,7 @@ function renderExercise(exercise) {
   return region;
 }
 
-function renderCodeBlock(content, editable) {
+function renderCodeBlock(content, editable, exerciseName) {
   const wrapper = document.createElement('div');
   wrapper.className = 'code-block' + (editable ? '' : ' readonly');
   wrapper.innerHTML = '<div class="code-gutter"></div><div class="monaco-container"></div>';
@@ -413,6 +442,11 @@ function renderCodeBlock(content, editable) {
       container.style.height = h + 'px';
       editor.layout();
     });
+
+    if (editable && exerciseName) {
+      editor._exerciseName = exerciseName;
+      editor.onDidChangeModelContent(() => scheduleSave(exerciseName, editor));
+    }
 
     editors.push(editor);
   });
@@ -466,10 +500,10 @@ function showGoals(goals) {
     <div class="goal-block">
       <div class="goal-label">Goal ${i + 1} of ${goals.length}</div>
       ${g.hypotheses.map(h =>
-        `<div class="hypothesis"><span class="hyp-name">${escapeHtml(h.name)}</span> : ${escapeHtml(h.type)}</div>`
+        `<div class="hypothesis"><span class="hyp-name">${escapeHtml(h.name)}</span> : <span class="hyp-type">${highlightRocq(h.type)}</span></div>`
       ).join('')}
       <hr class="goal-divider">
-      <div class="goal-conclusion">${escapeHtml(g.conclusion)}</div>
+      <div class="goal-conclusion">${highlightRocq(g.conclusion)}</div>
     </div>
   `).join('');
 }
@@ -818,6 +852,81 @@ async function ensureSession() {
   updateStatus('Ready', 'connected');
 }
 
+// --- Exercise completion ---
+
+function findExerciseForSentence(sentence) {
+  if (!currentChapter) return null;
+  const merged = mergeBlocks(currentChapter.blocks);
+  for (const block of merged) {
+    if (block.type !== 'exercise') continue;
+    for (const part of block.codeBlocks) {
+      if (part.type === 'code' && part.content.includes(sentence.replace(/\.$/, ''))) {
+        return block.name;
+      }
+    }
+  }
+  return null;
+}
+
+async function checkCompletion(sentence) {
+  const trimmed = sentence.trim();
+  if (!/^Qed\b/.test(trimmed) && !/^Defined\b/.test(trimmed)) return;
+
+  // Find which exercise this Qed belongs to by looking at recent sentences
+  const exerciseNames = new Set();
+  for (const s of sentenceStates) {
+    const match = s.sentence.match(/^(?:Lemma|Theorem|Example|Fact|Corollary|Proposition)\s+(\w+)/);
+    if (match) exerciseNames.add(match[1]);
+  }
+
+  for (const name of exerciseNames) {
+    if (exerciseStatus.get(name) === 'completed') continue;
+    try {
+      const result = await wsSend('query', { query: `Print Assumptions ${name}.` });
+      if (result.result && result.result.includes('Closed under the global context')) {
+        markExercise(name, 'completed');
+      }
+    } catch {}
+  }
+}
+
+function markExercise(name, status) {
+  exerciseStatus.set(name, status);
+  try { localStorage.setItem(`sf:status:${name}`, status); } catch {}
+
+  // Update badge in the exercise region
+  const region = document.querySelector(`[data-exercise="${name}"]`);
+  if (region) {
+    const badge = region.querySelector('.ex-status');
+    if (badge) {
+      badge.className = `ex-status ${status}`;
+      badge.textContent = status === 'completed' ? 'Completed' : 'Admitted';
+    }
+  }
+
+  // Update sidebar star color
+  updateSidebarExercise(name, status);
+}
+
+function updateSidebarExercise(name, status) {
+  const items = document.querySelectorAll('.exercise-item');
+  for (const item of items) {
+    if (item.textContent.includes(name)) {
+      item.classList.toggle('completed', status === 'completed');
+    }
+  }
+}
+
+function loadExerciseStatuses() {
+  for (let i = 0; i < localStorage.length; i++) {
+    const key = localStorage.key(i);
+    if (key?.startsWith('sf:status:')) {
+      const name = key.slice('sf:status:'.length);
+      exerciseStatus.set(name, localStorage.getItem(key));
+    }
+  }
+}
+
 // --- Toolbar actions ---
 
 async function doStep() {
@@ -830,16 +939,17 @@ async function doStep() {
       return;
     }
     updateStatus('Stepping...');
-    const result = await wsSend('step', { sentence: sentences[nextIdx] });
+    const sentence = sentences[nextIdx];
+    const result = await wsSend('step', { sentence });
     executedUpTo = nextIdx;
-    sentenceStates.push({ stateId: result.stateId, sentence: sentences[nextIdx] });
+    sentenceStates.push({ stateId: result.stateId, sentence });
     showGoals(result.goals);
     updateStatus(`Step ${nextIdx + 1}/${sentences.length}`, 'connected');
-    // Open proof panel if goals exist
     if (result.goals && result.goals.length > 0) {
       document.getElementById('app').classList.remove('panel-collapsed');
       for (const e of editors) e.layout();
     }
+    checkCompletion(sentence);
   } catch (err) {
     showError(err.message);
     updateStatus('Error', 'error');
@@ -910,6 +1020,8 @@ async function doRunToCursor() {
       document.getElementById('app').classList.remove('panel-collapsed');
       for (const e of editors) e.layout();
     }
+    const lastSentence = toRun[toRun.length - 1];
+    checkCompletion(lastSentence);
   } catch (err) {
     showError(err.message);
     updateStatus('Error', 'error');
@@ -919,15 +1031,55 @@ async function doRunToCursor() {
 async function doCheck() {
   try {
     await ensureSession();
-    updateStatus('Checking exercise...');
-    // Find the exercise the user is in
     const focused = editors.find(e => e.hasTextFocus());
-    if (!focused) {
+    if (!focused || !focused._exerciseName) {
       updateStatus('Click in an exercise first');
       return;
     }
-    const result = await wsSend('query', { query: 'Print Assumptions.' });
-    updateStatus('Check: ' + (result.result || 'No assumptions'), 'connected');
+    const name = focused._exerciseName;
+    updateStatus(`Checking ${name}...`);
+
+    // Get the exercise sentences and run them all
+    const content = focused.getValue();
+    const exSentences = splitSentences(content);
+    if (exSentences.length === 0) {
+      updateStatus('No code to check');
+      return;
+    }
+
+    // Find all theorem/lemma/example names in this exercise
+    const defNames = [];
+    for (const s of exSentences) {
+      const m = s.match(/^(?:Lemma|Theorem|Example|Fact|Corollary|Proposition|Definition)\s+(\w+)/);
+      if (m) defNames.push(m[1]);
+    }
+
+    if (defNames.length === 0) {
+      updateStatus('No definitions found to check');
+      return;
+    }
+
+    // Check assumptions for each definition
+    let allClosed = true;
+    for (const defName of defNames) {
+      try {
+        const result = await wsSend('query', { query: `Print Assumptions ${defName}.` });
+        if (!result.result || !result.result.includes('Closed under the global context')) {
+          allClosed = false;
+          showError(`${defName}: ${result.result || 'Has unverified assumptions'}`);
+          break;
+        }
+      } catch {
+        allClosed = false;
+      }
+    }
+
+    if (allClosed) {
+      markExercise(name, 'completed');
+      updateStatus(`${name}: all proofs verified!`, 'connected');
+    } else {
+      updateStatus(`${name}: incomplete`, 'error');
+    }
   } catch (err) {
     showError(err.message);
     updateStatus('Error', 'error');
@@ -945,6 +1097,8 @@ export async function init(monaco) {
   monacoRef = monaco;
   registerRocqLanguage(monaco);
   registerTheme(monaco);
+
+  loadExerciseStatuses();
 
   const index = await loadIndex();
   buildSidebar(index);

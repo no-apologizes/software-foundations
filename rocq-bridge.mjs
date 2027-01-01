@@ -537,8 +537,15 @@ export function createSession(coqProjectFlags = []) {
 
   async function query(queryStr, stateId) {
     stateId = stateId ?? tip;
-    const resp = await call(xmlQuery(queryStr, stateId));
-    return collectText(resp).trim();
+    const messages = [];
+    const listener = (info) => messages.push(info.message);
+    session.on('message', listener);
+    try {
+      await call(xmlQuery(queryStr, stateId));
+    } finally {
+      session.removeListener('message', listener);
+    }
+    return messages.join('\n').trim();
   }
 
   // Step: add one sentence, get goals.

@@ -212,6 +212,14 @@ body {
   letter-spacing: -1px;
 }
 
+.exercise-item.completed .exercise-stars {
+  color: var(--success);
+}
+
+.exercise-item.completed {
+  color: var(--success);
+}
+
 /* ---------- Main content ---------- */
 
 .content {
@@ -486,7 +494,8 @@ h4.ch-heading { font-size: 1rem; }
   border: 1px solid rgba(224, 175, 104, 0.2);
 }
 
-.exercise-marker .ex-status.complete {
+.exercise-marker .ex-status.complete,
+.exercise-marker .ex-status.completed {
   background: rgba(158, 206, 106, 0.12);
   color: var(--success);
   border: 1px solid rgba(158, 206, 106, 0.2);

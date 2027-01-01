@@ -629,8 +629,18 @@ hr {
   background: var(--border);
 }
 
-.toolbar .status {
+.toolbar .save-state {
   margin-left: auto;
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+}
+
+.toolbar .save-state.error {
+  color: var(--error);
+}
+
+.toolbar .status {
+  margin-left: 0.75rem;
   font-size: 0.75rem;
   color: var(--text-secondary);
 }

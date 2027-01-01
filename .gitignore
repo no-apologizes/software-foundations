@@ -8,3 +8,4 @@ sf-source/
 .*.aux
 server.log
 server.err
+answers/

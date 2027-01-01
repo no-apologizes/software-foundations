@@ -1,4 +1,6 @@
-import { createAnswerStore } from './answers.mjs';
+import {
+  createAnswerStore, createSaveQueue, fetchAnswers, moveBrowserAnswers, sendChange,
+} from './answers.mjs';
 import {
   mergeBlocks, stripCoqdoc, buildSentences, codeParts, countToCursor, countToExerciseEnd,
 } from './chapter-doc.mjs';
@@ -14,6 +16,7 @@ let client = null; // connection to the server's Rocq session
 let prover = null; // tracks which sentences Rocq has run
 let currentChapter = null;
 let answers = null; // saved answers for the current chapter
+let applyingRemote = false; // whether an edit comes from another device
 let editors = [];
 let readonlyBlocks = []; // the book's own code, in chapter order
 let activeEditor = null; // the code box last typed in
@@ -21,6 +24,8 @@ let openToken = 0; // identifies the latest openChapter call
 let failure = null; // { index, text } of the sentence Rocq last rejected
 let busy = false;
 let progressQueued = false;
+
+const saveQueue = createSaveQueue({ send: sendChange, onState: showSaveState });
 
 // --- Chapter loading ---
 
@@ -59,7 +64,15 @@ function setActiveChapter(name) {
 async function openChapter(name) {
   const token = ++openToken;
   setActiveChapter(name);
-  const chapter = await loadChapter(name);
+  let chapter;
+  let saved;
+  try {
+    [chapter, saved] = await Promise.all([loadChapter(name), fetchAnswers(name)]);
+  } catch (err) {
+    // Without the answers the boxes would look untouched, and typing would overwrite them.
+    if (token === openToken) updateStatus(`${err.message}. Click the chapter to try again.`, 'error');
+    return;
+  }
   if (token !== openToken) return; // another chapter was clicked meanwhile
 
   const contentEl = document.getElementById('content');
@@ -71,7 +84,8 @@ async function openChapter(name) {
   failure = null;
 
   currentChapter = chapter;
-  answers = createAnswerStore(localStorage, name);
+  answers = createAnswerStore(name, saved, saveQueue.add);
+  for (const change of saveQueue.unsaved(name)) answers.apply(change);
 
   const merged = mergeBlocks(chapter.blocks);
 
@@ -153,7 +167,6 @@ function renderExercise(exercise) {
   }
 
   // Exercise code — one Monaco editor per code chunk
-  answers.adoptLegacy(exercise.name, codeParts(exercise));
   let index = 0;
 
   for (const part of exercise.codeBlocks) {
@@ -218,13 +231,11 @@ function renderCodeBlock(content, exerciseName, partIndex) {
     editor._exerciseName = exerciseName;
     editor._partIndex = partIndex;
     editor.onDidFocusEditorText(() => { activeEditor = editor; });
-    // Saved on every change: a delayed save could fire after the chapter closed
-    // and store an empty answer.
     editor.onDidChangeModelContent(() => {
-      if (!answers.save(exerciseName, partIndex, editor.getValue())) {
-        updateStatus('Could not save: browser storage is full or disabled', 'error');
+      if (!applyingRemote) {
+        answers.save({ exercise: exerciseName, part: partIndex, text: editor.getValue() });
+        if (answers.isCompleted(exerciseName)) setCompleted(exerciseName, false);
       }
-      if (answers.isCompleted(exerciseName)) setCompleted(exerciseName, false);
       queueProgress();
     });
 
@@ -543,8 +554,11 @@ async function judge(name) {
 }
 
 function setCompleted(name, completed) {
-  answers.setStatus(name, completed ? 'completed' : 'admitted');
+  if (answers.isCompleted(name) !== completed) answers.save({ exercise: name, completed });
+  showCompleted(name, completed);
+}
 
+function showCompleted(name, completed) {
   const badge = document.querySelector(`[data-exercise="${CSS.escape(name)}"] .ex-status`);
   if (badge) {
     badge.className = `ex-status ${completed ? 'completed' : 'admitted'}`;
@@ -553,10 +567,62 @@ function setCompleted(name, completed) {
   document.querySelector(`.exercise-item[data-name="${CSS.escape(name)}"]`)?.classList.toggle('completed', completed);
 }
 
+// --- Saving ---
+
+function showSaveState(state) {
+  const el = document.getElementById('save-state');
+  el.textContent = { saving: 'Saving...', saved: 'Saved', failed: 'Not saved, retrying...' }[state];
+  el.classList.toggle('error', state === 'failed');
+}
+
+// Shows a change saved by another device, unless a newer edit here is on its way.
+function applyRemoteChange({ chapter, change }) {
+  if (chapter !== answers?.chapter || saveQueue.isUnsaved(chapter, change)) return;
+  answers.apply(change);
+  if (change.text === undefined) {
+    showCompleted(change.exercise, change.completed);
+    return;
+  }
+  const editor = editors.find(e => e._exerciseName === change.exercise && e._partIndex === change.part);
+  if (!editor || editor.getValue() === change.text) return;
+  const cursor = editor.getPosition();
+  applyingRemote = true;
+  editor.setValue(change.text);
+  applyingRemote = false;
+  editor.setPosition(cursor);
+}
+
+// Catches up on what other devices saved while this page was disconnected.
+async function refreshAnswers() {
+  const chapter = answers?.chapter;
+  if (!chapter) return;
+  const saved = await fetchAnswers(chapter).catch(() => null);
+  if (!saved || chapter !== answers.chapter) return;
+  for (const [exercise, boxes] of Object.entries(saved.answers)) {
+    for (const [part, text] of Object.entries(boxes)) {
+      applyRemoteChange({ chapter, change: { exercise, part: Number(part), text } });
+    }
+  }
+  for (const { dataset } of document.querySelectorAll('.exercise-region')) {
+    const completed = saved.completed[dataset.exercise] === true;
+    applyRemoteChange({ chapter, change: { exercise: dataset.exercise, completed } });
+  }
+}
+
+function setupSaving() {
+  window.addEventListener('pagehide', () => saveQueue.flush());
+  window.addEventListener('beforeunload', (e) => {
+    if (!saveQueue.isEmpty) e.preventDefault(); // the browser asks before closing
+  });
+}
+
 // --- Connection ---
 
 function handleConnection(state) {
-  if (state === 'connected') updateStatus('Connected', 'connected');
+  if (state === 'connected') {
+    updateStatus('Connected', 'connected');
+    refreshAnswers();
+  }
   else if (state === 'logged-out') updateStatus('Login expired. Open this site in a new tab to log in, then this page reconnects.', 'error');
   else updateStatus('Disconnected, retrying...', 'error');
 }
@@ -584,18 +650,28 @@ export async function init(monaco) {
   registerRocqLanguage(monaco);
   registerTheme(monaco);
 
+  let moveError = null;
+  await moveBrowserAnswers(localStorage).catch((err) => { moveError = err; });
+
   const index = await loadIndex();
   buildSidebar(index);
   bindKeys();
   setupToggles();
   setupToolbar();
+  setupSaving();
 
-  client = connectRocq({ onConnection: handleConnection, onRocqStopped: handleRocqStopped });
+  client = connectRocq({
+    onConnection: handleConnection,
+    onRocqStopped: handleRocqStopped,
+    onAnswerChanged: applyRemoteChange,
+  });
   prover = createProver(client.request);
 
   document.getElementById('loading').classList.add('hidden');
 
   if (index.chapters.length > 0) {
-    openChapter(index.chapters[1]?.name || index.chapters[0].name);
+    await openChapter(index.chapters[1]?.name || index.chapters[0].name);
   }
+  // They are still in the browser, and the next page load tries again.
+  if (moveError) updateStatus(moveError.message, 'error');
 }

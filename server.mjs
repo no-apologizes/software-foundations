@@ -2,6 +2,10 @@ import { createServer } from 'node:http';
 import { readFileSync, existsSync, statSync } from 'node:fs';
 import { join, extname } from 'node:path';
 import { createGatekeeper } from './access.mjs';
+import { createAnswerFiles } from './answer-files.mjs';
+import { createApi } from './api.mjs';
+import { loadBook } from './book.mjs';
+import { HttpError } from './http-error.mjs';
 import { attach, setBridge } from './ws-handler.mjs';
 
 const PORT = parseInt(process.env.SF_PORT || '3000', 10);
@@ -41,17 +45,11 @@ function serveStatic(res, filePath) {
   res.end(body);
 }
 
-class HttpError extends Error {
-  constructor(status, message) {
-    super(message);
-    this.status = status;
-  }
-}
-
 // --- Router ---
 
 const publicDir = join(import.meta.dirname, 'public');
 const chaptersDir = join(import.meta.dirname, 'chapters');
+const answersDir = process.env.SF_ANSWERS_DIR || join(import.meta.dirname, 'answers');
 
 const server = createServer((req, res) => {
   handleRequest(req, res).catch((err) => {
@@ -84,16 +82,8 @@ async function handleRequest(req, res) {
   const refusal = await checkAccess(req);
   if (refusal) throw new HttpError(refusal.status, refusal.message);
 
-  // API routes
   if (path.startsWith('/api/')) {
-    // Lets an open page tell an expired Cloudflare login from a stopped server.
-    if (path === '/api/session') {
-      res.writeHead(204);
-      res.end();
-      return;
-    }
-    res.writeHead(404, { 'Content-Type': 'application/json' });
-    res.end(JSON.stringify({ error: 'Not found' }));
+    await handleApi(req, res, path);
     return;
   }
 
@@ -110,7 +100,13 @@ async function handleRequest(req, res) {
   serveStatic(res, join(publicDir, filePath));
 }
 
-attach(server, checkAccess);
+const { broadcast } = attach(server, checkAccess);
+
+const handleApi = createApi({
+  answers: createAnswerFiles(answersDir, loadBook(join(chaptersDir, 'lf'))),
+  // Keeps the same chapter open on two devices in step.
+  onChange: (chapter, change) => broadcast({ type: 'answer-changed', chapter, change }),
+});
 
 // Load bridge if available
 try {

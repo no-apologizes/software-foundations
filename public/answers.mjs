@@ -1,58 +1,111 @@
-// Saves exercise answers and completion status in localStorage.
-//
-// Each code box has its own slot: chapter + exercise + position in the exercise.
-// Older versions used one slot per exercise name for the whole book
-// (`sf:unknown:<exercise>`). Those keys are copied on first use and never
-// deleted, so they remain as a backup.
+// The answers of the open chapter. They live on the server, never in the browser.
 
-import { declaredNames } from './sentences.mjs';
+const RETRY_MS = 3000;
+// Browsers refuse keepalive requests above 64 kB in total.
+const MAX_KEEPALIVE_CHARS = 16_000;
 
-export function createAnswerStore(storage, chapter) {
-  const answerKey = (exercise, part) => `sf:v2:${chapter}:${exercise}:${part}`;
-  const statusKey = (exercise) => `sf:v2:status:${chapter}:${exercise}`;
+// `saved` is what the server holds: { answers, completed }.
+// `queue(chapter, change)` sends one change to it.
+export function createAnswerStore(chapter, saved, queue) {
+  const { answers, completed } = saved;
 
-  function read(key) {
-    try { return storage.getItem(key); } catch { return null; }
-  }
-
-  // Returns false when the browser refuses (storage full or disabled).
-  function write(key, value) {
-    try {
-      storage.setItem(key, value);
-      return true;
-    } catch {
-      return false;
-    }
+  // Changes that are already saved: loaded again, or made on another device.
+  function apply({ exercise, part, text, completed: isDone }) {
+    if (text !== undefined) (answers[exercise] ??= {})[part] = text;
+    else if (isDone) completed[exercise] = true;
+    else delete completed[exercise];
   }
 
   return {
-    load: (exercise, part) => read(answerKey(exercise, part)),
-    save: (exercise, part, text) => write(answerKey(exercise, part), text),
-    isCompleted: (exercise) => read(statusKey(exercise)) === 'completed',
-    setStatus: (exercise, status) => write(statusKey(exercise), status),
-
-    // `originals` is the starting text of each code box in the exercise.
-    adoptLegacy(exercise, originals) {
-      const claimKey = `sf:v2:claimed:${exercise}`;
-      const legacy = read(`sf:unknown:${exercise}`);
-      if (!legacy?.trim() || read(claimKey)) return;
-
-      const part = bestMatch(legacy, originals);
-      if (part < 0) return;
-      if (read(answerKey(exercise, part)) === null && !write(answerKey(exercise, part), legacy)) return;
-      // Some exercise names appear in two chapters; only the first match gets it.
-      write(claimKey, chapter);
+    chapter,
+    apply,
+    load: (exercise, part) => answers[exercise]?.[part] ?? null,
+    isCompleted: exercise => completed[exercise] === true,
+    save(change) {
+      apply(change);
+      queue(chapter, change);
     },
   };
 }
 
-// An old save does not say which box it came from, so pick the box declaring
-// the most names in common with it. Returns -1 when nothing matches.
-function bestMatch(text, originals) {
-  const names = new Set(declaredNames(text));
-  if (names.size === 0) return originals.length === 1 ? 0 : -1;
+// Sends changes one at a time, in order, and keeps trying until each is saved.
+// While a change waits, a newer one to the same box replaces it.
+//   send(chapter, change)  resolves with true once the server has it
+//   onState(state)         'saving', 'saved' or 'failed'
+export function createSaveQueue({ send, onState, retryMs = RETRY_MS }) {
+  const waiting = new Map(); // key → [chapter, change]
+  let sending = null; // { key, entry } on its way to the server
 
-  const scores = originals.map(o => declaredNames(o).filter(n => names.has(n)).length);
-  const best = Math.max(...scores);
-  return best > 0 ? scores.indexOf(best) : -1;
+  const keyOf = (chapter, { exercise, part }) => `${chapter}:${exercise}:${part ?? 'completed'}`;
+
+  async function drain() {
+    while (waiting.size > 0) {
+      const [key, entry] = waiting.entries().next().value;
+      waiting.delete(key);
+      sending = { key, entry };
+      const isSaved = await send(...entry).catch(() => false);
+      sending = null;
+      if (isSaved) continue;
+
+      if (!waiting.has(key)) waiting.set(key, entry);
+      onState('failed');
+      await new Promise(resolve => setTimeout(resolve, retryMs));
+    }
+    onState('saved');
+  }
+
+  return {
+    add(chapter, change) {
+      const isIdle = waiting.size === 0 && !sending;
+      waiting.set(keyOf(chapter, change), [chapter, change]);
+      if (!isIdle) return;
+      onState('saving');
+      drain();
+    },
+    // Changes to a chapter that have not reached the server yet, oldest first.
+    unsaved(chapter) {
+      const entries = [...(sending ? [sending.entry] : []), ...waiting.values()];
+      return entries.filter(entry => entry[0] === chapter).map(entry => entry[1]);
+    },
+    isUnsaved(chapter, change) {
+      const key = keyOf(chapter, change);
+      return waiting.has(key) || sending?.key === key;
+    },
+    get isEmpty() { return waiting.size === 0 && !sending; },
+    // For when the page is closing and there is no time to wait for replies.
+    flush() {
+      for (const entry of waiting.values()) send(...entry).catch(() => {});
+    },
+  };
+}
+
+// --- Server requests ---
+
+export async function fetchAnswers(chapter) {
+  const response = await fetch(`/api/answers/${chapter}`, { cache: 'no-store' });
+  if (!response.ok) throw new Error(`Could not load your answers (${response.status})`);
+  return response.json();
+}
+
+export const sendChange = (chapter, change) => send('PUT', `/api/answers/${chapter}`, change);
+
+// Older versions kept answers in the browser. Hand them over, then erase them.
+export async function moveBrowserAnswers(storage) {
+  const keys = Object.keys(storage).filter(key => key.startsWith('sf:'));
+  if (keys.length === 0) return;
+  const entries = Object.fromEntries(keys.map(key => [key, storage.getItem(key)]));
+  if (!await send('POST', '/api/import', entries)) throw new Error('Could not move your answers out of the browser');
+  for (const key of keys) storage.removeItem(key);
+}
+
+async function send(method, url, body) {
+  const json = JSON.stringify(body);
+  const response = await fetch(url, {
+    method,
+    headers: { 'Content-Type': 'application/json' },
+    body: json,
+    keepalive: json.length < MAX_KEEPALIVE_CHARS, // finishes even if the page closes
+    redirect: 'manual', // an expired Cloudflare login redirects
+  });
+  return response.ok;
 }

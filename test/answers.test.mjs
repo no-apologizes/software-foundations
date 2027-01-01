@@ -1,69 +1,108 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { createAnswerStore } from '../public/answers.mjs';
-
-function fakeStorage(initial = {}) {
-  const map = new Map(Object.entries(initial));
-  return {
-    map,
-    getItem: (k) => map.get(k) ?? null,
-    setItem: (k, v) => { map.set(k, v); },
-  };
-}
+import { createAnswerStore, createSaveQueue, moveBrowserAnswers } from '../public/answers.mjs';
 
 describe('answer store', () => {
-  it('keeps each box of an exercise separate', () => {
-    const store = createAnswerStore(fakeStorage(), 'Basics');
-    store.save('binary', 0, 'first');
-    store.save('binary', 1, 'second');
-    assert.equal(store.load('binary', 0), 'first');
-    assert.equal(store.load('binary', 1), 'second');
-    assert.equal(store.load('binary', 2), null);
-  });
-
-  it('keeps same-named exercises in different chapters separate', () => {
-    const storage = fakeStorage();
-    createAnswerStore(storage, 'Logic').save('and_assoc', 0, 'logic');
-    assert.equal(createAnswerStore(storage, 'ProofObjects').load('and_assoc', 0), null);
-  });
-
-  it('reports a failed save', () => {
-    const storage = { getItem: () => null, setItem() { throw new Error('QuotaExceeded'); } };
-    assert.equal(createAnswerStore(storage, 'Basics').save('nandb', 0, 'x'), false);
-  });
-
-  it('carries over an old answer and leaves the old key alone', () => {
-    const old = 'Definition nandb (a b : bool) := true.';
-    const storage = fakeStorage({ 'sf:unknown:nandb': old });
-    const store = createAnswerStore(storage, 'Basics');
-    store.adoptLegacy('nandb', ['Definition nandb (b1 b2 : bool) : bool. Admitted.']);
-    assert.equal(store.load('nandb', 0), old);
-    assert.equal(storage.map.get('sf:unknown:nandb'), old);
-  });
-
-  it('puts an old multi-box answer in the box it came from', () => {
-    const storage = fakeStorage({ 'sf:unknown:binary': 'Fixpoint incr (m : bin) : bin := m.' });
-    const store = createAnswerStore(storage, 'Basics');
-    store.adoptLegacy('binary', ['Inductive bin : Type := | Z.', 'Fixpoint incr (m:bin) : bin. Admitted.']);
+  it('starts from what is saved and queues every change', () => {
+    const queued = [];
+    const saved = { answers: { binary: { 1: 'old' } }, completed: { nandb: true } };
+    const store = createAnswerStore('Basics', saved, (...change) => queued.push(change));
+    assert.equal(store.load('binary', 1), 'old');
     assert.equal(store.load('binary', 0), null);
-    assert.match(store.load('binary', 1), /incr/);
+    assert.ok(store.isCompleted('nandb'));
+
+    store.save({ exercise: 'binary', part: 0, text: '' });
+    store.save({ exercise: 'nandb', completed: false });
+    assert.equal(store.load('binary', 0), '');
+    assert.ok(!store.isCompleted('nandb'));
+    assert.equal(queued.length, 2);
+
+    store.apply({ exercise: 'binary', part: 1, text: 'new' });
+    assert.equal(store.load('binary', 1), 'new');
+    assert.equal(queued.length, 2, 'a change from elsewhere is not sent back');
+  });
+});
+
+describe('save queue', () => {
+  // `respond()` answers the oldest request still waiting.
+  function setup() {
+    const sent = [];
+    const states = [];
+    const waiting = [];
+    const queue = createSaveQueue({
+      send: (chapter, change) => new Promise((resolve) => { sent.push(change.text); waiting.push(resolve); }),
+      onState: state => states.push(state),
+      retryMs: 5,
+    });
+    const respond = async (ok = true) => {
+      waiting.shift()(ok);
+      await new Promise(resolve => setTimeout(resolve, 20));
+    };
+    const type = (text, part = 0) => queue.add('Basics', { exercise: 'a', part, text });
+    return { queue, sent, states, respond, type };
+  }
+
+  it('sends one change at a time and skips outdated ones', async () => {
+    const { queue, sent, states, respond, type } = setup();
+    type('a');
+    type('ab');
+    type('abc');
+    assert.deepEqual(sent, ['a']);
+    assert.ok(queue.isUnsaved('Basics', { exercise: 'a', part: 0 }));
+    await respond();
+    assert.deepEqual(sent, ['a', 'abc']);
+    await respond();
+    assert.ok(queue.isEmpty);
+    assert.deepEqual(states, ['saving', 'saved']);
   });
 
-  it('never overwrites a newer answer, and ignores blank old ones', () => {
-    const storage = fakeStorage({ 'sf:unknown:a': 'Definition a := 1.', 'sf:unknown:b': '' });
-    const store = createAnswerStore(storage, 'Basics');
-    store.save('a', 0, 'Definition a := 2.');
-    store.adoptLegacy('a', ['Definition a := 0.']);
-    store.adoptLegacy('b', ['Definition b := 0.']);
-    assert.equal(store.load('a', 0), 'Definition a := 2.');
-    assert.equal(store.load('b', 0), null);
+  it('retries a failed save, with the newest text', async () => {
+    const { queue, sent, states, respond, type } = setup();
+    type('a');
+    await respond(false);
+    assert.deepEqual(sent, ['a', 'a']);
+    type('ab');
+    await respond(false);
+    assert.deepEqual(sent, ['a', 'a', 'ab']);
+    await respond();
+    assert.ok(queue.isEmpty);
+    assert.deepEqual(states, ['saving', 'failed', 'failed', 'saved']);
   });
 
-  it('gives an old answer to only one chapter', () => {
-    const storage = fakeStorage({ 'sf:unknown:t': 'Theorem t : True.' });
-    createAnswerStore(storage, 'Basics').adoptLegacy('t', ['Theorem t : True.']);
-    const later = createAnswerStore(storage, 'AltAuto');
-    later.adoptLegacy('t', ['Theorem t : True.']);
-    assert.equal(later.load('t', 0), null);
+  it('knows which changes of a chapter are unsaved', async () => {
+    const { queue, respond, type } = setup();
+    type('one', 0);
+    type('two', 1);
+    assert.deepEqual(queue.unsaved('Basics').map(c => c.text), ['one', 'two']);
+    assert.deepEqual(queue.unsaved('Lists'), []);
+    await respond();
+    await respond();
+    assert.deepEqual(queue.unsaved('Basics'), []);
+  });
+});
+
+describe('moving answers out of the browser', () => {
+  function fakeStorage(items) {
+    const storage = { ...items };
+    Object.defineProperties(storage, {
+      getItem: { value: key => storage[key] ?? null },
+      removeItem: { value: (key) => { delete storage[key]; } },
+    });
+    return storage;
+  }
+
+  it('erases them only after the server has them', async (t) => {
+    const storage = fakeStorage({ 'sf:v2:Basics:nandb:0': 'mine', other: 'kept' });
+    const fetch = t.mock.method(globalThis, 'fetch', async () => ({ ok: false }));
+    await assert.rejects(moveBrowserAnswers(storage));
+    assert.equal(storage['sf:v2:Basics:nandb:0'], 'mine');
+
+    fetch.mock.mockImplementation(async () => ({ ok: true }));
+    await moveBrowserAnswers(storage);
+    assert.deepEqual(Object.keys(storage), ['other']);
+    assert.deepEqual(JSON.parse(fetch.mock.calls.at(-1).arguments[1].body), { 'sf:v2:Basics:nandb:0': 'mine' });
+
+    await moveBrowserAnswers(storage);
+    assert.equal(fetch.mock.callCount(), 2, 'nothing left to send');
   });
 });

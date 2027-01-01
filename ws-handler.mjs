@@ -37,7 +37,11 @@ export function attach(httpServer, checkAccess) {
     }
   }, PING_INTERVAL_MS).unref();
 
-  return wss;
+  return {
+    broadcast(message) {
+      for (const ws of wss.clients) send(ws, message);
+    },
+  };
 }
 
 // Each browser connection owns at most one Rocq session.

@@ -3,28 +3,36 @@ import { describe, it, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import WebSocket from 'ws';
 
 const PORT = 3199;
 const URL_BASE = `http://127.0.0.1:${PORT}`;
+const answersDir = mkdtempSync(join(tmpdir(), 'sf-server-'));
 let server;
 
 const connect = (options = { origin: URL_BASE }) => new WebSocket(`ws://127.0.0.1:${PORT}`, options);
 
 before(async () => {
   server = spawn(process.execPath, [fileURLToPath(new URL('../server.mjs', import.meta.url))], {
-    env: { ...process.env, SF_PORT: PORT },
+    env: { ...process.env, SF_PORT: PORT, SF_ANSWERS_DIR: answersDir },
   });
   for await (const chunk of server.stdout) if (String(chunk).includes('listening')) break;
 });
 
-after(() => server.kill());
+after(async () => {
+  server.kill();
+  await once(server, 'exit');
+  rmSync(answersDir, { recursive: true });
+});
 
 describe('server', () => {
   it('serves the site on this PC without a login', async () => {
     assert.equal((await fetch(URL_BASE)).status, 200);
-    assert.equal((await fetch(`${URL_BASE}/api/session`)).status, 204);
+    assert.equal((await fetch(`${URL_BASE}/api/session`)).status, 200);
   });
 
   it('refuses tunnel requests that Cloudflare did not sign', async () => {
@@ -38,6 +46,26 @@ describe('server', () => {
       const [err] = await once(connect(options), 'error');
       assert.match(err.message, /403/);
     }
+  });
+
+  it('saves answers and tells other open pages', async () => {
+    const url = `${URL_BASE}/api/answers/Basics`;
+    const put = (body, headers) => fetch(url, { method: 'PUT', body, headers: { origin: URL_BASE, ...headers } });
+    const change = { exercise: 'nandb', part: 0, text: 'mine' };
+
+    const other = connect();
+    await once(other, 'open');
+    const heard = once(other, 'message');
+    assert.equal((await put(JSON.stringify(change))).status, 200);
+    assert.deepEqual(JSON.parse((await heard)[0]), { type: 'answer-changed', chapter: 'Basics', change });
+    other.close();
+
+    assert.equal((await (await fetch(url)).json()).answers.nandb[0], 'mine');
+    assert.equal((await put(JSON.stringify(change), { origin: 'https://evil.example' })).status, 403);
+    assert.equal((await put('not json')).status, 400);
+    assert.equal((await put('"' + 'a'.repeat(2 ** 20) + '"')).status, 413);
+    assert.equal((await fetch(`${URL_BASE}/api/answers/Nope`)).status, 400);
+    assert.equal((await fetch(`${URL_BASE}/answers/Basics.json`)).status, 404);
   });
 
   it('runs sentences over a connection and restarts on request', async () => {

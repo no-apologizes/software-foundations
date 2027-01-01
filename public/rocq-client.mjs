@@ -6,7 +6,8 @@ const RECONNECT_MS = [1000, 3000, 10000];
 // Callbacks:
 //   onConnection(state)  'connected', 'disconnected' or 'logged-out'
 //   onRocqStopped(reason) the Rocq process ended; 'idle' or 'exited'
-export function connectRocq({ onConnection, onRocqStopped }) {
+//   onAnswerChanged({ chapter, change })  an answer was saved, here or elsewhere
+export function connectRocq({ onConnection, onRocqStopped, onAnswerChanged }) {
   const pending = new Map(); // id → { resolve, reject, timer }
   let socket = null;
   let nextId = 1;
@@ -42,6 +43,7 @@ export function connectRocq({ onConnection, onRocqStopped }) {
     if (message.type === 'reply') settle(message.id, 'resolve', message.result);
     else if (message.type === 'failure') settle(message.id, 'reject', new Error(message.error));
     else if (message.type === 'rocq-stopped') onRocqStopped(message.reason);
+    else if (message.type === 'answer-changed') onAnswerChanged(message);
   }
 
   function settle(id, outcome, value) {

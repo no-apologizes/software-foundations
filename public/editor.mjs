@@ -1,6 +1,7 @@
 let monacoRef;
 let currentChapter = null;
 let editors = [];
+let lastFocusedExercise = null;
 let chapterIndex = null;
 let ws = null;
 let wsReady = false;
@@ -446,6 +447,7 @@ function renderCodeBlock(content, editable, exerciseName) {
     if (editable && exerciseName) {
       editor._exerciseName = exerciseName;
       editor.onDidChangeModelContent(() => scheduleSave(exerciseName, editor));
+      editor.onDidFocusEditorText(() => { lastFocusedExercise = exerciseName; });
     }
 
     editors.push(editor);
@@ -679,10 +681,7 @@ function splitSentences(code) {
     const ch = code[i];
 
     if (ch === '(' && code[i + 1] === '*') {
-      // Emit any accumulated sentence text before the comment
-      const pre = code.slice(start, i).trim();
-      if (pre) sentences.push(pre);
-      // Skip nested comment
+      const commentStart = i;
       i += 2;
       let depth = 1;
       while (i < code.length && depth > 0) {
@@ -690,7 +689,10 @@ function splitSentences(code) {
         else if (code[i] === '*' && code[i + 1] === ')') { depth--; i += 2; }
         else i++;
       }
-      start = i;
+      // If no sentence text has accumulated before this comment,
+      // skip it entirely. Otherwise keep start so the sentence
+      // spanning the comment is collected when we hit the next dot.
+      if (!code.slice(start, commentStart).trim()) start = i;
       continue;
     }
 
@@ -721,7 +723,37 @@ function splitSentences(code) {
   const tail = code.slice(start).trim();
   if (tail) sentences.push(tail);
 
-  return sentences;
+  // Split Rocq proof-structuring commands (bullets and braces) from
+  // the tactics that follow.  The XML protocol's Add processes one
+  // vernac at a time, so "- reflexivity." must be two calls: "-" then
+  // "reflexivity."; likewise "} { reflexivity." becomes "}", "{",
+  // "reflexivity."
+  const result = [];
+  for (const s of sentences) {
+    let cur = s;
+    while (cur) {
+      const bm = cur.match(/^([-]+|[+]+|[*]+)\s+/);
+      if (bm) {
+        result.push(bm[1]);
+        cur = cur.slice(bm[0].length).trim();
+        continue;
+      }
+      if (cur === '{' || cur === '}') { result.push(cur); break; }
+      if (cur.startsWith('{') && /^\{\s/.test(cur)) {
+        result.push('{');
+        cur = cur.slice(1).trim();
+        continue;
+      }
+      if (cur.startsWith('}')) {
+        result.push('}');
+        cur = cur.slice(1).trim();
+        continue;
+      }
+      result.push(cur);
+      break;
+    }
+  }
+  return result;
 }
 
 // Gather all code in the chapter (readonly + exercise) as sentences, in order
@@ -1032,22 +1064,69 @@ async function doCheck() {
   try {
     await ensureSession();
     const focused = editors.find(e => e.hasTextFocus());
-    if (!focused || !focused._exerciseName) {
+    const name = focused?._exerciseName || lastFocusedExercise;
+    if (!name) {
       updateStatus('Click in an exercise first');
       return;
     }
-    const name = focused._exerciseName;
     updateStatus(`Checking ${name}...`);
 
-    // Get the exercise sentences and run them all
-    const content = focused.getValue();
-    const exSentences = splitSentences(content);
-    if (exSentences.length === 0) {
+    const allSentences = getEditorContent();
+    if (allSentences.length === 0) {
       updateStatus('No code to check');
       return;
     }
 
-    // Find all theorem/lemma/example names in this exercise
+    // Find the range of sentences that belong to this exercise
+    const merged = mergeBlocks(currentChapter.blocks);
+    const exerciseBlock = merged.find(b => b.type === 'exercise' && b.name === name);
+    if (!exerciseBlock) {
+      updateStatus('Exercise not found');
+      return;
+    }
+
+    // Walk merged blocks to compute the sentence index range for this exercise
+    let sentenceIdx = 0;
+    let exStartIdx = -1;
+    let exEndIdx = -1;
+    for (const block of merged) {
+      if (block.type === 'readonly_code') {
+        sentenceIdx += splitSentences(block.content).length;
+      } else if (block.type === 'exercise') {
+        const isTarget = block.name === name;
+        for (const part of block.codeBlocks) {
+          if (part.type === 'code') {
+            let content = part.content;
+            if (isTarget) {
+              const editor = editors.find(e => e._exerciseName === name);
+              if (editor) content = editor.getValue();
+              if (exStartIdx < 0) exStartIdx = sentenceIdx;
+            }
+            sentenceIdx += splitSentences(content).length;
+            if (isTarget) exEndIdx = sentenceIdx - 1;
+          }
+        }
+      }
+    }
+    if (exStartIdx < 0 || exEndIdx < 0) {
+      updateStatus('Exercise sentences not found');
+      return;
+    }
+
+    const exSentences = allSentences.slice(exStartIdx, exEndIdx + 1);
+    const targetIdx = exEndIdx;
+    if (executedUpTo < targetIdx) {
+      updateStatus(`Loading ${name}... (${targetIdx - executedUpTo} sentences)`);
+      for (let i = executedUpTo + 1; i <= targetIdx; i++) {
+        const result = await wsSend('step', { sentence: allSentences[i] });
+        executedUpTo = i;
+        sentenceStates.push({ stateId: result.stateId, sentence: allSentences[i] });
+        showGoals(result.goals);
+        updateStatus(`Loading ${name}... ${i + 1}/${targetIdx + 1}`);
+      }
+    }
+
+    // Find all theorem/lemma/example/definition names in the exercise
     const defNames = [];
     for (const s of exSentences) {
       const m = s.match(/^(?:Lemma|Theorem|Example|Fact|Corollary|Proposition|Definition)\s+(\w+)/);
@@ -1082,7 +1161,7 @@ async function doCheck() {
     }
   } catch (err) {
     showError(err.message);
-    updateStatus('Error', 'error');
+    updateStatus(err.message || 'Error', 'error');
   }
 }
 

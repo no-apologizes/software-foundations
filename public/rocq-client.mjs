@@ -1,8 +1,7 @@
-// Connection to the server's Rocq session: requests, reconnection, login renewal.
+// Connection to the server's Rocq session: requests and reconnection.
 
 const REQUEST_TIMEOUT_MS = 60 * 1000;
 const RECONNECT_MS = [1000, 3000, 10000];
-const RENEW_LOGIN_MS = 5 * 60 * 1000;
 
 // Callbacks:
 //   onConnection(state)  'connected', 'disconnected' or 'logged-out'
@@ -33,12 +32,9 @@ export function connectRocq({ onConnection, onRocqStopped }) {
 
   async function reconnect() {
     // A refused upgrade looks like any other failure to the browser, so ask
-    // the server whether the login is the problem.
-    if (await renewLogin() === 401) {
-      onConnection('logged-out');
-      return;
-    }
-    onConnection('disconnected');
+    // the server whether the login is the problem. Keep trying either way:
+    // logging in from another tab fixes this one too.
+    onConnection(await isLoginExpired() ? 'logged-out' : 'disconnected');
     setTimeout(open, RECONNECT_MS[Math.min(failures++, RECONNECT_MS.length - 1)]);
   }
 
@@ -69,18 +65,16 @@ export function connectRocq({ onConnection, onRocqStopped }) {
     });
   }
 
-  setInterval(renewLogin, RENEW_LOGIN_MS);
   open();
   return { request };
 }
 
-// Extends the login cookie. Returns the HTTP status, or null when unreachable.
-async function renewLogin() {
+async function isLoginExpired() {
   try {
     const response = await fetch('/api/session', { cache: 'no-store', redirect: 'manual' });
     // Cloudflare Access answers an expired login with a redirect to its own page.
-    return response.type === 'opaqueredirect' ? 401 : response.status;
+    return response.type === 'opaqueredirect' || response.status === 403;
   } catch {
-    return null;
+    return false;
   }
 }

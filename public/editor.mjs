@@ -557,7 +557,7 @@ function setCompleted(name, completed) {
 
 function handleConnection(state) {
   if (state === 'connected') updateStatus('Connected', 'connected');
-  else if (state === 'logged-out') updateStatus('Login expired. Reload the page to log in; your answers are saved.', 'error');
+  else if (state === 'logged-out') updateStatus('Login expired. Open this site in a new tab to log in, then this page reconnects.', 'error');
   else updateStatus('Disconnected, retrying...', 'error');
 }
 

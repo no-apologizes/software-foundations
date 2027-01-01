@@ -10,13 +10,15 @@ export function setBridge(mod) {
   bridgeModule = mod;
 }
 
-// `authenticate(req)` decides whether an upgrade request is logged in.
-export function attach(httpServer, authenticate) {
+// `checkAccess(req)` resolves with null if the connection is allowed.
+export function attach(httpServer, checkAccess) {
   const wss = new WebSocketServer({ noServer: true, maxPayload: MAX_MESSAGE_BYTES });
 
-  httpServer.on('upgrade', (req, socket, head) => {
-    if (!authenticate(req)) {
-      socket.end('HTTP/1.1 401 Unauthorized\r\n\r\n');
+  httpServer.on('upgrade', async (req, socket, head) => {
+    socket.on('error', () => {}); // the browser may leave while access is checked
+    const refusal = await checkAccess(req);
+    if (refusal) {
+      socket.end(`HTTP/1.1 ${refusal.status} Refused\r\n\r\n`);
       return;
     }
     wss.handleUpgrade(req, socket, head, ws => wss.emit('connection', ws, req));

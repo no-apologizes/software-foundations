@@ -1,71 +1,19 @@
 import { createServer } from 'node:http';
 import { readFileSync, existsSync, statSync } from 'node:fs';
 import { join, extname } from 'node:path';
-import { randomBytes, timingSafeEqual } from 'node:crypto';
+import { createGatekeeper } from './access.mjs';
 import { attach, setBridge } from './ws-handler.mjs';
 
 const PORT = parseInt(process.env.SF_PORT || '3000', 10);
 // Loopback only: cloudflared runs on this machine, so nothing else needs access.
 const HOST = '127.0.0.1';
-const PASSWORD = process.env.SF_PASSWORD;
-if (!PASSWORD) {
-  console.error('SF_PASSWORD environment variable is required.');
-  process.exit(1);
-}
-const PASSWORD_BUF = Buffer.from(PASSWORD, 'utf8');
 
-const SESSION_TTL = 15 * 60 * 1000;
-const RATE_WINDOW = 15 * 60 * 1000;
-const RATE_MAX = 5;
-
-// --- Session store ---
-
-const sessions = new Map();
-
-function createSession() {
-  const token = randomBytes(32).toString('hex');
-  sessions.set(token, { created: Date.now(), lastSeen: Date.now() });
-  return token;
-}
-
-function validateSession(token) {
-  const s = sessions.get(token);
-  if (!s) return false;
-  if (Date.now() - s.lastSeen > SESSION_TTL) {
-    sessions.delete(token);
-    return false;
-  }
-  s.lastSeen = Date.now();
-  return true;
-}
-
-function getSessionToken(req) {
-  const cookie = req.headers.cookie || '';
-  const match = cookie.match(/(?:^|;\s*)sf_session=([a-f0-9]{64})/);
-  return match ? match[1] : null;
-}
-
-function isLoggedIn(req) {
-  const token = getSessionToken(req);
-  return token !== null && validateSession(token);
-}
-
-// --- Rate limiting ---
-
-const loginAttempts = new Map();
-
-function checkRateLimit(ip) {
-  const now = Date.now();
-  let record = loginAttempts.get(ip);
-  if (!record) {
-    record = { attempts: [], blocked: false };
-    loginAttempts.set(ip, record);
-  }
-  record.attempts = record.attempts.filter(t => now - t < RATE_WINDOW);
-  if (record.attempts.length >= RATE_MAX) return false;
-  record.attempts.push(now);
-  return true;
-}
+const checkAccess = createGatekeeper({
+  port: PORT,
+  publicHost: process.env.SF_PUBLIC_HOST,
+  teamDomain: process.env.CF_TEAM_DOMAIN,
+  audience: process.env.CF_ACCESS_AUD,
+});
 
 // --- Static file serving ---
 
@@ -93,79 +41,11 @@ function serveStatic(res, filePath) {
   res.end(body);
 }
 
-// --- Body parsing ---
-
 class HttpError extends Error {
   constructor(status, message) {
     super(message);
     this.status = status;
   }
-}
-
-function readBody(req, limit = 1024 * 1024) {
-  return new Promise((resolve, reject) => {
-    const chunks = [];
-    let size = 0;
-    req.on('data', chunk => {
-      size += chunk.length;
-      if (size > limit) {
-        reject(new HttpError(413, 'Body too large'));
-        req.pause();
-      } else {
-        chunks.push(chunk);
-      }
-    });
-    req.on('end', () => resolve(Buffer.concat(chunks)));
-    req.on('error', reject);
-  });
-}
-
-// --- Client IP ---
-
-function clientIp(req) {
-  // X-Forwarded-For can be forged by the client, which would dodge the login
-  // rate limit. Cloudflare always overwrites CF-Connecting-IP.
-  return req.headers['cf-connecting-ip'] || req.socket.remoteAddress || 'unknown';
-}
-
-// --- Cookie helpers ---
-
-function setSessionCookie(res, token) {
-  const secure = process.env.SF_INSECURE_COOKIE ? '' : 'Secure; ';
-  res.setHeader('Set-Cookie',
-    `sf_session=${token}; HttpOnly; ${secure}SameSite=Strict; Path=/; Max-Age=${SESSION_TTL / 1000}`
-  );
-}
-
-// --- Login page ---
-
-function loginPage(error) {
-  return `<!DOCTYPE html>
-<html><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Software Foundations — Login</title>
-<style>
-  body { font-family: system-ui, sans-serif; display: flex; justify-content: center;
-         align-items: center; min-height: 100vh; margin: 0; background: #1e1e2e; color: #cdd6f4; }
-  form { background: #313244; padding: 2rem; border-radius: 8px; width: 320px; }
-  h1 { font-size: 1.2rem; margin: 0 0 1.5rem; }
-  input { display: block; width: 100%; padding: 0.5rem; margin: 0.5rem 0 1rem;
-          border: 1px solid #585b70; border-radius: 4px; background: #1e1e2e; color: #cdd6f4;
-          font-size: 1rem; box-sizing: border-box; }
-  button { width: 100%; padding: 0.6rem; border: none; border-radius: 4px;
-           background: #89b4fa; color: #1e1e2e; font-size: 1rem; cursor: pointer; font-weight: 600; }
-  button:hover { background: #74c7ec; }
-  .error { color: #f38ba8; font-size: 0.85rem; margin-bottom: 0.5rem; }
-</style>
-</head><body>
-<form method="POST" action="/login">
-  <h1>Software Foundations</h1>
-  ${error ? `<div class="error">${error}</div>` : ''}
-  <label for="pw">Password</label>
-  <input type="password" id="pw" name="password" autofocus>
-  <button type="submit">Log in</button>
-</form>
-</body></html>`;
 }
 
 // --- Router ---
@@ -197,55 +77,17 @@ function requestPath(req) {
 async function handleRequest(req, res) {
   const path = requestPath(req);
 
-  // Login routes — no auth required
-  if (path === '/login' && req.method === 'GET') {
-    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
-    res.end(loginPage());
-    return;
-  }
+  // No other site may show this one in a frame and trick clicks out of it.
+  res.setHeader('Content-Security-Policy', "frame-ancestors 'none'");
+  res.setHeader('X-Content-Type-Options', 'nosniff');
 
-  if (path === '/login' && req.method === 'POST') {
-    const ip = clientIp(req);
-    if (!checkRateLimit(ip)) {
-      res.writeHead(429, { 'Content-Type': 'text/html; charset=utf-8' });
-      res.end(loginPage('Too many attempts. Try again later.'));
-      return;
-    }
-    const body = await readBody(req, 4096);
-    const params = new URLSearchParams(body.toString('utf8'));
-    const attempt = params.get('password') || '';
-    const attemptBuf = Buffer.from(attempt, 'utf8');
-
-    let match = false;
-    if (attemptBuf.length === PASSWORD_BUF.length) {
-      match = timingSafeEqual(attemptBuf, PASSWORD_BUF);
-    }
-
-    if (match) {
-      const token = createSession();
-      setSessionCookie(res, token);
-      res.writeHead(302, { Location: '/' });
-      res.end();
-    } else {
-      res.writeHead(401, { 'Content-Type': 'text/html; charset=utf-8' });
-      res.end(loginPage('Wrong password.'));
-    }
-    return;
-  }
-
-  // Everything else requires auth
-  if (!isLoggedIn(req)) {
-    if (path.startsWith('/api/')) throw new HttpError(401, 'Not logged in');
-    res.writeHead(302, { Location: '/login' });
-    res.end();
-    return;
-  }
+  const refusal = await checkAccess(req);
+  if (refusal) throw new HttpError(refusal.status, refusal.message);
 
   // API routes
   if (path.startsWith('/api/')) {
-    // An open page calls this regularly so the login lasts while it is in use.
+    // Lets an open page tell an expired Cloudflare login from a stopped server.
     if (path === '/api/session') {
-      setSessionCookie(res, getSessionToken(req));
       res.writeHead(204);
       res.end();
       return;
@@ -268,20 +110,7 @@ async function handleRequest(req, res) {
   serveStatic(res, join(publicDir, filePath));
 }
 
-// Clean up stale sessions periodically
-setInterval(() => {
-  const now = Date.now();
-  for (const [token, s] of sessions) {
-    if (now - s.lastSeen > SESSION_TTL) sessions.delete(token);
-  }
-  for (const [ip, record] of loginAttempts) {
-    record.attempts = record.attempts.filter(t => now - t < RATE_WINDOW);
-    if (record.attempts.length === 0) loginAttempts.delete(ip);
-  }
-}, 60_000);
-
-// WebSocket upgrade — reuses HTTP auth via cookies
-attach(server, isLoggedIn);
+attach(server, checkAccess);
 
 // Load bridge if available
 try {

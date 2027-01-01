@@ -1,17 +1,20 @@
 import {
   createAnswerStore, createSaveQueue, fetchAnswers, moveBrowserAnswers, sendChange,
 } from './answers.mjs';
+import { exerciseInView, neighbour, startingPoint } from './exercise-nav.mjs';
 import { renderExerciseProse, renderHeading, renderProse } from './blocks.mjs';
 import {
   mergeBlocks, stripCoqdoc, buildSentences, codeParts, countToCursor, countToExerciseEnd,
 } from './chapter-doc.mjs';
 import { renderResult } from './goals.mjs';
+import { createHelp, labelButtons } from './help.mjs';
 import { createLayout } from './layout.mjs';
 import { renderReadonlyCode, showProgress } from './progress.mjs';
 import { createProver, SentenceError } from './prover.mjs';
 import { connectRocq } from './rocq-client.mjs';
 import { escapeHtml, registerRocqLanguage, registerTheme, setKnownNames } from './rocq-language.mjs';
 import { namesIn } from './rocq-names.mjs';
+import { actionFor } from './shortcuts.mjs';
 import { createSidebar } from './sidebar.mjs';
 import { inspectAnswer, judgeAnswer } from './verdict.mjs';
 
@@ -20,6 +23,7 @@ let client = null; // connection to the server's Rocq session
 let prover = null; // tracks which sentences Rocq has run
 let sidebar = null;
 let layout = null;
+let help = null;
 let chapterIndex = []; // the book's chapters in order: { name, file, names }
 let currentChapter = null;
 let answers = null; // saved answers for the current chapter
@@ -27,6 +31,7 @@ let applyingRemote = false; // whether an edit comes from another device
 let editors = [];
 let readonlyBlocks = []; // the book's own code, in chapter order
 let activeEditor = null; // the code box last typed in
+let currentExercise = null; // the name of the exercise last used
 let openToken = 0; // identifies the latest openChapter call
 let failure = null; // { index, text } of the sentence Rocq last rejected
 let busy = false;
@@ -71,6 +76,7 @@ async function openChapter(name) {
   contentEl.scrollTop = 0;
   disposeEditors();
   activeEditor = null;
+  currentExercise = null;
   readonlyBlocks = [];
   failure = null;
 
@@ -108,6 +114,7 @@ async function openChapter(name) {
   sidebar.showExercises(merged.filter(b => b.type === 'exercise'), answers.isCompleted);
   updateStatus('Ready');
   queueProgress();
+  if (document.activeElement === document.body) layout.focusBook();
 }
 
 function renderExercise(exercise) {
@@ -202,7 +209,10 @@ function renderCodeBlock(content, exerciseName, partIndex) {
 
     editor._exerciseName = exerciseName;
     editor._partIndex = partIndex;
-    editor.onDidFocusEditorText(() => { activeEditor = editor; });
+    editor.onDidFocusEditorText(() => {
+      activeEditor = editor;
+      setCurrentExercise(exerciseName);
+    });
     editor.onDidChangeModelContent(() => {
       if (!applyingRemote) {
         answers.save({ exercise: exerciseName, part: partIndex, text: editor.getValue() });
@@ -234,26 +244,84 @@ function showResult(result) {
 function updateStatus(text, type) {
   const el = document.getElementById('status');
   el.textContent = text;
+  el.title = text; // the toolbar may have no room for all of it
   el.className = 'status' + (type ? ' ' + type : '');
 }
 
 // --- Keyboard shortcuts ---
 
 function bindKeys() {
-  const shortcuts = {
-    'alt+ArrowDown': 'btn-step',
-    'alt+ArrowUp': 'btn-back',
-    'ctrl+Enter': 'btn-run',
-  };
   // Capture phase, so the editor does not also move or insert lines.
   document.addEventListener('keydown', (e) => {
-    if (e.shiftKey || e.metaKey || e.altKey === e.ctrlKey) return;
-    const button = shortcuts[`${e.altKey ? 'alt' : 'ctrl'}+${e.key}`];
-    if (!button) return;
+    const name = actionFor(e);
+    if (!name) return;
+    if (name === 'stop' && !busy) return; // Escape has other uses
+    if (help.isOpen && name !== 'help') return;
     e.preventDefault();
     e.stopPropagation();
-    document.getElementById(button).click();
+    actions[name]();
   }, true);
+}
+
+// --- Moving around ---
+
+function exerciseBoxes() {
+  const { top } = document.getElementById('content').getBoundingClientRect();
+  return [...document.querySelectorAll('.exercise-region')].map((region) => {
+    const box = region.getBoundingClientRect();
+    return { name: region.dataset.exercise, top: box.top - top, bottom: box.bottom - top };
+  });
+}
+
+const viewHeight = () => document.getElementById('content').clientHeight;
+
+const exerciseToUse = () => exerciseInView(exerciseBoxes(), currentExercise, viewHeight());
+
+function setCurrentExercise(name) {
+  currentExercise = name;
+  for (const region of document.querySelectorAll('.exercise-region')) {
+    region.classList.toggle('current', region.dataset.exercise === name);
+  }
+  sidebar.setCurrent(name);
+}
+
+function showExercise(name, behavior) {
+  setCurrentExercise(name);
+  findRegion(name).scrollIntoView({ behavior, block: 'start' });
+}
+
+// Puts the cursor in the exercise. One without code only scrolls into view.
+function goToExercise(name) {
+  const boxes = editors.filter(e => e._exerciseName === name);
+  if (boxes.length > 0) {
+    const { part, offset } = startingPoint(boxes.map(e => e.getValue()));
+    const editor = boxes[part];
+    const { lineNumber, column } = editor.getPosition();
+    const isUntouched = lineNumber === 1 && column === 1;
+    if (isUntouched) editor.setPosition(editor.getModel().getPositionAt(offset));
+    editor.focus();
+  } else {
+    layout.focusBook();
+  }
+  showExercise(name, 'instant'); // last, because focusing scrolls too
+}
+
+function goToNeighbour(step) {
+  const name = neighbour(exerciseBoxes(), currentExercise, step, viewHeight());
+  if (name) goToExercise(name);
+  else updateStatus(`No ${step > 0 ? 'later' : 'earlier'} exercise in this chapter`);
+}
+
+function goToChapter(step) {
+  const index = chapterIndex.findIndex(chapter => chapter.name === currentChapter?.chapter);
+  const chapter = chapterIndex[index + step];
+  if (chapter) openChapter(chapter.name);
+  else updateStatus(step > 0 ? 'This is the last chapter' : 'This is the first chapter');
+}
+
+function focusCode() {
+  if (activeEditor) activeEditor.focus();
+  else if (exerciseToUse()) goToExercise(exerciseToUse());
 }
 
 // --- Running code ---
@@ -323,8 +391,8 @@ async function runAction(action) {
 function setBusy(value) {
   busy = value;
   for (const button of document.querySelectorAll('.toolbar button')) {
-    if (button.id === 'btn-stop') button.hidden = !value;
-    else button.disabled = value;
+    if (button.dataset.action === 'stop') button.hidden = !value;
+    else if (button.dataset.action !== 'help') button.disabled = value;
   }
 }
 
@@ -419,24 +487,8 @@ async function runToCursor(isCancelled) {
 
 // --- Checking exercises ---
 
-// The exercise last typed in, if it is still on screen; otherwise the one
-// nearest the middle of the screen.
-function exerciseToCheck() {
-  const regions = [...document.querySelectorAll('.exercise-region')];
-  const active = regions.find(r => r.dataset.exercise === activeEditor?._exerciseName);
-  const box = active?.getBoundingClientRect();
-  if (box && box.bottom > 0 && box.top < window.innerHeight) return active.dataset.exercise;
-
-  const distance = (region) => {
-    const { top, bottom } = region.getBoundingClientRect();
-    const middle = window.innerHeight / 2;
-    return Math.max(top - middle, middle - bottom, 0);
-  };
-  return regions.sort((a, b) => distance(a) - distance(b))[0]?.dataset.exercise;
-}
-
 async function check(isCancelled) {
-  const name = exerciseToCheck();
+  const name = exerciseToUse();
   if (!name) {
     updateStatus('No exercises in this chapter');
     return;
@@ -475,6 +527,19 @@ function judge(name) {
   });
 }
 
+function toggleDone() {
+  const name = exerciseToUse();
+  if (!name) {
+    updateStatus('No exercises in this chapter');
+  } else if (!('manual' in findRegion(name).dataset)) {
+    updateStatus(`Rocq grades ${name}, so use Check`);
+  } else {
+    const completed = !answers.isCompleted(name);
+    setCompleted(name, completed);
+    updateStatus(`${name}: ${completed ? 'marked done' : 'no longer marked done'}`);
+  }
+}
+
 function setCompleted(name, completed) {
   if (answers.isCompleted(name) !== completed) answers.save({ exercise: name, completed });
   showCompleted(name, completed);
@@ -510,6 +575,7 @@ function showSaveState(state, reply) {
   const saved = missed.length > 0 ? `Saved, but not backed up to ${missed.join(', ')}` : 'Saved';
   const el = document.getElementById('save-state');
   el.textContent = { saving: 'Saving...', saved, failed: 'Not saved, retrying...' }[state];
+  el.title = el.textContent;
   el.classList.toggle('error', state === 'failed' || missed.length > 0);
 }
 
@@ -577,12 +643,29 @@ function setupToolbar() {
   // Keep the cursor in the editor when a button is clicked.
   document.getElementById('toolbar').addEventListener('mousedown', e => e.preventDefault());
 
-  document.getElementById('btn-stop').addEventListener('click', stop);
-  const actions = { 'btn-step': step, 'btn-back': back, 'btn-run': runToCursor, 'btn-check': check };
-  for (const [id, action] of Object.entries(actions)) {
-    document.getElementById(id).addEventListener('click', () => runAction(action));
+  for (const button of document.querySelectorAll('.toolbar button')) {
+    button.addEventListener('click', () => actions[button.dataset.action]());
   }
+  labelButtons();
 }
+
+// What the buttons and the keys in shortcuts.mjs do.
+const actions = {
+  step: () => runAction(step),
+  back: () => runAction(back),
+  run: () => runAction(runToCursor),
+  check: () => runAction(check),
+  stop,
+  done: toggleDone,
+  nextExercise: () => goToNeighbour(1),
+  previousExercise: () => goToNeighbour(-1),
+  nextChapter: () => goToChapter(1),
+  previousChapter: () => goToChapter(-1),
+  switchPane: () => layout.switchPane(),
+  sidebar: () => layout.toggleSidebar(),
+  panel: () => layout.togglePanel(),
+  help: () => help.toggle(),
+};
 
 export async function init(monaco) {
   monacoRef = monaco;
@@ -597,9 +680,10 @@ export async function init(monaco) {
   sidebar = createSidebar({
     chapters: chapterIndex,
     onChapter: openChapter,
-    onExercise: name => findRegion(name)?.scrollIntoView({ behavior: 'smooth', block: 'start' }),
+    onExercise: (name, isKeyboard) => (isKeyboard ? goToExercise(name) : showExercise(name, 'smooth')),
   });
-  layout = createLayout({ onResize: () => editors.forEach(e => e.layout()) });
+  layout = createLayout({ sidebar, focusCode, onResize: () => editors.forEach(e => e.layout()) });
+  help = createHelp();
   bindKeys();
   setupToolbar();
   setupSaving();

@@ -206,6 +206,12 @@ body {
   color: var(--text-primary);
 }
 
+.chapter-item:focus-visible,
+.exercise-item:focus-visible {
+  color: var(--text-heading);
+  outline-offset: -2px; /* the sidebar would cut it off */
+}
+
 .exercise-stars {
   color: var(--warning);
   font-size: 0.65rem;
@@ -489,6 +495,11 @@ h4.ch-heading { font-size: 1rem; }
   opacity: 0.5;
 }
 
+/* The exercise that Check and the shortcuts apply to */
+.exercise-region.current {
+  border-color: rgba(187, 154, 247, 0.55);
+}
+
 /* Exercise markers */
 .exercise-marker {
   display: flex;
@@ -633,9 +644,15 @@ hr {
   display: none;
 }
 
-.toolbar #btn-stop {
+.toolbar button[data-action='stop'] {
   color: var(--error);
   border-color: var(--error);
+}
+
+.toolbar .keys {
+  display: inline-flex;
+  gap: 2px;
+  margin-left: 0.2rem;
 }
 
 .toolbar button:disabled {
@@ -649,6 +666,18 @@ hr {
   width: 1px;
   height: 1.2rem;
   background: var(--border);
+}
+
+.toolbar button {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.toolbar .status,
+.toolbar .save-state {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .toolbar .save-state {
@@ -790,6 +819,10 @@ hr {
   border-radius: 4px;
 }
 
+.panel-body:focus-visible {
+  outline-offset: -2px;
+}
+
 /* ---------- Loading / connecting ---------- */
 
 .loading-overlay {
@@ -824,6 +857,13 @@ hr {
 }
 
 /* ---------- Responsive ---------- */
+
+/* The buttons' hints still show the keys */
+@media (max-width: 1400px) {
+  .toolbar .keys {
+    display: none;
+  }
+}
 
 @media (max-width: 900px) {
   .app {

@@ -1,0 +1,60 @@
+/* Keys, and the window that lists them */
+
+kbd {
+  padding: 0 0.3em;
+  border: 1px solid var(--border);
+  border-bottom-width: 2px;
+  border-radius: 3px;
+  font-family: system-ui, -apple-system, sans-serif;
+  font-size: 0.7rem;
+  line-height: 1.4;
+  color: var(--text-secondary);
+}
+
+.help {
+  margin: auto; /* the reset above removes the browser's centring */
+  max-height: 90vh;
+  padding: 1.5rem 2rem;
+  overflow-y: auto;
+  border: 1px solid rgba(187, 154, 247, 0.35);
+  border-radius: 8px;
+  background: var(--bg-deep);
+  color: var(--text-primary);
+}
+
+.help:focus {
+  outline: none; /* it has the focus only because nothing inside can */
+}
+
+.help::backdrop {
+  background: rgba(10, 11, 18, 0.6);
+}
+
+.help h2 {
+  font-size: 1.2rem;
+  color: var(--text-heading);
+}
+
+.help h3 {
+  margin: 1rem 0 0.4rem;
+  font-size: 0.95rem;
+  color: var(--accent);
+}
+
+.help dl {
+  display: grid;
+  grid-template-columns: 8.5rem 1fr;
+  gap: 0.35rem 1rem;
+  font-size: 0.9rem;
+}
+
+.help dt {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.help kbd {
+  font-size: 0.78rem;
+  color: var(--text-primary);
+}

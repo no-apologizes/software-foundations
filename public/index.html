@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Software Foundations</title>
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="help.css">
 </head>
 <body>
 
@@ -29,12 +30,13 @@
 
   <!-- Toolbar -->
   <div class="toolbar" id="toolbar">
-    <button id="btn-step" title="Step forward (Alt+Down)">&#9654; Step</button>
-    <button id="btn-back" title="Step back (Alt+Up)">&#9664; Back</button>
+    <button data-action="step">&#9654; Step</button>
+    <button data-action="back">&#9664; Back</button>
     <div class="separator"></div>
-    <button id="btn-run" title="Run to cursor (Ctrl+Enter)">&#9654;&#9654; Run to cursor</button>
-    <button id="btn-check" title="Check exercise">Check</button>
-    <button id="btn-stop" title="Stop Rocq" hidden>&#9632; Stop</button>
+    <button data-action="run">&#9654;&#9654; Run to cursor</button>
+    <button data-action="check">Check</button>
+    <button data-action="stop" hidden>&#9632; Stop</button>
+    <button data-action="help">Keys</button>
     <span class="save-state" id="save-state"></span>
     <span class="status" id="status">Not connected</span>
   </div>
@@ -45,7 +47,7 @@
       <span>Proof State</span>
       <button class="panel-toggle" id="panel-toggle" title="Toggle panel">&times;</button>
     </div>
-    <div class="panel-body" id="proof-state">
+    <div class="panel-body" id="proof-state" tabindex="-1">
       <div class="no-goals">Open a chapter to begin.</div>
     </div>
   </aside>
@@ -54,6 +56,11 @@
 
 <!-- Sidebar reopen button (outside grid so it doesn't create an extra cell) -->
 <button class="sidebar-open" id="sidebar-open" title="Open sidebar">&#9776;</button>
+
+<dialog class="help" id="help" aria-labelledby="help-title">
+  <h2 id="help-title">Keyboard shortcuts</h2>
+  <div id="help-keys"></div>
+</dialog>
 
 <!-- Monaco AMD loader -->
 <script src="https://cdn.jsdelivr.net/npm/monaco-editor@0.52.0/min/vs/loader.js"></script>

@@ -2,7 +2,8 @@
 
 import { DECLARES, SENTENCE_START, tokenizeLine } from './rocq-tokens.mjs';
 
-// Returns a Map of name → 'function', 'theorem', 'type', 'constructor' or 'tactic'.
+// Returns a Map of name → 'function', 'theorem', 'type', 'constructor' or 'tactic'. Leaves out
+// single small letters, which are nearly always variables wherever they are used.
 export function namesIn(sentence) {
   const found = new Map();
   const tokens = [];
@@ -50,6 +51,7 @@ export function namesIn(sentence) {
     }
     if (text === ':=') inBody = true;
   }
+  for (const key of found.keys()) if (/^[a-z]$/.test(key)) found.delete(key);
   return found;
 }
 

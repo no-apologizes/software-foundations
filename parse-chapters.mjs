@@ -360,7 +360,7 @@ function main() {
 }
 
 // Names that later chapters can use as they are. Those inside a module need its
-// name in front, and single letters are almost always variables there.
+// name in front.
 function declaredNames(chapter) {
   const { sentences } = buildSentences(mergeBlocks(chapter.blocks), (exercise, part, original) => original);
   const names = {};
@@ -370,7 +370,7 @@ function declaredNames(chapter) {
     if (scope) scopes.push(scope[1] === 'Module' && !scope[2]);
     else if (/^End\s/.test(text)) scopes.pop();
     else if (!scopes.includes(true)) {
-      for (const [name, kind] of namesIn(text)) if (!/^[a-z]$/.test(name)) names[name] = kind;
+      for (const [name, kind] of namesIn(text)) names[name] = kind;
     }
   }
   return names;

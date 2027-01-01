@@ -78,12 +78,12 @@ describe('namesIn', () => {
   it('finds types with their constructors', () => {
     assert.deepEqual(names("Inductive day : Type :=\n  | mon (* | no *)\n  | tue' (n : nat)."),
       { day: 'type', mon: 'constructor', "tue'": 'constructor' });
-    assert.deepEqual(names('Inductive b := B | C.'), { b: 'type', B: 'constructor', C: 'constructor' });
+    assert.deepEqual(names('Inductive bb := B | C | d.'), { bb: 'type', B: 'constructor', C: 'constructor' });
   });
 
   it('finds record fields, but not the items of a list', () => {
-    assert.deepEqual(names('Record p := mk { a : nat; b : nat }.'),
-      { p: 'type', mk: 'constructor', a: 'function', b: 'function' });
+    assert.deepEqual(names('Record pt := mk { px : nat; py : nat }.'),
+      { pt: 'type', mk: 'constructor', px: 'function', py: 'function' });
     assert.deepEqual(names('Inductive P : list nat -> Prop := | p1 (a b : nat) : P [a;b].'), { P: 'type', p1: 'constructor' });
   });
 

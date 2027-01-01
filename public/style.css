@@ -309,6 +309,15 @@ h4.ch-heading { font-size: 1rem; }
   padding: 0;
 }
 
+/* Code Rocq has accepted, in both read-only blocks and editors */
+.rocq-executed {
+  background: rgba(158, 206, 106, 0.1);
+}
+
+.code-static .rocq-executed {
+  padding: 0.25em 0; /* closes the gaps between lines */
+}
+
 /* Rocq syntax highlighting */
 .rocq-vernacular {
   font-weight: 700;

@@ -111,24 +111,27 @@ export function mergeBlocks(blocks) {
 // `getText(exercise, part, original)` supplies the current text of a code box.
 //
 // Returns:
-//   sentences: [{ text, start, end, exercise, part }] (exercise is null outside exercises)
+//   sentences: [{ text, start, end, exercise, part }]
 //   boxes:     [{ exercise, part, first, count }], where `first` indexes `sentences`
+// Code outside exercises has a null exercise, and its `part` counts such blocks.
 export function buildSentences(merged, getText) {
   const sentences = [];
   const boxes = [];
 
+  let readonlyCount = 0;
+
   const append = (code, exercise, part) => {
+    const first = sentences.length;
     for (const s of splitSentences(code)) sentences.push({ ...s, exercise, part });
+    boxes.push({ exercise, part, first, count: sentences.length - first });
   };
 
   for (const block of merged) {
     if (block.type === 'readonly_code') {
-      append(block.content, null, null);
+      append(block.content, null, readonlyCount++);
     } else if (block.type === 'exercise') {
       codeParts(block).forEach((original, part) => {
-        const first = sentences.length;
         append(getText(block.name, part, original), block.name, part);
-        boxes.push({ exercise: block.name, part, first, count: sentences.length - first });
       });
     }
   }
@@ -145,6 +148,20 @@ export function countToCursor(doc, exercise, part, offset) {
   const box = doc.boxes.find(b => b.exercise === exercise && b.part === part);
   const inBox = doc.sentences.slice(box.first, box.first + box.count);
   return box.first + inBox.filter(s => s.start < offset).length;
+}
+
+// How far each box has run once the first `count` sentences are in effect:
+// `end` is the offset just past its last executed sentence, 0 if there is none.
+export function executedEnds(doc, count) {
+  return doc.boxes.map(({ exercise, part, first, count: size }) => {
+    const done = Math.min(Math.max(count - first, 0), size);
+    return {
+      exercise,
+      part,
+      end: done > 0 ? doc.sentences[first + done - 1].end : 0,
+      complete: size > 0 && done === size,
+    };
+  });
 }
 
 // How many sentences to run to finish the exercise.

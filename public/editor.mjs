@@ -2,6 +2,7 @@ import { createAnswerStore } from './answers.mjs';
 import {
   mergeBlocks, stripCoqdoc, buildSentences, codeParts, countToCursor, countToExerciseEnd,
 } from './chapter-doc.mjs';
+import { renderReadonlyCode, showProgress } from './progress.mjs';
 import { createProver, SentenceError } from './prover.mjs';
 import { connectRocq } from './rocq-client.mjs';
 import { escapeHtml, highlightRocq, registerRocqLanguage, registerTheme } from './rocq-language.mjs';
@@ -13,9 +14,11 @@ let prover = null; // tracks which sentences Rocq has run
 let currentChapter = null;
 let answers = null; // saved answers for the current chapter
 let editors = [];
+let readonlyBlocks = []; // the book's own code, in chapter order
 let activeEditor = null; // the code box last typed in
 let openToken = 0; // identifies the latest openChapter call
 let busy = false;
+let progressQueued = false;
 
 // --- Coqdoc rendering ---
 
@@ -73,6 +76,7 @@ async function openChapter(name) {
   contentEl.scrollTop = 0;
   disposeEditors();
   activeEditor = null;
+  readonlyBlocks = [];
 
   currentChapter = chapter;
   answers = createAnswerStore(localStorage, name);
@@ -94,7 +98,8 @@ async function openChapter(name) {
         break;
 
       case 'readonly_code':
-        contentEl.appendChild(renderReadonlyCode(block));
+        readonlyBlocks.push(renderReadonlyCode(block.content));
+        contentEl.appendChild(readonlyBlocks.at(-1));
         break;
 
       case 'exercise':
@@ -105,6 +110,7 @@ async function openChapter(name) {
 
   buildExerciseList(chapter);
   updateStatus('Ready');
+  queueProgress();
 }
 
 function renderHeading(block) {
@@ -122,15 +128,6 @@ function renderProse(block) {
   const text = stripCoqdoc(block.content);
   div.innerHTML = renderCoqdocText(text);
   return div;
-}
-
-function renderReadonlyCode(block) {
-  const pre = document.createElement('pre');
-  pre.className = 'code-static';
-  const code = document.createElement('code');
-  code.innerHTML = highlightRocq(block.content.trim());
-  pre.appendChild(code);
-  return pre;
 }
 
 function renderExercise(exercise) {
@@ -234,6 +231,7 @@ function renderCodeBlock(content, exerciseName, partIndex) {
         updateStatus('Could not save: browser storage is full or disabled', 'error');
       }
       if (answers.isCompleted(exerciseName)) setCompleted(exerciseName, false);
+      queueProgress();
     });
 
     editors.push(editor);
@@ -372,6 +370,17 @@ function boxText(exercise, part, original) {
   return editor?.getValue() ?? answers.load(exercise, part) ?? original;
 }
 
+// Redraws the shading at most once per frame, after any new editors exist.
+function queueProgress() {
+  if (progressQueued) return;
+  progressQueued = true;
+  requestAnimationFrame(() => {
+    progressQueued = false;
+    const doc = currentDoc();
+    showProgress(doc, prover.position(doc.sentences.map(s => s.text)), editors, readonlyBlocks);
+  });
+}
+
 // One toolbar action at a time; the buttons stay disabled while it runs.
 async function runAction(action) {
   if (busy || !currentChapter) return;
@@ -383,6 +392,7 @@ async function runAction(action) {
     if (token === openToken) showFailure(err);
   } finally {
     setBusy(false);
+    queueProgress();
   }
 }
 
@@ -402,7 +412,11 @@ async function moveTo(doc, target, isCancelled) {
   try {
     const result = await prover.moveTo(doc.sentences.map(s => s.text), target, {
       isCancelled,
-      onProgress: (done, total) => { if (!isCancelled()) updateStatus(`Running ${done}/${total}`); },
+      onProgress: (done, total) => {
+        if (isCancelled()) return;
+        updateStatus(`Running ${done}/${total}`);
+        queueProgress();
+      },
     });
     return isCancelled() ? null : result;
   } catch (err) {

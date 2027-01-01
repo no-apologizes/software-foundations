@@ -1,7 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { createProver, SentenceError } from '../public/prover.mjs';
-import { buildSentences, countToCursor, countToExerciseEnd, mergeBlocks } from '../public/chapter-doc.mjs';
+import { buildSentences, countToCursor, countToExerciseEnd, executedEnds, mergeBlocks } from '../public/chapter-doc.mjs';
 
 // Behaves like the server: accepts anything except a sentence reading 'bad.'
 function fakeRocq() {
@@ -81,6 +81,16 @@ describe('sentence positions', () => {
     assert.deepEqual(two, ['Y.', 'Admitted.', 'Z.', 'Admitted.']);
     assert.equal(countToExerciseEnd(doc, 'two'), doc.sentences.length);
     assert.equal(doc.sentences[countToCursor(doc, 'two', 1, 1) - 1].text, 'Z.');
+  });
+
+  it('reports how far each box has run', () => {
+    const doc = buildSentences(merged, (name, part, original) => original);
+    const ends = count => executedEnds(doc, count).map(b => [b.exercise, b.part, b.end, b.complete]);
+    assert.deepEqual(ends(0).map(b => b[2]), [0, 0, 0, 0]);
+    assert.deepEqual(ends(2), [
+      [null, 0, 18, true], ['one', 0, 2, false], ['two', 0, 0, false], ['two', 1, 0, false],
+    ]);
+    assert.ok(ends(7).every(b => b[3]));
   });
 
   it('includes the sentence the cursor is in, and nothing before the first', () => {

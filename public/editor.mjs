@@ -17,6 +17,7 @@ let editors = [];
 let readonlyBlocks = []; // the book's own code, in chapter order
 let activeEditor = null; // the code box last typed in
 let openToken = 0; // identifies the latest openChapter call
+let failure = null; // { index, text } of the sentence Rocq last rejected
 let busy = false;
 let progressQueued = false;
 
@@ -77,6 +78,7 @@ async function openChapter(name) {
   disposeEditors();
   activeEditor = null;
   readonlyBlocks = [];
+  failure = null;
 
   currentChapter = chapter;
   answers = createAnswerStore(localStorage, name);
@@ -377,7 +379,11 @@ function queueProgress() {
   requestAnimationFrame(() => {
     progressQueued = false;
     const doc = currentDoc();
-    showProgress(doc, prover.position(doc.sentences.map(s => s.text)), editors, readonlyBlocks);
+    const position = prover.position(doc.sentences.map(s => s.text));
+    // Once the sentence or anything before it is edited, the error is out of date.
+    const next = doc.sentences[position];
+    const failed = failure?.index === position && failure.text === next?.text ? next : null;
+    showProgress(doc, position, failed, editors, readonlyBlocks);
   });
 }
 
@@ -409,6 +415,7 @@ function showFailure(err) {
 // Moves Rocq to `target` sentences. Resolves with null if the chapter was closed meanwhile.
 async function moveTo(doc, target, isCancelled) {
   updateStatus('Running...');
+  failure = null;
   try {
     const result = await prover.moveTo(doc.sentences.map(s => s.text), target, {
       isCancelled,
@@ -422,6 +429,7 @@ async function moveTo(doc, target, isCancelled) {
   } catch (err) {
     if (err instanceof SentenceError) {
       const failed = doc.sentences[err.index];
+      failure = { index: err.index, text: failed.text };
       err.exercise = failed.exercise;
       err.where = failed.exercise ?? 'the chapter code';
       err.message = `${failed.text}\n\n${err.message}`;

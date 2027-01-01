@@ -318,6 +318,12 @@ h4.ch-heading { font-size: 1rem; }
   padding: 0.25em 0; /* closes the gaps between lines */
 }
 
+/* The sentence Rocq rejected */
+.rocq-failed {
+  text-decoration: underline wavy var(--error);
+  text-underline-offset: 3px;
+}
+
 /* Rocq syntax highlighting */
 .rocq-vernacular {
   font-weight: 700;

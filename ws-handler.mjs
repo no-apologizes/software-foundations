@@ -1,5 +1,9 @@
 import { WebSocketServer } from 'ws';
 
+// Fixed here rather than sent by the client: these become process arguments.
+const ROCQ_FLAGS = ['-Q', '.', 'LF'];
+const MAX_MESSAGE_BYTES = 1024 * 1024;
+
 let bridgeModule = null;
 
 export function setBridge(mod) {
@@ -9,7 +13,7 @@ export function setBridge(mod) {
 const wsSessions = new Map();
 
 export function attach(httpServer, validateSession) {
-  const wss = new WebSocketServer({ noServer: true });
+  const wss = new WebSocketServer({ noServer: true, maxPayload: MAX_MESSAGE_BYTES });
 
   httpServer.on('upgrade', (req, socket, head) => {
     const cookie = req.headers.cookie || '';
@@ -78,8 +82,7 @@ async function handleMessage(ws, msg, getSession, setSession) {
         session.removeAllListeners();
         await session.quit().catch(() => {});
       }
-      const flags = msg.flags || [];
-      session = bridgeModule.createSession(flags);
+      session = bridgeModule.createSession(ROCQ_FLAGS);
 
       session.on('processed', (stateId) => {
         safeSend(ws, { type: 'processed', stateId });

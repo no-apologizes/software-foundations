@@ -331,10 +331,12 @@ export function createSession(coqProjectFlags = []) {
   function ensureProcess() {
     if (proc && alive) return;
 
-    const extraFlags = coqProjectFlags.join(' ');
-    const cmd = `echo PID=$$ >&2; exec ${COQIDETOP} -main-channel stdfds -async-proofs off ${extraFlags}`;
+    // Flags go in as positional arguments ("$@"), never into the script text,
+    // so the shell cannot interpret them.
+    const script = 'echo PID=$$ >&2; exec "$@"';
+    const args = [COQIDETOP, '-main-channel', 'stdfds', '-async-proofs', 'off', ...coqProjectFlags];
 
-    proc = spawn('wsl.exe', ['-d', WSL_DISTRO, '-e', 'bash', '-c', cmd], {
+    proc = spawn('wsl.exe', ['-d', WSL_DISTRO, '-e', 'bash', '-c', script, 'bash', ...args], {
       stdio: ['pipe', 'pipe', 'pipe'],
     });
 

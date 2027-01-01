@@ -178,7 +178,7 @@ if (failures > 0) {
 
 console.log('');
 if (failures === 0) {
-  console.log('\x1b[32m\x1b[1mAll checks passed.\x1b[0m Ready to run: SF_PASSWORD=<pw> node server.mjs\n');
+  console.log('\x1b[32m\x1b[1mAll checks passed.\x1b[0m Put SF_PASSWORD=<pw> in .env, then: npm start\n');
 } else {
   console.log(`\x1b[31m\x1b[1m${failures} check(s) failed.\x1b[0m Fix the issues above and re-run.\n`);
   process.exit(1);

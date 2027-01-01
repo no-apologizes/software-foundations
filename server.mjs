@@ -5,6 +5,8 @@ import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { attach, setBridge } from './ws-handler.mjs';
 
 const PORT = parseInt(process.env.SF_PORT || '3000', 10);
+// Loopback only: cloudflared runs on this machine, so nothing else needs access.
+const HOST = '127.0.0.1';
 const PASSWORD = process.env.SF_PASSWORD;
 if (!PASSWORD) {
   console.error('SF_PASSWORD environment variable is required.');
@@ -89,6 +91,13 @@ function serveStatic(res, filePath) {
 
 // --- Body parsing ---
 
+class HttpError extends Error {
+  constructor(status, message) {
+    super(message);
+    this.status = status;
+  }
+}
+
 function readBody(req, limit = 1024 * 1024) {
   return new Promise((resolve, reject) => {
     const chunks = [];
@@ -96,8 +105,8 @@ function readBody(req, limit = 1024 * 1024) {
     req.on('data', chunk => {
       size += chunk.length;
       if (size > limit) {
-        reject(new Error('Body too large'));
-        req.destroy();
+        reject(new HttpError(413, 'Body too large'));
+        req.pause();
       } else {
         chunks.push(chunk);
       }
@@ -110,9 +119,9 @@ function readBody(req, limit = 1024 * 1024) {
 // --- Client IP ---
 
 function clientIp(req) {
-  const forwarded = req.headers['x-forwarded-for'];
-  if (forwarded) return forwarded.split(',')[0].trim();
-  return req.socket.remoteAddress || 'unknown';
+  // X-Forwarded-For can be forged by the client, which would dodge the login
+  // rate limit. Cloudflare always overwrites CF-Connecting-IP.
+  return req.headers['cf-connecting-ip'] || req.socket.remoteAddress || 'unknown';
 }
 
 // --- Cookie helpers ---
@@ -160,9 +169,29 @@ function loginPage(error) {
 const publicDir = join(import.meta.dirname, 'public');
 const chaptersDir = join(import.meta.dirname, 'chapters');
 
-const server = createServer(async (req, res) => {
-  const url = new URL(req.url, `http://${req.headers.host}`);
-  const path = url.pathname;
+const server = createServer((req, res) => {
+  handleRequest(req, res).catch((err) => {
+    if (!err.status) console.error('Request failed:', err);
+    if (res.headersSent) {
+      res.destroy();
+      return;
+    }
+    const status = err.status || 500;
+    res.writeHead(status, { 'Content-Type': 'text/plain', Connection: 'close' });
+    res.end(err.status ? err.message : 'Internal error');
+  });
+});
+
+function requestPath(req) {
+  try {
+    return new URL(req.url, 'http://localhost').pathname;
+  } catch {
+    throw new HttpError(400, 'Bad request');
+  }
+}
+
+async function handleRequest(req, res) {
+  const path = requestPath(req);
 
   // Login routes — no auth required
   if (path === '/login' && req.method === 'GET') {
@@ -227,7 +256,7 @@ const server = createServer(async (req, res) => {
   let filePath = path === '/' ? 'index.html' : path.slice(1);
   filePath = filePath.replace(/\.\./g, '');
   serveStatic(res, join(publicDir, filePath));
-});
+}
 
 // Clean up stale sessions periodically
 setInterval(() => {
@@ -253,6 +282,6 @@ try {
   console.log('Rocq bridge not available yet:', err.message);
 }
 
-server.listen(PORT, () => {
+server.listen(PORT, HOST, () => {
   console.log(`SF Web IDE listening on http://localhost:${PORT}`);
 });

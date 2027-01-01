@@ -1,6 +1,7 @@
 import { describe, it, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { createSession } from '../rocq-bridge.mjs';
+import { needsRocq } from './needs-rocq.mjs';
 
 let session;
 
@@ -15,7 +16,7 @@ afterEach(async () => {
   session = null;
 });
 
-describe('bridge session', () => {
+describe('bridge session', needsRocq, () => {
   it('returns the goals after each run', async () => {
     await open();
     const { accepted, goals } = await session.run(['Lemma x : 1 = 1.', 'Proof.']);

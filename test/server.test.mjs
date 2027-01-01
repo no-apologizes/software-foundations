@@ -8,6 +8,7 @@ import { tmpdir } from 'node:os';
 import { delimiter, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import WebSocket from 'ws';
+import { needsRocq } from './needs-rocq.mjs';
 
 const PORT = 3199;
 const URL_BASE = `http://127.0.0.1:${PORT}`;
@@ -74,7 +75,7 @@ describe('server', () => {
     assert.equal((await fetch(`${URL_BASE}/answers/Basics.json`)).status, 404);
   });
 
-  it('runs sentences over a connection and restarts on request', async () => {
+  it('runs sentences over a connection and restarts on request', needsRocq, async () => {
     const ws = connect();
     await once(ws, 'open');
     const ask = async (message) => {

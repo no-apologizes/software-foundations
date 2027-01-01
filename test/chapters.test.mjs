@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createSession } from '../rocq-bridge.mjs';
 import { mergeBlocks, buildSentences } from '../public/chapter-doc.mjs';
+import { needsRocq } from './needs-rocq.mjs';
 
 const load = file => JSON.parse(readFileSync(new URL(`../chapters/lf/${file}`, import.meta.url), 'utf8'));
 
@@ -30,7 +31,7 @@ describe('exercises', () => {
   });
 });
 
-describe('chapters', { concurrency: 4 }, () => {
+describe('chapters', { concurrency: 4, ...needsRocq }, () => {
   for (const { name, file } of load('_index.json').chapters) {
     it(name, async () => {
       const { sentences } = buildSentences(mergeBlocks(load(file).blocks), (exercise, part, original) => original);

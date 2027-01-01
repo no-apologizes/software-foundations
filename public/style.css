@@ -376,7 +376,7 @@ h4.ch-heading { font-size: 1rem; }
   top: 0;
   bottom: 0;
   width: 3px;
-  background: linear-gradient(180deg, var(--accent) 0%, var(--accent-dim) 100%);
+  background: linear-gradient(180deg, #bb9af7 0%, #7aa2f7 40%, #73daca 100%);
   pointer-events: none;
   z-index: 1;
 }

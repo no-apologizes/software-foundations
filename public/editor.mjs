@@ -1010,58 +1010,72 @@ async function doBack() {
 async function doRunToCursor() {
   try {
     await ensureSession();
-    const sentences = getEditorContent();
+    const allSentences = getEditorContent();
 
-    // Find where the cursor is — use the focused editor's position
     const focused = editors.find(e => e.hasTextFocus());
-    let targetIdx = sentences.length - 1;
+    if (!focused?._exerciseName) {
+      updateStatus('Click in an exercise first');
+      return;
+    }
+    const name = focused._exerciseName;
 
-    if (focused) {
-      // Count how many sentences are before the cursor position in the exercise
-      const cursorOffset = focused.getModel().getOffsetAt(focused.getPosition());
-      const editorContent = focused.getValue();
-      const beforeCursor = editorContent.slice(0, cursorOffset);
-      const beforeSentences = splitSentences(beforeCursor);
-      // The target is: all sentences up to and including the one at cursor
-      const exerciseSentenceCount = beforeSentences.length;
-      // Find where this editor's sentences start in the overall list
-      const editorSentences = splitSentences(editorContent);
-      const firstMatch = sentences.indexOf(editorSentences[0], executedUpTo);
-      if (firstMatch >= 0) {
-        targetIdx = firstMatch + exerciseSentenceCount - 1;
+    // Compute the exercise's position in the full sentence list
+    const merged = mergeBlocks(currentChapter.blocks);
+    let sentenceIdx = 0;
+    let exStartIdx = -1;
+    for (const block of merged) {
+      if (block.type === 'readonly_code') {
+        sentenceIdx += splitSentences(block.content).length;
+      } else if (block.type === 'exercise') {
+        for (const part of block.codeBlocks) {
+          if (part.type === 'code') {
+            let content = part.content;
+            if (block.name === name) {
+              const editor = editors.find(e => e._exerciseName === name);
+              if (editor) content = editor.getValue();
+              if (exStartIdx < 0) exStartIdx = sentenceIdx;
+            }
+            sentenceIdx += splitSentences(content).length;
+          }
+        }
       }
     }
+
+    // Count sentences before cursor within the exercise editor
+    const cursorOffset = focused.getModel().getOffsetAt(focused.getPosition());
+    const beforeCursor = focused.getValue().slice(0, cursorOffset);
+    const beforeCount = splitSentences(beforeCursor).length;
+    const targetIdx = exStartIdx + beforeCount - 1;
 
     if (targetIdx <= executedUpTo) {
       updateStatus('Already past cursor');
       return;
     }
 
-    const toRun = sentences.slice(executedUpTo + 1, targetIdx + 1);
-    if (toRun.length === 0) return;
-
-    updateStatus(`Running ${toRun.length} sentences...`);
-    const result = await wsSend('runTo', { sentences: toRun });
-    for (const s of toRun) {
-      sentenceStates.push({ stateId: result.stateId, sentence: s });
+    const count = targetIdx - executedUpTo;
+    updateStatus(`Running ${count} sentences...`);
+    for (let i = executedUpTo + 1; i <= targetIdx; i++) {
+      const result = await wsSend('step', { sentence: allSentences[i] });
+      executedUpTo = i;
+      sentenceStates.push({ stateId: result.stateId, sentence: allSentences[i] });
+      showGoals(result.goals);
+      updateStatus(`Running... ${i + 1}/${targetIdx + 1}`);
     }
-    executedUpTo = targetIdx;
-    showGoals(result.goals);
-    updateStatus(`Step ${executedUpTo + 1}/${sentences.length}`, 'connected');
-    if (result.goals && result.goals.length > 0) {
-      document.getElementById('app').classList.remove('panel-collapsed');
-      for (const e of editors) e.layout();
+    updateStatus(`Step ${executedUpTo + 1}/${allSentences.length}`, 'connected');
+    if (sentenceStates.length > 0) {
+      const last = sentenceStates[sentenceStates.length - 1];
+      checkCompletion(last.sentence);
     }
-    const lastSentence = toRun[toRun.length - 1];
-    checkCompletion(lastSentence);
   } catch (err) {
     showError(err.message);
-    updateStatus('Error', 'error');
+    updateStatus(err.message || 'Error', 'error');
   }
 }
 
 async function doCheck() {
   try {
+    // Reset session so Check always replays from scratch
+    sessionInitialized = false;
     await ensureSession();
     const focused = editors.find(e => e.hasTextFocus());
     let name = focused?._exerciseName || lastFocusedExercise;

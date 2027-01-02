@@ -1,3 +1,5 @@
+# All of this was written with AI, this is so I can learn rocq in an easy to see way.
+
 # Software Foundations web IDE
 
 [![Tests](https://github.com/no-apologizes/software-foundations/actions/workflows/test.yml/badge.svg)](https://github.com/no-apologizes/software-foundations/actions/workflows/test.yml)
